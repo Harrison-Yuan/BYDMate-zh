@@ -11,12 +11,6 @@ enum class DocLanguage(val code: String) {
     EN("en"),
     RU("ru");
 
-    /**
-     * Bucket to read the changelog under. There is no Chinese changelog, so Chinese readers get the
-     * English one instead of an empty screen; the guide has all three languages.
-     */
-    val changelogLanguage: DocLanguage get() = if (this == ZH) EN else this
-
     companion object {
         fun forAppLanguage(languageTag: String?): DocLanguage {
             val primary = languageTag

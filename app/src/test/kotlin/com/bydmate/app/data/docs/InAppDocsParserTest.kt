@@ -34,14 +34,10 @@ class InAppDocsParserTest {
     }
 
     @Test
-    fun `DocLanguage fromCode reads zh back and only the changelog falls back from ZH`() {
+    fun `DocLanguage fromCode reads all three buckets back`() {
         assertEquals(DocLanguage.ZH, DocLanguage.fromCode("zh"))
         assertEquals(DocLanguage.EN, DocLanguage.fromCode("en"))
         assertEquals(DocLanguage.RU, DocLanguage.fromCode("ru"))
-
-        assertEquals(DocLanguage.EN, DocLanguage.ZH.changelogLanguage)
-        assertEquals(DocLanguage.EN, DocLanguage.EN.changelogLanguage)
-        assertEquals(DocLanguage.RU, DocLanguage.RU.changelogLanguage)
     }
 
     // -------------------------------------------------------------------------

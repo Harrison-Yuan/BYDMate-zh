@@ -174,6 +174,40 @@ class InAppDocsGeneratorTest {
     }
 
     @Test
+    fun `generateChangelogJson maps Chinese group headings to the same kinds`() {
+        val markdown = """
+            # 更新日志
+
+            ## [Unreleased]
+
+            ### 新增
+            - 内置使用指南有了中文版。
+
+            ### 变更
+            - 默认 README 变成中文。
+
+            ### 修复
+            - 修复胎压虚高。
+        """.trimIndent()
+
+        val json = InAppDocsGenerator.generateChangelogJson(
+            markdown = markdown,
+            lang = "zh",
+            sourceName = "CHANGELOG.zh.md",
+        )
+        val root = TestJsonParser.parseObject(json)
+        assertEquals("zh", root["lang"])
+
+        @Suppress("UNCHECKED_CAST")
+        val releases = root["releases"] as List<Map<String, Any?>>
+        @Suppress("UNCHECKED_CAST")
+        val groups = releases[0]["groups"] as List<Map<String, Any?>>
+        assertEquals(listOf("added", "changed", "fixed"), groups.map { it["kind"] })
+        // The heading is kept as written: the Chinese screen prints the Chinese word.
+        assertEquals(listOf("新增", "变更", "修复"), groups.map { it["title"] })
+    }
+
+    @Test
     fun `generateChangelogJson throws on private terms in v4+ or Unreleased when failOnPrivateTerms is true`() {
         val forbiddenTerms = listOf(
             "Умный дом",

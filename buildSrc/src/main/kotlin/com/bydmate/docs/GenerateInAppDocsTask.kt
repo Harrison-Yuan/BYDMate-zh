@@ -26,6 +26,15 @@ abstract class GenerateInAppDocsTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val changelogEn: RegularFileProperty
 
+    /**
+     * Chinese change log of this fork, kept current with English. Upstream's history is not
+     * translated: the file starts where the fork starts, and points at the other two for older
+     * releases.
+     */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val changelogZh: RegularFileProperty
+
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val guideRu: RegularFileProperty
@@ -34,8 +43,7 @@ abstract class GenerateInAppDocsTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val guideEn: RegularFileProperty
 
-    /** Chinese guide, built from the fork's default README. There is no Chinese changelog yet, so
-     *  the changelog stays two-language and Chinese readers get the English one. */
+    /** Chinese guide, built from the fork's default README (README.md). */
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val guideZh: RegularFileProperty
@@ -55,6 +63,7 @@ abstract class GenerateInAppDocsTask : DefaultTask() {
 
         val ruChangelogFile = changelogRu.get().asFile
         val enChangelogFile = changelogEn.get().asFile
+        val zhChangelogFile = changelogZh.get().asFile
         val ruGuideFile = guideRu.get().asFile
         val enGuideFile = guideEn.get().asFile
         val zhGuideFile = guideZh.get().asFile
@@ -79,6 +88,19 @@ abstract class GenerateInAppDocsTask : DefaultTask() {
                 markdown = enChangelogFile.readText(Charsets.UTF_8),
                 lang = "en",
                 sourceName = enChangelogFile.name,
+                failOnPrivateTerms = strict,
+                strictMinMajorVersion = null,
+            ),
+            strict = strict,
+        )
+
+        writeDoc(
+            docsDir = docsDir,
+            fileName = "changelog_zh.json",
+            json = InAppDocsGenerator.generateChangelogJson(
+                markdown = zhChangelogFile.readText(Charsets.UTF_8),
+                lang = "zh",
+                sourceName = zhChangelogFile.name,
                 failOnPrivateTerms = strict,
                 strictMinMajorVersion = null,
             ),

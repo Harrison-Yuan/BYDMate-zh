@@ -73,6 +73,13 @@ android {
     lint {
         // Not targeting Google Play -- DiLink sideload only
         disable += "ExpiredTargetSdkVersion"
+        // This fork maintains two interface translations: values-zh (Chinese, the fork's default
+        // language) and values-en. The other locale folders -- values-be/es/pl/pt and the Russian
+        // texts inherited in the default values/ -- are frozen upstream legacy, so a new string is
+        // legitimately absent from them; the check would fail every feature commit. New keys still
+        // go into the default values/ folder (in English) so nothing depends on a qualified-only
+        // resource: that rule is kept by MissingDefaultResource, which stays enabled.
+        disable += "MissingTranslation"
         // Pre-existing issues frozen at CI introduction; new issues still fail.
         baseline = file("lint-baseline.xml")
     }
@@ -153,8 +160,9 @@ androidComponents {
         val taskProvider = tasks.register<GenerateInAppDocsTask>("generate${variantSlug}InAppDocs") {
             changelogRu.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
             changelogEn.set(rootProject.layout.projectDirectory.file("CHANGELOG.en.md"))
+            changelogZh.set(rootProject.layout.projectDirectory.file("CHANGELOG.zh.md"))
             // README.md is the Chinese landing document of this fork, so it feeds the Chinese guide;
-            // the Russian guide keeps its own file. The changelog has no Chinese version yet.
+            // the Russian guide keeps its own file.
             guideRu.set(rootProject.layout.projectDirectory.file("README.ru.md"))
             guideEn.set(rootProject.layout.projectDirectory.file("README.en.md"))
             guideZh.set(rootProject.layout.projectDirectory.file("README.md"))

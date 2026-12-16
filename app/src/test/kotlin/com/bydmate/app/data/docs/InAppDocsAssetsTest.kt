@@ -19,7 +19,7 @@ class InAppDocsAssetsTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `all 5 generated doc assets load and are non-empty`() = runTest {
+    fun `all 6 generated doc assets load and are non-empty`() = runTest {
         val repository = InAppDocsRepository(context)
 
         val changelogRu = repository.loadChangelog(DocLanguage.RU)
@@ -31,6 +31,7 @@ class InAppDocsAssetsTest {
 
         assertTrue("changelog_ru must not be empty", changelogRu.releases.isNotEmpty())
         assertTrue("changelog_en must not be empty", changelogEn.releases.isNotEmpty())
+        assertTrue("changelog_zh must not be empty", changelogZh.releases.isNotEmpty())
         assertTrue("guide_ru sections must not be empty", guideRu.sections.isNotEmpty())
         assertTrue("guide_ru quickChips must not be empty", guideRu.quickChips.isNotEmpty())
         assertTrue("guide_en sections must not be empty", guideEn.sections.isNotEmpty())
@@ -39,9 +40,17 @@ class InAppDocsAssetsTest {
         assertTrue("guide_zh quickChips must not be empty", guideZh.quickChips.isNotEmpty())
         assertEquals(DocLanguage.ZH, guideZh.lang)
 
-        // There is no Chinese changelog: Chinese readers get the English one, never an empty screen.
-        assertTrue("changelog for ZH must fall back to the English releases", changelogZh.releases.isNotEmpty())
-        assertEquals(changelogEn.releases.map { it.version }, changelogZh.releases.map { it.version })
+        // The Chinese reader gets the Chinese document, not the English one it used to fall back to:
+        // the fork's own cycle is what a Chinese install has to say.
+        assertEquals(DocLanguage.ZH, changelogZh.lang)
+        assertTrue(
+            "changelog_zh must carry the fork's releases",
+            changelogZh.releases.map { it.version }.containsAll(listOf("Unreleased", "5.0.1")),
+        )
+        assertTrue(
+            "Chinese group headings must map to their kinds, not to other",
+            changelogZh.releases.flatMap { it.groups }.any { it.kind == ChangelogGroupKind.ADDED },
+        )
     }
 
     @Test
@@ -61,6 +70,7 @@ class InAppDocsAssetsTest {
         val assetPaths = listOf(
             "docs/changelog_ru.json",
             "docs/changelog_en.json",
+            "docs/changelog_zh.json",
             "docs/guide_ru.json",
             "docs/guide_en.json",
             "docs/guide_zh.json",

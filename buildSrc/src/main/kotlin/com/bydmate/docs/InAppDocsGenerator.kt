@@ -291,11 +291,16 @@ object InAppDocsGenerator {
         return major >= minMajorVersion
     }
 
+    /**
+     * Group kind from a section heading. The three languages the change logs are written in use
+     * different words for the same Keep a Changelog group, and an unmapped heading would still
+     * render — as "other", losing the icon and the ordering the screen gives fixes.
+     */
     private fun mapGroupKind(title: String): String =
         when (title.trim().lowercase(Locale.ROOT)) {
-            "новое", "added" -> "added"
-            "изменено", "changed" -> "changed"
-            "исправления", "исправлено", "fixed" -> "fixed"
+            "новое", "added", "新增" -> "added"
+            "изменено", "changed", "变更" -> "changed"
+            "исправления", "исправлено", "fixed", "修复" -> "fixed"
             else -> "other"
         }
 
