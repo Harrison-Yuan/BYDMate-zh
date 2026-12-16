@@ -281,6 +281,7 @@
     <string name="settings_charge_connector_label">Conector de carga</string>
     <string name="settings_charge_connector_desc">El asistente busca cargadores con este conector</string>
     <string name="settings_map_tile_source_label">Fuente de mapas</string>
+    <string name="settings_map_tile_source_hint">Qué mosaicos usan el mapa de la ruta y los lugares guardados. Elija Amap para China.</string>
     <string name="settings_app_data_header">Datos</string>
     <string name="settings_log_recording_start_button">Grabar logs</string>
     <string name="settings_log_recording_stop_button">Detener grabación</string>
@@ -1326,6 +1327,7 @@
     <string name="settings_route_navigator_dgis">2GIS</string>
     <string name="settings_route_navigator_maps">Yandex Maps</string>
     <string name="settings_route_navigator_waze">Waze</string>
+    <string name="settings_route_navigator_amap">Amap</string>
     <string name="settings_route_navigator_hint">Qué app se abre para rutas y búsqueda en mapa</string>
     <string name="settings_agent_memory_title">Memoria del conductor</string>
     <string name="settings_agent_memory_hint">El asistente recuerda tu nombre y preferencias cuando se lo pides. Di “olvida …” para borrar un dato</string>
@@ -1783,6 +1785,7 @@
     <string name="dispatch_dgis_fallback">2GIS no instalado, se abrió Yandex Navigator</string>
     <string name="dispatch_maps_fallback">Yandex Maps no instalado, se abrió Yandex Navigator</string>
     <string name="dispatch_waze_fallback">Waze no instalado, se abrió Yandex Navigator</string>
+    <string name="dispatch_amap_fallback">Amap no encontrado, se intentó Yandex Navigator</string>
     <string name="dispatch_shortcut_unknown">atajo desconocido: %1$s</string>
     <string name="dispatch_coords_missing">lat/lon sin definir</string>
     <string name="dispatch_url_missing">url sin definir</string>

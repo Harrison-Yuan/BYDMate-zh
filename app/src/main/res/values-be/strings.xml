@@ -296,6 +296,7 @@
     <string name="settings_charge_connector_label">Раз’ём для зарадкі</string>
     <string name="settings_charge_connector_desc">Памочнік шукае зарадкі з гэтым раз’ёмам</string>
     <string name="settings_map_tile_source_label">Крыніца карты</string>
+    <string name="settings_map_tile_source_hint">Якія тайлы выкарыстоўваць на карце паездкі і ў захаваных месцах. Для Кітая выбірайце Amap.</string>
     <string name="settings_app_data_header">Даныя</string>
     <string name="settings_log_recording_start_button">Запіс логаў</string>
     <string name="settings_log_recording_stop_button">Спыніць запіс</string>
@@ -1475,6 +1476,7 @@
     <string name="settings_route_navigator_dgis">2ГІС</string>
     <string name="settings_route_navigator_maps">Яндэкс Карты</string>
     <string name="settings_route_navigator_waze">Waze</string>
+    <string name="settings_route_navigator_amap">Amap (高德地图)</string>
     <string name="settings_route_navigator_hint">Якую праграму адкрываць для маршрутаў і пошуку на карце</string>
     <string name="settings_agent_memory_title">Памяць пра кіроўцу</string>
     <string name="settings_agent_memory_hint">Агент запамінае імя і ўстойлівыя перавагі, калі вы яму пра гэта кажаце. Скажыце «забудзь …», каб прыбраць адзін факт</string>
@@ -1937,6 +1939,7 @@
     <string name="dispatch_dgis_fallback">2ГІС не ўсталяваны, адкрыты Яндэкс Навігатар</string>
     <string name="dispatch_maps_fallback">Яндэкс Карты не ўсталяваны, адкрыты Яндэкс Навігатар</string>
     <string name="dispatch_waze_fallback">Waze не ўсталяваны, адкрыты Яндэкс Навігатар</string>
+    <string name="dispatch_amap_fallback">Amap не знойдзены, спрабуецца Яндэкс Навігатар</string>
     <string name="dispatch_shortcut_unknown">невядомы shortcut: %1$s</string>
     <string name="dispatch_coords_missing">lat/lon не зададзены</string>
     <string name="dispatch_url_missing">url не зададзены</string>

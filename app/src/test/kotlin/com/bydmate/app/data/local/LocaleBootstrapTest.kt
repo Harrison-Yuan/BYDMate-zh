@@ -5,9 +5,11 @@ import org.junit.Test
 
 class LocaleBootstrapTest {
 
+    // This fork serves Chinese owners only, so there is no Russian installed base to keep in
+    // Russian the way upstream does: an install that already ran the wizard gets the region language.
     @Test
-    fun `upgrader gets ru`() {
-        assertEquals("ru", decideLanguage(setupCompleted = true))
+    fun `completed setup gets the region language`() {
+        assertEquals("zh", decideLanguage(setupCompleted = true))
     }
 
     @Test
@@ -23,13 +25,13 @@ class LocaleBootstrapTest {
         assertEquals("en", decideLanguage(setupCompleted = false, systemLanguage = "en"))
     }
 
-    // An unsupported system language, and any upgrade of an install that already ran the wizard,
-    // keep the historical defaults: those cars are Russian ones with zh or en firmware.
+    // An unsupported system language falls back to English on a fresh install; once the wizard has
+    // run, the stored choice or the region language wins over the system locale.
     @Test
-    fun `unsupported system language and completed setup keep the historical default`() {
+    fun `unsupported system language falls back, completed setup ignores it`() {
         assertEquals("en", decideLanguage(setupCompleted = false, systemLanguage = "th"))
         assertEquals("en", decideLanguage(setupCompleted = false, systemLanguage = null))
-        assertEquals("ru", decideLanguage(setupCompleted = true, systemLanguage = "zh"))
-        assertEquals("ru", decideLanguage(setupCompleted = true, systemLanguage = "en"))
+        assertEquals("zh", decideLanguage(setupCompleted = true, systemLanguage = "zh"))
+        assertEquals("zh", decideLanguage(setupCompleted = true, systemLanguage = "en"))
     }
 }

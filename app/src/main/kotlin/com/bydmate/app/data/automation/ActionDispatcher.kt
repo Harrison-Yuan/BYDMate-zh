@@ -1530,6 +1530,10 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
                 RouteNavigatorUris.YANDEX -> true
                 // Waze's favorite link starts the route itself; other apps' Home/Work go to the Navigator.
                 RouteNavigatorUris.WAZE -> false
+                // AMap's start-guidance button is not readable yet: findNavigatorRoot() only
+                // accepts NavPackages.GUIDANCE_SOURCES, which is still Yandex-only until a real
+                // head-unit dump supplies AMap's view ids or confirms CATEGORY_NAVIGATION.
+                RouteNavigatorUris.AMAP -> false
                 else -> payload.optString("shortcut").isNotBlank()
             }
 
@@ -1559,7 +1563,9 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     private fun resolveNavigator(): Pair<String, String?> {
         val chosen = RouteNavigatorUris.normalize(
             context.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null))
+                // Never chosen → this fork's region navigator, matching what Settings displays as the
+                // default; a stored value always wins over it.
+                .getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, com.bydmate.app.Region.ROUTE_NAVIGATOR))
         Log.i(TAG, "navigate: navigator=$chosen")
         val dgisFellBack = chosen == RouteNavigatorUris.DGIS &&
             !isPackageInstalled(RouteNavigatorUris.DGIS_PACKAGE)
@@ -1578,6 +1584,15 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         if (wazeFellBack) {
             Log.i(TAG, "navigate: waze not installed, falling back to yandex")
             return RouteNavigatorUris.YANDEX to appStrings.get(R.string.dispatch_waze_fallback)
+        }
+        // AMap ships under a different package per model year, so the question is whether ANY of
+        // them answers a deep link, not whether one named package exists.
+        val amapFellBack = chosen == RouteNavigatorUris.AMAP &&
+            com.bydmate.app.navdata.NavigatorRegistry.preferredPackage(context) == null &&
+            NavPackages.AMAP_UI.none { isPackageInstalled(it) }
+        if (amapFellBack) {
+            Log.i(TAG, "navigate: no amap package resolves a probe, falling back to yandex")
+            return RouteNavigatorUris.YANDEX to appStrings.get(R.string.dispatch_amap_fallback)
         }
         return chosen to null
     }
@@ -1659,17 +1674,23 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
 
     /**
      * The package [startNavigate] will pin the intent to for this payload (#305): 2GIS or Waze
-     * chosen and installed. Null when the route goes to Maps, to Yandex Navigator (chosen or as
-     * the fallback), or to the Home/Work shortcut, which always opens Yandex Navigator's own
-     * action. Mirrors [sendNavigateIntent]'s routing exactly, like [willOpenMaps].
+     * chosen and installed, or whichever AMap build this unit has. Null when the route goes to
+     * Maps, to Yandex Navigator (chosen or as the fallback), or to the Home/Work shortcut, which
+     * always opens Yandex Navigator's own action. Mirrors [sendNavigateIntent]'s routing exactly,
+     * like [willOpenMaps].
      */
     fun willOpenPinned(payload: JSONObject): String? {
         if (isMapsRequest(payload)) return null
         val navigator = resolveNavigator().first
         if (payload.optString("shortcut").isNotBlank() && navigator != RouteNavigatorUris.WAZE) return null
-        return if (navigator == RouteNavigatorUris.DGIS || navigator == RouteNavigatorUris.WAZE) {
-            RouteNavigatorUris.packageOf(navigator)
-        } else null
+        return when {
+            navigator == RouteNavigatorUris.DGIS || navigator == RouteNavigatorUris.WAZE ->
+                RouteNavigatorUris.packageOf(navigator)
+            navigator == RouteNavigatorUris.AMAP ->
+                com.bydmate.app.navdata.NavigatorRegistry.preferredPackage(context)
+                    ?: RouteNavigatorUris.AMAP_PACKAGE
+            else -> null
+        }
     }
 
     /**
@@ -1741,8 +1762,16 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         Log.i(TAG, "navigate: app=$navigator mode=$mode uri=${LinkRedaction.forLog(uri)}")
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (navigator == RouteNavigatorUris.DGIS || navigator == RouteNavigatorUris.WAZE) {
-            intent.setPackage(RouteNavigatorUris.packageOf(navigator))
+        when {
+            navigator == RouteNavigatorUris.DGIS || navigator == RouteNavigatorUris.WAZE ->
+                intent.setPackage(RouteNavigatorUris.packageOf(navigator))
+            // Pinned so a unit with both BYD's map and AMap Auto does not raise a chooser the
+            // driver has to tap while driving; the registry picks BYD's build first.
+            navigator == RouteNavigatorUris.AMAP ->
+                intent.setPackage(
+                    com.bydmate.app.navdata.NavigatorRegistry.preferredPackage(context)
+                        ?: RouteNavigatorUris.AMAP_PACKAGE,
+                )
         }
         val result = tryStartActivity(intent, label)
         Log.i(TAG, "navigate: intent sent label=${LinkRedaction.forLog(label)} ok=${result.success}")

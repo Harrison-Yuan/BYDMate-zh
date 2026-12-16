@@ -3,8 +3,9 @@ package com.bydmate.app.cluster
 import com.bydmate.app.data.vehicle.SplitTaskState
 import com.bydmate.app.helper.SPLIT_WINDOWING_MODES
 
-/** Default projection target. The actual package is user-selectable in settings (KEY_TARGET_PACKAGE). */
-const val NAVI_PACKAGE = "ru.yandex.yandexnavi"
+/** Default projection target: BYD's stock map on a Chinese unit. The package is user-selectable in
+ *  settings (KEY_TARGET_PACKAGE), and the settings row resolves its display label from this package. */
+val NAVI_PACKAGE = com.bydmate.app.Region.PROJECTION_TARGET_PACKAGE
 
 /** Cluster projection state (OFF / FULLSCREEN). */
 enum class ClusterMode { OFF, FULLSCREEN }

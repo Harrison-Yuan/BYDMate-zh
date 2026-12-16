@@ -505,6 +505,11 @@ private object SetupPreviewGuards {
         RouteNavigatorUris.YANDEX ->
             if (NavPackages.YANDEX_NAVI.any { env.isPackageInstalled(it) }) null
             else SetupWarning.MissingPackage(SetupField.SYSTEM_ROUTE_NAVIGATOR, RouteNavigatorUris.YANDEX_PACKAGE)
+        // AMap's package moves with the model year, so a unit running BYD's own build is not
+        // "missing AMap" -- any member of the family satisfies the preset.
+        RouteNavigatorUris.AMAP ->
+            if (NavPackages.AMAP_UI.any { env.isPackageInstalled(it) }) null
+            else SetupWarning.MissingPackage(SetupField.SYSTEM_ROUTE_NAVIGATOR, NavPackages.AMAP_UI.first())
         else -> {
             val pkg = RouteNavigatorUris.packageOf(nav)
             if (env.isPackageInstalled(pkg)) null
@@ -662,6 +667,7 @@ private object SetupFieldValidators {
             RouteNavigatorUris.DGIS,
             RouteNavigatorUris.MAPS,
             RouteNavigatorUris.WAZE,
+            RouteNavigatorUris.AMAP,
         )
         val voiceLanguages = VoiceLanguage.entries.map { it.code }.toSet()
         val personas = AgentPersona.entries.map { it.id }.toSet()

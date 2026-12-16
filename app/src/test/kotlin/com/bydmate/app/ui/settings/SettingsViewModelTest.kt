@@ -1144,12 +1144,15 @@ class SettingsViewModelTest {
         )
     }
 
-    /** #190: default is Yandex, the setter mirrors into the same voice prefs the dispatcher reads. */
-    @Test fun `route navigator defaults to yandex and persists the choice`() = runTest {
+    /**
+     * #190: an install that never chose one gets this fork's region navigator (AMap), and the setter
+     * mirrors into the same voice prefs the dispatcher reads.
+     */
+    @Test fun `route navigator defaults to the region map and persists the choice`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(RouteNavigatorUris.YANDEX, vm.uiState.value.routeNavigator)
+        assertEquals(RouteNavigatorUris.AMAP, vm.uiState.value.routeNavigator)
 
         vm.setRouteNavigator(RouteNavigatorUris.DGIS)
         testDispatcher.scheduler.advanceUntilIdle()

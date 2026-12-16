@@ -292,8 +292,8 @@ data class SettingsUiState(
     val seasonalPersonasUnlocked: Boolean = false,
     val agentGender: String = "m",
     val voiceLanguage: String = VoiceLanguage.DEFAULT.code,
-    /** #190: which map app the navigate action opens — "yandex" (default) or "dgis". */
-    val routeNavigator: String = com.bydmate.app.data.automation.RouteNavigatorUris.YANDEX,
+    /** #190: which map app the navigate action opens (yandex / dgis / maps / waze / amap). */
+    val routeNavigator: String = com.bydmate.app.Region.ROUTE_NAVIGATOR,
     /** Long-term facts the agent remembered about the driver (DriverMemory). */
     val agentMemoryFacts: List<String> = emptyList(),
     val agentMemorySlots: Map<com.bydmate.app.agent.DriverMemory.Slot, String> = emptyMap(),
@@ -637,7 +637,12 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val routeNavigator = com.bydmate.app.data.automation.RouteNavigatorUris.normalize(
                 appContext.getSharedPreferences(
                     com.bydmate.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
-                ).getString(com.bydmate.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null))
+                // An install that never chose one gets this fork's region navigator; normalize keeps
+                // its own null fallback on Yandex so a stored garbage value still resolves upstream-safe.
+                ).getString(
+                    com.bydmate.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR,
+                    com.bydmate.app.Region.ROUTE_NAVIGATOR,
+                ))
 
             val connections = readConnectionSettings()
 

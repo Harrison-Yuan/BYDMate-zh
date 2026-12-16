@@ -62,6 +62,21 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="yandexnavi" />
         </intent>
+        <!-- AMap deep links: the package moves with the model year, so visibility is by scheme.
+             NavigatorRegistry resolves "which app" from these; without them queryIntentActivities
+             returns nothing and every Chinese unit would look like it has no map installed. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="androidamap" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="amapuri" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
         <!-- Launcher apps picker (app_launch action) -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

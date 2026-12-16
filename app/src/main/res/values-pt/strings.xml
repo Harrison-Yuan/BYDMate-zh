@@ -280,6 +280,7 @@
     <string name="settings_charge_connector_label">Conector de carregamento</string>
     <string name="settings_charge_connector_desc">O assistente procura carregadores com este conector</string>
     <string name="settings_map_tile_source_label">Fonte dos mapas</string>
+    <string name="settings_map_tile_source_hint">Quais blocos de mapa usar no trajeto e nos lugares salvos. Escolha Amap para a China.</string>
     <string name="settings_app_data_header">Dados</string>
     <string name="settings_log_recording_start_button">Gravar logs</string>
     <string name="settings_log_recording_stop_button">Parar gravação</string>
@@ -1327,6 +1328,7 @@
     <string name="settings_route_navigator_dgis">2GIS</string>
     <string name="settings_route_navigator_maps">Yandex Maps</string>
     <string name="settings_route_navigator_waze">Waze</string>
+    <string name="settings_route_navigator_amap">Amap</string>
     <string name="settings_route_navigator_hint">Qual aplicativo abre para rotas e busca no mapa</string>
     <string name="settings_agent_memory_title">Memória sobre o motorista</string>
     <string name="settings_agent_memory_hint">O agente memoriza o nome e as preferências constantes quando você lhe diz isso. Diga “esqueça …” para remover um fato</string>
@@ -1794,6 +1796,7 @@
     <string name="dispatch_dgis_fallback">2GIS não está instalado, foi aberto o Yandex Navigator</string>
     <string name="dispatch_maps_fallback">Yandex Maps não está instalado, foi aberto o Yandex Navigator</string>
     <string name="dispatch_waze_fallback">Waze não está instalado, foi aberto o Yandex Navigator</string>
+    <string name="dispatch_amap_fallback">Amap não encontrado, foi tentado o Yandex Navigator</string>
     <string name="dispatch_shortcut_unknown">shortcut desconhecido: %1$s</string>
     <string name="dispatch_coords_missing">lat/lon não definidos</string>
     <string name="dispatch_url_missing">url não definida</string>

@@ -281,6 +281,7 @@
     <string name="settings_charge_connector_label">Charging connector</string>
     <string name="settings_charge_connector_desc">The assistant looks for chargers with this connector</string>
     <string name="settings_map_tile_source_label">Map tile source</string>
+    <string name="settings_map_tile_source_hint">Which tiles the trip route map and saved places draw. Pick Amap for China.</string>
     <string name="settings_app_data_header">Data</string>
     <string name="settings_log_recording_start_button">Record logs</string>
     <string name="settings_log_recording_stop_button">Stop recording</string>
@@ -1334,6 +1335,7 @@
     <string name="settings_route_navigator_dgis">2GIS</string>
     <string name="settings_route_navigator_maps">Yandex Maps</string>
     <string name="settings_route_navigator_waze">Waze</string>
+    <string name="settings_route_navigator_amap">Amap</string>
     <string name="settings_route_navigator_hint">Which app opens for routes and map search</string>
     <string name="settings_agent_memory_title">Driver memory</string>
     <string name="settings_agent_memory_hint">The agent remembers your name and lasting preferences when you tell it to. Say “forget …” to drop a single fact</string>
@@ -1796,6 +1798,7 @@
     <string name="dispatch_dgis_fallback">2GIS is not installed, Yandex Navigator opened</string>
     <string name="dispatch_maps_fallback">Yandex Maps is not installed, Yandex Navigator opened</string>
     <string name="dispatch_waze_fallback">Waze is not installed, Yandex Navigator opened</string>
+    <string name="dispatch_amap_fallback">Amap was not found, trying Yandex Navigator instead</string>
     <string name="dispatch_shortcut_unknown">unknown shortcut: %1$s</string>
     <string name="dispatch_coords_missing">lat/lon not set</string>
     <string name="dispatch_url_missing">url not set</string>

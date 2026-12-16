@@ -26,6 +26,8 @@ internal object RecordingDumpFormat {
         "music" to listOf("ru.yandex.music"),
         "dublgis" to listOf("ru.dublgis.dgismobile"),
         "spotify" to listOf("com.spotify.music"),
+        // First installed one wins, so BYD's build is listed ahead of the standalone AMap Auto.
+        "amap" to NavPackages.AMAP_UI.toList(),
     )
 
     /** `apps: yandexnavi=24.5.1/12345 ...`; [version] answers versionName and versionCode of an

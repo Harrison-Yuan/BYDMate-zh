@@ -37,18 +37,24 @@ object NaviGoButton {
         return clicked
     }
 
-    /** The «Поехали» text node, compared without case or spaces. */
+    /** The start-guidance text node, compared without case or spaces against every known label. */
     private fun node(root: AccessibilityNodeInfo): AccessibilityNodeInfo? =
-        runCatching { root.findAccessibilityNodeInfosByText(GO_TEXT) }.getOrNull()
-            ?.firstOrNull { candidate ->
-                candidate.text?.toString()?.replace(" ", "")
-                    ?.equals(GO_TEXT.replace(" ", ""), ignoreCase = true) == true
-            }
+        GO_TEXTS.firstNotNullOfOrNull { wanted ->
+            runCatching { root.findAccessibilityNodeInfosByText(wanted) }.getOrNull()
+                ?.firstOrNull { candidate ->
+                    candidate.text?.toString()?.replace(" ", "")
+                        ?.equals(wanted.replace(" ", ""), ignoreCase = true) == true
+                }
+        }
 
     private const val TAG = "NaviGoButton"
 
-    /** Label of the start-guidance button on the route preview screen. */
-    private const val GO_TEXT = "Поехали"
+    /**
+     * Labels of the start-guidance button on the route preview screen. Russian first: it is the
+     * screen every released build was written against. The rest are additive candidates, so an
+     * unknown label costs one failed lookup and never changes how «Поехали» is found.
+     */
+    private val GO_TEXTS = listOf("Поехали", "出发", "开始导航")
 
     /** How far up from the text node to look for the clickable button around it. */
     private const val PARENT_HOPS = 6

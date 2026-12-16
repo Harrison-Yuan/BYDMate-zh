@@ -9,9 +9,11 @@ import com.bydmate.app.data.nativestack.ParamDecoder
 import com.bydmate.app.data.remote.diParsData
 import com.bydmate.app.data.trips.TripCounterUi
 import com.bydmate.app.ui.automation.reportFields
+import com.bydmate.app.util.Gcj02Converter
 import com.bydmate.app.util.localizedContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -267,12 +269,16 @@ class TelegramReportBuilderTest {
         assertEquals("🔋 Заряд &lt;&amp;&gt; <b>64%</b>", text.lines()[2])
     }
 
-    @Test fun `ru and be open Yandex Maps, other languages Google Maps, with the ampersand escaped`() {
+    @Test fun `ru and be open Yandex Maps, zh opens AMap, the rest Google Maps, with the ampersand escaped`() {
         for (lang in listOf("ru", "be")) {
             val link = build(fields = setOf(ReportField.LOCATION), lang = lang).text.lines().last()
             assertTrue(link, link.startsWith("📍 <a href=\"https://yandex.ru/maps/?pt=27.560000,53.900000&amp;z=16&amp;l=map\">"))
         }
-        for (lang in listOf("en", "es", "pl", "pt", "zh")) {
+        // Minsk is outside China, so the GCJ-02 step passes the pair through untouched; the shift
+        // itself is covered by the round-trip test below.
+        val zh = build(fields = setOf(ReportField.LOCATION), lang = "zh").text.lines().last()
+        assertTrue(zh, zh.startsWith("📍 <a href=\"https://uri.amap.com/marker?position=27.560000,53.900000\">"))
+        for (lang in listOf("en", "es", "pl", "pt")) {
             val link = build(fields = setOf(ReportField.LOCATION), lang = lang).text.lines().last()
             assertTrue(link, link.startsWith("📍 <a href=\"https://www.google.com/maps/search/?api=1&amp;query=53.900000,27.560000\">"))
         }
@@ -461,6 +467,33 @@ class TelegramReportBuilderTest {
                 assertEquals(lang, MapPoint(lat, lon), TelegramReportBuilder.mapPoint(TelegramReportBuilder.withLateMark(text, "<i>m</i>")))
             }
         }
+    }
+
+    /**
+     * Inside China the AMap link deliberately carries the GCJ-02 pair — that is the whole point of
+     * the shift, since the page renders AMap tiles. The point is still recoverable: the inverse
+     * conversion returns the WGS-84 original to within a metre.
+     */
+    @Test fun `a chinese point survives the report link as gcj02 and converts back`() {
+        val lat = 39.90469
+        val lon = 116.40717
+        val text = build(
+            fields = setOf(ReportField.SOC, ReportField.LOCATION),
+            inputs = inputs(location = lat to lon),
+            lang = "zh",
+        ).text
+        // error(), not Assert.fail(): fail returns Unit, which would widen the elvis result away
+        // from MapPoint and leave the fields unresolved.
+        val link = TelegramReportBuilder.mapPoint(text) ?: error("no amap link in $text")
+        val (gLat, gLon) = Gcj02Converter.wgs84ToGcj02(lat, lon)
+        assertEquals(gLat, link.latitude, 1e-6)
+        assertEquals(gLon, link.longitude, 1e-6)
+        // Not the raw GPS pair: the shift is real, roughly 600 m of longitude around Beijing.
+        assertNotEquals(lat, link.latitude, 1e-6)
+        // The published inverse is accurate to ~0.00001 deg, hence the 1e-4 window (~11 m).
+        val (backLat, backLon) = Gcj02Converter.gcj02ToWgs84(link.latitude, link.longitude)
+        assertEquals(lat, backLat, 1e-4)
+        assertEquals(lon, backLon, 1e-4)
     }
 
     @Test fun `no map link, no point, and own text that looks like one never gives a point`() {

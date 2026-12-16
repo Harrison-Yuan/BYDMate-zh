@@ -633,11 +633,14 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
                 }
             }
             SettingDivider()
+            // AMap is appended last on purpose: the chip index is what these ids map to, so
+            // inserting it earlier would silently re-point an existing saved choice.
             val routeNavigatorIds = listOf(
                 RouteNavigatorUris.YANDEX,
                 RouteNavigatorUris.DGIS,
                 RouteNavigatorUris.MAPS,
                 RouteNavigatorUris.WAZE,
+                RouteNavigatorUris.AMAP,
             )
             SettingChipRow(
                 title = stringResource(R.string.settings_route_navigator_label),
@@ -647,6 +650,7 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
                     stringResource(R.string.settings_route_navigator_dgis),
                     stringResource(R.string.settings_route_navigator_maps),
                     stringResource(R.string.settings_route_navigator_waze),
+                    stringResource(R.string.settings_route_navigator_amap),
                 ),
                 selectedIndex = routeNavigatorIds.indexOf(state.routeNavigator).coerceAtLeast(0),
                 onSelect = { viewModel.setRouteNavigator(routeNavigatorIds[it]) },

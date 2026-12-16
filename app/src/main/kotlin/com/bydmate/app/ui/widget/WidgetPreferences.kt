@@ -388,8 +388,11 @@ class WidgetPreferences(private val prefs: SharedPreferences) {
         private val VISIBILITY_MODE_KEYS = setOf(KEY_VISIBILITY_MODE, KEY_HOME_ONLY, KEY_HIDE_IN_APPS)
         const val KEY_BUTTON_ICON_PREFIX = "widget_button_icon_"
         fun buttonIconKey(number: Int): String = "$KEY_BUTTON_ICON_PREFIX$number"
-        const val DEFAULT_LEFT_TAP_APP_PKG = "ru.yandex.yandexnavi"
-        const val DEFAULT_LEFT_TAP_APP_LABEL = "Яндекс.Навигатор"
+        // Package and its fallback caption must move together: the pair used to be
+        // ru.yandex.yandexnavi + "Яндекс.Навигатор", and a real installed app resolves its own
+        // label through resolveAppLabel — this pair is only what a fresh install shows.
+        val DEFAULT_LEFT_TAP_APP_PKG = com.bydmate.app.Region.WIDGET_LEFT_TAP_PACKAGE
+        const val DEFAULT_LEFT_TAP_APP_LABEL = "高德地图"
         const val SCALE_MIN = 0.7f
         const val SCALE_MAX = 2.0f
     }

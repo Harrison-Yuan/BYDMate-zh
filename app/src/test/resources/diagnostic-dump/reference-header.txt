@@ -8,7 +8,7 @@ locale: jvm=en-US app=en
 font_scale: 1.0
 process: pid=0 running_pids=0 multi_pid=false pss_mb=0 ram_avail_mb=0/0 low_mem=false
 theme: <snapshot>
-apps: yandexnavi=absent yandexmaps=absent music=absent dublgis=absent spotify=absent
+apps: yandexnavi=absent yandexmaps=absent music=absent dublgis=absent spotify=absent amap=absent
 --- settings ---
 data_source: ENERGYDATA
 battery_capacity: raw="72,9" parsed=72.9

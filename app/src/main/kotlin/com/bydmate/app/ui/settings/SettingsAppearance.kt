@@ -398,6 +398,7 @@ private fun AppearanceUnitsCard(
             SettingDivider()
             SettingChipRow(
                 title = stringResource(R.string.settings_map_tile_source_label),
+                description = stringResource(R.string.settings_map_tile_source_hint),
                 options = listOf("OpenStreetMap", "Amap"),
                 selectedIndex = if (state.mapTileSource == "osm") 0 else 1,
                 onSelect = { idx -> viewModel.saveMapTileSource(if (idx == 0) "osm" else "amap") },

@@ -17,10 +17,12 @@ class RecordingDumpFormatTest {
         val installed = mapOf(
             "ru.yandex.yandexnavi" to ("24.5.1" to 1234L),
             "ru.yandex.yandexmaps.rustore" to (null to 7L),
+            "com.byd.launchermap" to ("1.2.3" to 45L),
         )
 
         assertEquals(
-            "apps: yandexnavi=24.5.1/1234 yandexmaps=?/7(.rustore) music=absent dublgis=absent spotify=absent",
+            "apps: yandexnavi=24.5.1/1234 yandexmaps=?/7(.rustore) music=absent dublgis=absent " +
+                "spotify=absent amap=1.2.3/45",
             RecordingDumpFormat.appVersionsLine { installed[it] },
         )
     }

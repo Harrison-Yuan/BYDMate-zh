@@ -1,5 +1,6 @@
 package com.bydmate.app.data.repository
 
+import com.bydmate.app.Region
 import com.bydmate.app.data.backup.AutoBackupPeriod
 import com.bydmate.app.data.backup.BackupPart
 import com.bydmate.app.data.backup.TgBackupConfig
@@ -197,14 +198,14 @@ open class SettingsRepository @Inject constructor(
         const val KEY_AGENT_ENABLED = "agent_enabled"
 
         const val DEFAULT_BATTERY_CAPACITY = "72.9"
-        const val DEFAULT_HOME_TARIFF = "0.20"
-        const val DEFAULT_DC_TARIFF = "0.73"
+        const val DEFAULT_HOME_TARIFF = Region.HOME_TARIFF
+        const val DEFAULT_DC_TARIFF = Region.DC_TARIFF
         const val DEFAULT_UNITS = "km"
         const val DEFAULT_PRESSURE_UNIT = "bar"
-        const val DEFAULT_CURRENCY = "BYN"
+        const val DEFAULT_CURRENCY = Region.CURRENCY
         const val DEFAULT_CONSUMPTION_GOOD = "20"
         const val DEFAULT_CONSUMPTION_BAD = "30"
-        const val DEFAULT_MAP_TILE_SOURCE = "osm" // "osm" or "amap"
+        const val DEFAULT_MAP_TILE_SOURCE = Region.MAP_TILE_SOURCE // "osm" or "amap"
         const val RANGE_CALC_AUTO = "auto"
         const val RANGE_CALC_MANUAL = "manual"
         const val DEFAULT_RANGE_CALC_METHOD = RANGE_CALC_AUTO
@@ -280,11 +281,13 @@ open class SettingsRepository @Inject constructor(
     suspend fun getBatteryCapacity(): Double =
         getString(KEY_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY).parseNumericSetting() ?: 72.9
 
+    // A stored value that will not parse falls back to the region default, not to a literal: the
+    // two used to disagree (0.20/0.73 here against the BYN pair above) on a corrupted setting.
     suspend fun getHomeTariff(): Double =
-        getString(KEY_HOME_TARIFF, DEFAULT_HOME_TARIFF).parseNumericSetting() ?: 0.20
+        getString(KEY_HOME_TARIFF, DEFAULT_HOME_TARIFF).parseNumericSetting() ?: DEFAULT_HOME_TARIFF.toDouble()
 
     suspend fun getDcTariff(): Double =
-        getString(KEY_DC_TARIFF, DEFAULT_DC_TARIFF).parseNumericSetting() ?: 0.73
+        getString(KEY_DC_TARIFF, DEFAULT_DC_TARIFF).parseNumericSetting() ?: DEFAULT_DC_TARIFF.toDouble()
 
     suspend fun getCurrency(): Currency {
         val code = getString(KEY_CURRENCY, DEFAULT_CURRENCY)

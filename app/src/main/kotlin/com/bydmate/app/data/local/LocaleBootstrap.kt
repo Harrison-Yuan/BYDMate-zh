@@ -1,18 +1,20 @@
 package com.bydmate.app.data.local
 
+import com.bydmate.app.Region
 import com.bydmate.app.util.APP_LANGUAGES
 
 private val APP_LANGUAGE_CODES: Set<String> = APP_LANGUAGES.map { it.first }.toSet()
 
 // The interface language of an install that never picked one.
 //
-// An install that already ran the wizard keeps Russian: DiLink head units ship zh or en system
-// locales even for cars sold where Russian is spoken, so "follow the system" would mislocalize the
-// core audience on an upgrade. A fresh install has no such history, so it starts in its system
-// language whenever the app is translated into it (a Chinese car opens in Chinese) and in English
-// otherwise. Users always change it later in Settings (zh option added in PR #39).
+// Upstream keeps Russian for an install that already ran the wizard, because DiLink head units ship
+// zh or en system locales even in cars sold where Russian is spoken, and "follow the system" would
+// mislocalize its core audience on an upgrade. This fork targets Chinese owners only, so there is no
+// Russian installed base to protect: a completed install and a fresh one both land on the region
+// language, and a fresh install still prefers the system language when the app is translated into it.
+// Users always change it later in Settings (zh option added in PR #39).
 fun decideLanguage(setupCompleted: Boolean, systemLanguage: String? = null): String = when {
-    setupCompleted -> "ru"
+    setupCompleted -> Region.UI_LANGUAGE
     systemLanguage != null && systemLanguage in APP_LANGUAGE_CODES -> systemLanguage
     else -> "en"
 }

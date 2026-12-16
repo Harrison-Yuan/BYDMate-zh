@@ -16,6 +16,10 @@ internal object LogcatLineFilter {
         "ru.yandex.yandexnavi",
         "ru.yandex.yandexmaps",
         "ru.dublgis",
+        // Chinese units run BYD's AMap build or a standalone AMap Auto; both are the navigator here.
+        "com.byd.launchermap",
+        "com.autonavi.amapauto",
+        "com.byd.amapservice",
     )
 
     /** What the system does to a process, whoever it is: kept for any package. */
