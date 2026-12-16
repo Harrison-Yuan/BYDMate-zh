@@ -18,6 +18,12 @@ class InAppDocsGeneratorTest {
         assertEquals("data--network", InAppDocsGenerator.githubSlug("Data & Network"))
         assertEquals("экран-машина", InAppDocsGenerator.githubSlug("Экран «Машина»"))
         assertEquals("диагностика-ошибки-в-блоках", InAppDocsGenerator.githubSlug("Диагностика: ошибки в блоках"))
+
+        // CJK headings keep their characters: the punctuation goes, the spaces become hyphens.
+        assertEquals("车辆界面", InAppDocsGenerator.githubSlug("「车辆」界面"))
+        assertEquals("abrp实时遥测", InAppDocsGenerator.githubSlug("ABRP：实时遥测"))
+        assertEquals("语音-ai-助手", InAppDocsGenerator.githubSlug("语音 AI 助手"))
+        assertEquals("电池健康soh", InAppDocsGenerator.githubSlug("电池健康（SoH）"))
         assertEquals("the-car-screen", InAppDocsGenerator.githubSlug("The \"Car\" Screen"))
         assertEquals("abrp-live-telemetry", InAppDocsGenerator.githubSlug("ABRP: Live Telemetry"))
     }
@@ -423,6 +429,68 @@ class InAppDocsGeneratorTest {
         }
     }
 
+    // Chinese has no word separators, so a CJK heading is its own anchor: the slug keeps the
+    // characters and drops the punctuation, and the section tables are keyed by that slug.
+    @Test
+    fun `generateGuideJson slugs CJK headings and maps them to screens in Chinese`() {
+        val markdown = """
+            # BYDMate
+
+            **真实能耗、GPS 路线、自动化。**
+
+            [自动化](#自动化) | [截图](#截图) | [语音AI助手](#语音ai助手)
+
+            ## 自动化
+
+            触发器和定时任务的说明，见[语音AI助手](#语音ai助手)。
+
+            ## 截图
+
+            ![主界面](docs/screenshots/home.png)
+
+            ## 语音AI助手
+
+            用方向盘按键唤起助手。
+
+            ## 「车辆」界面
+
+            车辆页展示电池与胎压。
+        """.trimIndent()
+
+        val json = InAppDocsGenerator.generateGuideJson(
+            markdown = markdown,
+            lang = "zh",
+            sourceName = "README.md",
+            validateAnchors = true,
+        )
+        val parsed = TestJsonParser.parseObject(json)
+        @Suppress("UNCHECKED_CAST")
+        val sections = parsed["sections"] as List<Map<String, Any?>>
+        val ids = sections.map { it["id"] }
+
+        assertTrue("expected the CJK slug 自动化, got $ids", ids.contains("自动化"))
+        assertTrue("expected the punctuation-stripped slug 车辆界面, got $ids", ids.contains("车辆界面"))
+        assertFalse("the Screenshots section must not reach the Chinese guide", ids.contains("截图"))
+
+        val destinations = sections.associate { it["id"] as String to it["destinationId"] }
+        assertEquals("automation", destinations["自动化"])
+        assertEquals("assistant", destinations["语音ai助手"])
+        assertEquals("tech", destinations["车辆界面"])
+
+        @Suppress("UNCHECKED_CAST")
+        val chips = (parsed["quickChips"] as List<Map<String, Any?>>).map { it["anchor"] }
+        assertTrue("the Chinese chip set should offer 自动化 first, got $chips", chips.contains("自动化"))
+
+        assertThrows(IllegalStateException::class.java) {
+            InAppDocsGenerator.generateGuideJson(
+                markdown = "# BYDMate\n\n## 安全\n\n见[分屏](#不存在的章节)。",
+                lang = "zh",
+                sourceName = "README.md",
+                validateAnchors = true,
+            )
+        }
+    }
+
     @Test
     fun `generateGuideJson rejects private terms and allows Yandex Navigator Alice`() {
         val privateTerms = listOf("bydmate-bridge", "duckdns", "Smart Home", "Умный дом")
@@ -444,6 +512,19 @@ class InAppDocsGeneratorTest {
                     failOnPrivateTerms = true,
                 )
             }
+        }
+
+        // The Chinese document is now the default one, so it carries the same guard.
+        assertThrows(
+            "Expected IllegalStateException for the Chinese private term 智能家居",
+            IllegalStateException::class.java,
+        ) {
+            InAppDocsGenerator.generateGuideJson(
+                markdown = "# BYDMate\n\n## 语音AI助手\n\n支持智能家居桥接。",
+                lang = "zh",
+                sourceName = "README.md",
+                failOnPrivateTerms = true,
+            )
         }
 
         val allowedMd = """

@@ -24,10 +24,11 @@ class InAppDocsRepository @Inject constructor(
 
     suspend fun loadChangelog(lang: DocLanguage): ChangelogDoc {
         changelogCache[lang]?.let { return it }
+        val assetLang = lang.changelogLanguage
         return withContext(Dispatchers.IO) {
             changelogCache[lang]?.let { return@withContext it }
             try {
-                val raw = readAssetText("docs/changelog_${lang.code}.json")
+                val raw = readAssetText("docs/changelog_${assetLang.code}.json")
                 val parsed = InAppDocsParser.parseChangelog(raw)
                 changelogCache[lang] = parsed
                 parsed

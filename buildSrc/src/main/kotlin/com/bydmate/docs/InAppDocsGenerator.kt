@@ -9,7 +9,7 @@ import java.util.Locale
 object InAppDocsGenerator {
 
     val PRIVATE_TERM_REGEX: Regex = Regex(
-        pattern = """[Кк]анал[а-яё]* [Аа]лис|[Аа]лис[а-яё]* [Кк]анал|[Уу]мн[а-яё]* [Дд]ом|[Aa]lice [Cc]hannel|[Ss]mart ?[Hh]ome|duckdns|bydmate-alice|bydmate-bridge|bridge\.ai-handler""",
+        pattern = """[Кк]анал[а-яё]* [Аа]лис|[Аа]лис[а-яё]* [Кк]анал|[Уу]мн[а-яё]* [Дд]ом|[Aa]lice [Cc]hannel|[Ss]mart ?[Hh]ome|智能到家|智能家居|爱丽丝通道|duckdns|bydmate-alice|bydmate-bridge|bridge\.ai-handler""",
         options = setOf(RegexOption.IGNORE_CASE),
     )
 
@@ -36,7 +36,7 @@ object InAppDocsGenerator {
     private val README_SWITCHER_REGEX = Regex("""README(?:\.[a-z]{2})?\.md""", RegexOption.IGNORE_CASE)
     private val JSON_UNICODE_ESCAPE_REGEX = Regex("""\\u([0-9a-fA-F]{4})""")
 
-    private val SKIPPED_GUIDE_SECTION_IDS = setOf("скриншоты", "screenshots")
+    private val SKIPPED_GUIDE_SECTION_IDS = setOf("скриншоты", "screenshots", "截图")
 
     private val DESTINATION_BY_SECTION_ID: Map<String, String> = mapOf(
         "автоматизация" to "automation",
@@ -74,6 +74,27 @@ object InAppDocsGenerator {
         "abrp-live-telemetry" to "data_services",
         "поддержать-проект" to "donate",
         "sponsor-the-project" to "donate",
+
+        // Chinese comes from README.md, the fork's default document. A CJK heading is its own
+        // anchor: githubSlug keeps letters and digits and drops the punctuation, so «「车辆」界面»
+        // becomes «车辆界面» and «ABRP：实时遥测» becomes «abrp实时遥测».
+        "自动化" to "automation",
+        "投射到仪表盘" to "cluster",
+        "盲区摄像头" to "blind_spot",
+        "语音ai助手" to "assistant",
+        "悬浮窗" to "widget",
+        "分屏" to "split",
+        "电价与费用" to "tariffs",
+        "车辆界面" to "tech",
+        "诊断模块故障" to "tech",
+        "模块固件" to "tech",
+        "胎压传感器" to "tech",
+        "电池健康soh" to "tech",
+        "安装" to "status",
+        "出问题该怎么办" to "status",
+        "保存配置和-telegram-机器人" to "data_services",
+        "abrp实时遥测" to "data_services",
+        "支持这个项目" to "donate",
     )
 
     private val PREFERRED_CHIPS_RU: List<Pair<String, String>> = listOf(
@@ -96,6 +117,17 @@ object InAppDocsGenerator {
         "Split screen" to "split-screen",
         "Diagnostics" to "diagnostics-module-faults",
         "Install" to "install",
+    )
+
+    private val PREFERRED_CHIPS_ZH: List<Pair<String, String>> = listOf(
+        "自动化" to "自动化",
+        "HUD" to "hud",
+        "仪表盘" to "投射到仪表盘",
+        "盲区" to "盲区摄像头",
+        "语音助手" to "语音ai助手",
+        "分屏" to "分屏",
+        "诊断" to "诊断模块故障",
+        "安装" to "安装",
     )
 
     private const val MAX_QUICK_CHIPS = 8
@@ -428,7 +460,8 @@ object InAppDocsGenerator {
     private fun isSkippedGuideSection(id: String, title: String): Boolean =
         id in SKIPPED_GUIDE_SECTION_IDS ||
             title.equals("Скриншоты", ignoreCase = true) ||
-            title.equals("Screenshots", ignoreCase = true)
+            title.equals("Screenshots", ignoreCase = true) ||
+            title.equals("截图", ignoreCase = true)
 
     private fun parsePreamble(
         lines: List<Pair<Int, String>>,
@@ -723,6 +756,13 @@ object InAppDocsGenerator {
         }
     }
 
+    /** The chip order for [lang]; the guide falls back to the document's own table of contents. */
+    private fun preferredChips(lang: String): List<Pair<String, String>> = when {
+        lang.equals("ru", ignoreCase = true) -> PREFERRED_CHIPS_RU
+        lang.equals("zh", ignoreCase = true) -> PREFERRED_CHIPS_ZH
+        else -> PREFERRED_CHIPS_EN
+    }
+
     private fun buildQuickChips(
         lang: String,
         sections: List<ParsedGuideSection>,
@@ -732,7 +772,7 @@ object InAppDocsGenerator {
         val result = mutableListOf<PreambleChip>()
         val usedAnchors = HashSet<String>()
 
-        val preferred = if (lang.equals("ru", ignoreCase = true)) PREFERRED_CHIPS_RU else PREFERRED_CHIPS_EN
+        val preferred = preferredChips(lang)
         for ((label, anchor) in preferred) {
             if (anchor in knownAnchors && usedAnchors.add(anchor)) {
                 result.add(PreambleChip(label = label, anchor = anchor))

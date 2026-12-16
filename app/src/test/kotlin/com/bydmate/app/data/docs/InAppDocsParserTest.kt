@@ -15,19 +15,33 @@ class InAppDocsParserTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `DocLanguage forAppLanguage maps ru be null blank to RU and others to EN`() {
+    fun `DocLanguage forAppLanguage maps ru be null blank to RU and zh to ZH`() {
         assertEquals(DocLanguage.RU, DocLanguage.forAppLanguage("ru"))
         assertEquals(DocLanguage.RU, DocLanguage.forAppLanguage("be"))
         assertEquals(DocLanguage.RU, DocLanguage.forAppLanguage(null))
         assertEquals(DocLanguage.RU, DocLanguage.forAppLanguage(""))
         assertEquals(DocLanguage.RU, DocLanguage.forAppLanguage("ru-RU"))
 
+        assertEquals(DocLanguage.ZH, DocLanguage.forAppLanguage("zh"))
+        assertEquals(DocLanguage.ZH, DocLanguage.forAppLanguage("zh-CN"))
+        assertEquals(DocLanguage.ZH, DocLanguage.forAppLanguage("zh_Hans"))
+
         assertEquals(DocLanguage.EN, DocLanguage.forAppLanguage("en"))
         assertEquals(DocLanguage.EN, DocLanguage.forAppLanguage("es"))
         assertEquals(DocLanguage.EN, DocLanguage.forAppLanguage("pl"))
         assertEquals(DocLanguage.EN, DocLanguage.forAppLanguage("pt"))
-        assertEquals(DocLanguage.EN, DocLanguage.forAppLanguage("zh"))
         assertEquals(DocLanguage.EN, DocLanguage.forAppLanguage("en_US"))
+    }
+
+    @Test
+    fun `DocLanguage fromCode reads zh back and only the changelog falls back from ZH`() {
+        assertEquals(DocLanguage.ZH, DocLanguage.fromCode("zh"))
+        assertEquals(DocLanguage.EN, DocLanguage.fromCode("en"))
+        assertEquals(DocLanguage.RU, DocLanguage.fromCode("ru"))
+
+        assertEquals(DocLanguage.EN, DocLanguage.ZH.changelogLanguage)
+        assertEquals(DocLanguage.EN, DocLanguage.EN.changelogLanguage)
+        assertEquals(DocLanguage.RU, DocLanguage.RU.changelogLanguage)
     }
 
     // -------------------------------------------------------------------------

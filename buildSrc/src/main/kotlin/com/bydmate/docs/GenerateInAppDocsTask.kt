@@ -34,6 +34,12 @@ abstract class GenerateInAppDocsTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val guideEn: RegularFileProperty
 
+    /** Chinese guide, built from the fork's default README. There is no Chinese changelog yet, so
+     *  the changelog stays two-language and Chinese readers get the English one. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val guideZh: RegularFileProperty
+
     @get:Input
     abstract val failOnPrivateTerms: Property<Boolean>
 
@@ -51,6 +57,7 @@ abstract class GenerateInAppDocsTask : DefaultTask() {
         val enChangelogFile = changelogEn.get().asFile
         val ruGuideFile = guideRu.get().asFile
         val enGuideFile = guideEn.get().asFile
+        val zhGuideFile = guideZh.get().asFile
 
         writeDoc(
             docsDir = docsDir,
@@ -98,6 +105,19 @@ abstract class GenerateInAppDocsTask : DefaultTask() {
                 markdown = enGuideFile.readText(Charsets.UTF_8),
                 lang = "en",
                 sourceName = enGuideFile.name,
+                failOnPrivateTerms = strict,
+                validateAnchors = true,
+            ),
+            strict = strict,
+        )
+
+        writeDoc(
+            docsDir = docsDir,
+            fileName = "guide_zh.json",
+            json = InAppDocsGenerator.generateGuideJson(
+                markdown = zhGuideFile.readText(Charsets.UTF_8),
+                lang = "zh",
+                sourceName = zhGuideFile.name,
                 failOnPrivateTerms = strict,
                 validateAnchors = true,
             ),

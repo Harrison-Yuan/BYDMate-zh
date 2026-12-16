@@ -3,6 +3,7 @@ package com.bydmate.app.data.docs
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -18,13 +19,15 @@ class InAppDocsAssetsTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `all 4 generated doc assets load and are non-empty`() = runTest {
+    fun `all 5 generated doc assets load and are non-empty`() = runTest {
         val repository = InAppDocsRepository(context)
 
         val changelogRu = repository.loadChangelog(DocLanguage.RU)
         val changelogEn = repository.loadChangelog(DocLanguage.EN)
+        val changelogZh = repository.loadChangelog(DocLanguage.ZH)
         val guideRu = repository.loadGuide(DocLanguage.RU)
         val guideEn = repository.loadGuide(DocLanguage.EN)
+        val guideZh = repository.loadGuide(DocLanguage.ZH)
 
         assertTrue("changelog_ru must not be empty", changelogRu.releases.isNotEmpty())
         assertTrue("changelog_en must not be empty", changelogEn.releases.isNotEmpty())
@@ -32,6 +35,13 @@ class InAppDocsAssetsTest {
         assertTrue("guide_ru quickChips must not be empty", guideRu.quickChips.isNotEmpty())
         assertTrue("guide_en sections must not be empty", guideEn.sections.isNotEmpty())
         assertTrue("guide_en quickChips must not be empty", guideEn.quickChips.isNotEmpty())
+        assertTrue("guide_zh sections must not be empty", guideZh.sections.isNotEmpty())
+        assertTrue("guide_zh quickChips must not be empty", guideZh.quickChips.isNotEmpty())
+        assertEquals(DocLanguage.ZH, guideZh.lang)
+
+        // There is no Chinese changelog: Chinese readers get the English one, never an empty screen.
+        assertTrue("changelog for ZH must fall back to the English releases", changelogZh.releases.isNotEmpty())
+        assertEquals(changelogEn.releases.map { it.version }, changelogZh.releases.map { it.version })
     }
 
     @Test
@@ -53,6 +63,7 @@ class InAppDocsAssetsTest {
             "docs/changelog_en.json",
             "docs/guide_ru.json",
             "docs/guide_en.json",
+            "docs/guide_zh.json",
         )
         val forbiddenMarkers = listOf(
             "bydmate-alice",
@@ -63,6 +74,9 @@ class InAppDocsAssetsTest {
             "smart home",
             "канал алисы",
             "alice channel",
+            "智能到家",
+            "智能家居",
+            "爱丽丝通道",
             "img.shields.io",
         )
 
@@ -81,16 +95,18 @@ class InAppDocsAssetsTest {
     fun `guide assets exclude Screenshots section and resolve every quickChip anchor`() = runTest {
         val repository = InAppDocsRepository(context)
 
-        for (lang in listOf(DocLanguage.RU, DocLanguage.EN)) {
+        for (lang in listOf(DocLanguage.RU, DocLanguage.EN, DocLanguage.ZH)) {
             val guide = repository.loadGuide(lang)
 
             assertFalse(
-                "guide_${lang.code} must not include Screenshots/Скриншоты section",
+                "guide_${lang.code} must not include Screenshots/Скриншоты/截图 section",
                 guide.sections.any { section ->
                     section.title.contains("Скриншоты", ignoreCase = true) ||
                         section.title.contains("Screenshots", ignoreCase = true) ||
+                        section.title.contains("截图") ||
                         section.id.equals("скриншоты", ignoreCase = true) ||
-                        section.id.equals("screenshots", ignoreCase = true)
+                        section.id.equals("screenshots", ignoreCase = true) ||
+                        section.id.equals("截图")
                 },
             )
 
@@ -105,7 +121,7 @@ class InAppDocsAssetsTest {
     }
 
     @Test
-    fun `searchHelp returns relevant top hits for EN HUD and RU автоматизация`() = runTest {
+    fun `searchHelp returns relevant top hits for EN HUD, RU автоматизация and ZH 自动化`() = runTest {
         val repository = InAppDocsRepository(context)
 
         val enHits = repository.searchHelp("HUD", DocLanguage.EN, limit = 5)
@@ -123,6 +139,18 @@ class InAppDocsAssetsTest {
             ruHits.first().sectionTitle.contains("автоматизац", ignoreCase = true) ||
                 ruHits.first().snippet.contains("автоматизац", ignoreCase = true),
         )
+
+        // A Chinese query has no spaces, so it arrives as one token and matches as a substring.
+        val zhHits = repository.searchHelp("自动化", DocLanguage.ZH, limit = 5)
+        assertTrue("Expected non-empty search hits for '自动化'", zhHits.isNotEmpty())
+        assertTrue(
+            "Expected top hit to be the automation section, was '${zhHits.first().sectionTitle}'",
+            zhHits.first().sectionTitle.contains("自动化") || zhHits.first().snippet.contains("自动化"),
+        )
+        assertNotNull(
+            "The Chinese hit must deep-link to the automation screen",
+            zhHits.first().destinationId,
+        )
     }
 
     @Test
@@ -132,7 +160,7 @@ class InAppDocsAssetsTest {
         assertTrue(repository.loadGuide(DocLanguage.RU).sections.isNotEmpty())
         assertTrue(repository.loadGuide(DocLanguage.EN).sections.isNotEmpty())
 
-        for (assetPath in listOf("docs/guide_ru.json", "docs/guide_en.json")) {
+        for (assetPath in listOf("docs/guide_ru.json", "docs/guide_en.json", "docs/guide_zh.json")) {
             val raw = context.assets.open(assetPath).bufferedReader().use { it.readText() }
             assertTrue(
                 "Expected $assetPath to contain https://app.lava.top/ai-handler",
