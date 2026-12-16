@@ -9,7 +9,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
@@ -18,7 +17,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 
 /** Downloads and unpacks an ASR model described by [spec] (sherpa-onnx archive: nemo-ctc,
  *  Paraformer or SenseVoice ship model.int8.onnx + tokens.txt, Canary ships encoder/decoder.int8.onnx
@@ -318,11 +316,13 @@ class GigaAmModelManager(
                 if (free < spec.requiredFreeBytes) throw InsufficientStorageException(spec.requiredFreeBytes, free)
                 try {
                     // Model archive: 0..DOWNLOAD_WEIGHT of the combined progress.
-                    downloadToFile(spec.url, tmpArchive) { pct ->
+                    fetchModelArchive(
+                        http,
+                        ModelSource(spec.url, spec.archiveSha256),
+                        tmpArchive,
+                    ) { pct ->
                         onProgress(Phase.DOWNLOAD, (pct * DOWNLOAD_WEIGHT) / 100)
                     }
-                    ensureActive()
-                    verifyArchiveSha256(tmpArchive)
                     ensureActive()
                     unpackAndPublish(tmpArchive, onProgress)
                     ensureActive()
@@ -362,14 +362,6 @@ class GigaAmModelManager(
             }.onFailure { if (it is CancellationException) throw it }
         }
 
-    private fun verifyArchiveSha256(archive: File) {
-        val expected = spec.archiveSha256 ?: return
-        val actual = sha256(archive)
-        check(actual.equals(expected, ignoreCase = true)) {
-            "archive SHA-256 mismatch for ${spec.id}: expected $expected, got $actual"
-        }
-    }
-
     private suspend fun unpackAndPublish(tmpArchive: File, onProgress: (Phase, Int) -> Unit) {
         diskMutex.withLock {
             // Checked under the lock: a delete that cancelled us has either finished (we bail
@@ -403,44 +395,20 @@ class GigaAmModelManager(
     }
 
     private suspend fun fetchAndPublishVad(tmpVad: File, onProgress: (Int) -> Unit) {
-        downloadToFile(VAD_URL, tmpVad, onProgress)
+        fetchModelArchive(
+            http,
+            ModelSource(VAD_URL, vadSha256),
+            tmpVad,
+            onProgress = onProgress,
+        )
         coroutineContext.ensureActive()
         diskMutex.withLock {
             coroutineContext.ensureActive()
-            check(tmpVad.length() > 0) { "downloaded VAD file is empty" }
             vadFile().parentFile?.mkdirs()
             vadManifest().delete()
             vadFile().delete()
             check(tmpVad.renameTo(vadFile())) { "failed to publish VAD file" }
             writeManifest(vadManifest(), mapOf(VAD_KEY to sha256(vadFile())))
-        }
-    }
-
-    private suspend fun downloadToFile(url: String, dest: File, onProgress: (Int) -> Unit) {
-        val downloadHttp = http.newBuilder()
-            .readTimeout(60, TimeUnit.SECONDS)
-            .build()
-        downloadHttp.newCall(Request.Builder().url(url).build()).execute().use { resp ->
-            if (!resp.isSuccessful) error("HTTP ${resp.code}")
-            val body = resp.body ?: error("empty response body")
-            val total = body.contentLength()
-            var read = 0L
-            body.byteStream().use { input ->
-                dest.outputStream().use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val n = input.read(buf); if (n < 0) break
-                        out.write(buf, 0, n); read += n
-                        if (total > 0) onProgress(((read * 100) / total).toInt())
-                    }
-                    // fsync before the caller's rename-publish: the head unit powers off
-                    // with the car (no clean shutdown), and a rename whose data blocks
-                    // never hit flash survives as a full-size file of garbage (field
-                    // defect: Sea Lion 07 crash loop on a corrupt model, 2026-07-16).
-                    out.fd.sync()
-                }
-            }
         }
     }
 
@@ -535,6 +503,22 @@ class GigaAmModelManager(
                 "sherpa-onnx-nemo-ctc-giga-am-v3-russian-2025-12-16.tar.bz2"
         const val VAD_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
+
+        /**
+         * The shared Silero VAD, pinned the same way the archives are: a mirror that serves an
+         * error page or a re-packed .onnx must not reach the recognizer, which would fail later as
+         * an opaque crash rather than as one retried download. Measured against the current
+         * k2-fsa release asset (2026-12).
+         */
+        const val VAD_SHA256 = "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+
+        /**
+         * Test seam for the VAD pin: [VAD_URL] is a constant, so unlike a model archive (whose spec
+         * a test copies) there is no other way to hand the fetch a fixture body. Production never
+         * touches it; GigaAmModelManagerTest clears it for the download cases and pins it to its own
+         * bytes in the cases that exercise the gate itself.
+         */
+        internal var vadSha256: String? = VAD_SHA256
 
         /** Uncompressed size ~= download size: an int8 .onnx barely compresses. */
         const val MODEL_ARCHIVE_BYTES = 226L * 1024 * 1024

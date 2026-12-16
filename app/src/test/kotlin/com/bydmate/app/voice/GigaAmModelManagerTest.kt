@@ -20,10 +20,12 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.BufferedSource
 import okio.buffer
 import okio.source
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -37,6 +39,19 @@ import java.util.concurrent.atomic.AtomicInteger
 class GigaAmModelManagerTest {
 
     @get:Rule val tmp = TemporaryFolder()
+
+    /**
+     * The VAD pin is a constant against a constant URL, and these tests serve fixture bytes, so the
+     * gate is cleared by default and exercised on its own in the two tests below. Restored after each
+     * one so a leaked seam cannot make another test pass for the wrong reason.
+     */
+    @Before fun allowFixtureVad() {
+        GigaAmModelManager.vadSha256 = null
+    }
+
+    @After fun restoreVadPin() {
+        GigaAmModelManager.vadSha256 = GigaAmModelManager.VAD_SHA256
+    }
 
     private fun manager(filesDir: File): GigaAmModelManager {
         val ctx = mockk<Context>()
@@ -65,12 +80,20 @@ class GigaAmModelManagerTest {
         return f
     }
 
+    /**
+     * A proxied GitHub asset keeps its file name whatever the host, which is what lets a stub
+     * recognise the file it was asked for ([ModelSources.candidates] relies on it). The download
+     * path tries the mirrors before the origin, so exact-URL matching would route the VAD request
+     * into the archive branch.
+     */
+    private fun isVadRequest(url: String): Boolean = url.endsWith("/silero_vad.onnx")
+
     /** Routes MODEL_URL to the archive body and VAD_URL to the plain VAD body. */
     private fun clientFor(archive: File, vadBytes: ByteArray): OkHttpClient =
         OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val url = chain.request().url.toString()
-                val bytes = if (url == GigaAmModelManager.VAD_URL) vadBytes else archive.readBytes()
+                val bytes = if (isVadRequest(url)) vadBytes else archive.readBytes()
                 okhttp3.Response.Builder()
                     .request(chain.request())
                     .protocol(okhttp3.Protocol.HTTP_1_1)
@@ -79,6 +102,18 @@ class GigaAmModelManagerTest {
                     .build()
             }
             .build()
+
+    /** Serves [vadBytes] for every request: enough for a VAD-only path, where no archive is asked for. */
+    private fun vadClient(vadBytes: ByteArray): OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            okhttp3.Response.Builder()
+                .request(chain.request())
+                .protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(200).message("OK")
+                .body(vadBytes.toResponseBody("application/octet-stream".toMediaType()))
+                .build()
+        }
+        .build()
 
     private fun managerWith(
         filesDir: File,
@@ -655,8 +690,11 @@ class GigaAmModelManagerTest {
         val http = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val url = chain.request().url.toString()
-                counts[url] = (counts[url] ?: 0) + 1
-                val bytes = when (url) {
+                // Mirrors keep the file name, so the VAD hits are counted under one key whatever
+                // host served them.
+                val key = if (isVadRequest(url)) GigaAmModelManager.VAD_URL else url
+                counts[key] = (counts[key] ?: 0) + 1
+                val bytes = when (key) {
                     GigaAmModelManager.VAD_URL -> "vad-bytes".toByteArray()
                     v4Url -> v4Archive.readBytes()
                     else -> v3Archive.readBytes()
@@ -704,10 +742,44 @@ class GigaAmModelManagerTest {
         val result = m.downloadVad { }
 
         assertTrue(result.isSuccess)
-        assertEquals(listOf(GigaAmModelManager.VAD_URL), requestedUrls)
+        assertEquals(1, requestedUrls.size)
+        assertTrue("only the VAD asset may be requested, got $requestedUrls", isVadRequest(requestedUrls.single()))
         assertTrue(m.isVadReady())
         assertFalse(m.isModelReady())
         assertFalse(m.isReady())
+    }
+
+    // --- the VAD pin: the only gate a fixture body can be walked through ---
+
+    @Test
+    fun `downloadVad publishes the body when the pin matches its bytes`() = runBlocking {
+        val filesDir = tmp.newFolder("files_vad_pin_match")
+        val vadBytes = "silero-vad-payload-bytes".toByteArray()
+        val pin = GigaAmModelManager.sha256(tmp.newFile("vad-pin-source").apply { writeBytes(vadBytes) })
+        GigaAmModelManager.vadSha256 = pin
+        val m = managerWith(filesDir, vadClient(vadBytes))
+
+        val result = m.downloadVad { }
+
+        assertTrue("expected the pinned body to be accepted, got ${result.exceptionOrNull()}", result.isSuccess)
+        assertEquals(pin, GigaAmModelManager.sha256(File(m.vadPath())))
+        assertEquals(GigaAmModelManager.Integrity.INTACT, m.verifyVadIntegrity())
+    }
+
+    @Test
+    fun `downloadVad rejects a body that fails the pin and keeps the previous VAD`() = runBlocking {
+        val filesDir = tmp.newFolder("files_vad_pin_mismatch")
+        val knownGood = "known-good-vad".toByteArray()
+        File(filesDir, "asr").mkdirs()
+        val vad = File(filesDir, "asr/silero_vad.onnx").apply { writeBytes(knownGood) }
+        GigaAmModelManager.vadSha256 = "0".repeat(64)
+        val m = managerWith(filesDir, vadClient("mirror-error-page".toByteArray()))
+
+        val result = m.downloadVad { }
+
+        assertTrue(result.isFailure)
+        assertArrayEquals("a bad mirror body must never replace a working VAD", knownGood, vad.readBytes())
+        assertFalse(File(filesDir, "silero_vad-${AsrModelSpec.GIGAAM_V3_RU.dirName}-vad-only.onnx.tmp").exists())
     }
 
     @Test
@@ -752,9 +824,9 @@ class GigaAmModelManagerTest {
         val http = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val url = chain.request().url.toString()
-                val body: ResponseBody = when (url) {
-                    v4Url -> v4Archive.readBytes().toResponseBody("application/octet-stream".toMediaType())
-                    GigaAmModelManager.VAD_URL -> if (vadCallCount.incrementAndGet() == 1) {
+                val body: ResponseBody = when {
+                    url == v4Url -> v4Archive.readBytes().toResponseBody("application/octet-stream".toMediaType())
+                    isVadRequest(url) -> if (vadCallCount.incrementAndGet() == 1) {
                         val stream = object : InputStream() {
                             private var stage = 0
                             override fun read(): Int = throw UnsupportedOperationException()
@@ -825,7 +897,7 @@ class GigaAmModelManagerTest {
             .addInterceptor { chain ->
                 val url = chain.request().url.toString()
                 requestedUrls += url
-                val bytes = if (url == GigaAmModelManager.VAD_URL) vadBytes else "unexpected".toByteArray()
+                val bytes = if (isVadRequest(url)) vadBytes else "unexpected".toByteArray()
                 okhttp3.Response.Builder()
                     .request(chain.request())
                     .protocol(okhttp3.Protocol.HTTP_1_1)
@@ -842,7 +914,8 @@ class GigaAmModelManagerTest {
 
         assertTrue(result.isSuccess)
         assertTrue(m.isReady())
-        assertEquals(listOf(GigaAmModelManager.VAD_URL), requestedUrls)
+        assertEquals(1, requestedUrls.size)
+        assertTrue("only the VAD asset may be requested, got $requestedUrls", isVadRequest(requestedUrls.single()))
         assertArrayEquals(vadBytes, File(m.vadPath()).readBytes())
     }
 
