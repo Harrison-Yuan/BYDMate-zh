@@ -1182,7 +1182,7 @@ autoservice (命令写入)         ←  AutomationEngine   ←  Rules (Room DB)
 - **DiLink 3 / 4**：可以借助工程应用 BydDevelopmentTools 自己激活 ADB：进入 *设置 → Version Management*，连续点按 *Reset to factory default* 文字 10 次，打开 *Debug Mode when USB is Connected* 和 *Wireless adb debug switch*。在更新过的 DiLink 3/4 固件上，ADB 也可能像 DiLink 5 一样被锁住，那就要走下面的路。
 - **DiLink 5.0**：ADB 调试**被锁定**，只能远程解锁：凭车机屏幕上的二维码远程打开工程菜单，之后 ADB 就正常开启了。
 
-  分步说明：[PDF 指南（俄语）](docs/guides/dilink5-adb-activation-ru.pdf)（已附在仓库里）。
+  分步说明：[中文指南](docs/guides/dilink5-adb-activation-zh.md)（含风险与替代方案说明），或 [PDF 指南（俄语）](docs/guides/dilink5-adb-activation-ru.pdf)（已附在仓库里）。
 
 #### ADB 每次重启后都会断开
 
