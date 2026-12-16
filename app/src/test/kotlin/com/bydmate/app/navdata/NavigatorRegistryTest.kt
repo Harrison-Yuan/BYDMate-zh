@@ -51,10 +51,39 @@ class NavigatorRegistryTest {
         }
     }
 
+    private fun candidate(packageName: String, scheme: String) = NavigatorRegistry.Candidate(packageName, scheme)
+
     /** The stock map on a Chinese DiLink unit declares bydautomap:// only (verified 2026-12-16). */
     @Test fun `the stock automap is found through its own scheme`() {
         answering(byd = listOf(NavPackages.BYD_AUTOMAP_PACKAGE))
         assertEquals(NavPackages.BYD_AUTOMAP_PACKAGE, NavigatorRegistry.preferredPackage(context))
+        assertEquals(
+            NavigatorRegistry.SCHEME_BYD,
+            NavigatorRegistry.candidates(context).single().scheme,
+        )
+    }
+
+    /**
+     * A BYD-branded build answering only the standalone probe keeps the standalone dialect: the
+     * link builder picks the dialect from the answered scheme, so naming a package BYD's must not
+     * force a bydautomap:// link its manifest does not have (the launchermap of DiLink 5+).
+     */
+    @Test fun `a byd-named build answering androidamap keeps the standalone scheme`() {
+        answering(amap = listOf("com.byd.launchermap"))
+        assertEquals("com.byd.launchermap", NavigatorRegistry.preferredPackage(context))
+        assertEquals(
+            NavigatorRegistry.SCHEME_AMAP,
+            NavigatorRegistry.candidates(context).single().scheme,
+        )
+    }
+
+    /** A build answering several probes reports the highest-preference scheme. */
+    @Test fun `the first answering scheme wins for one package`() {
+        answering(amap = listOf("com.autonavi.amapauto"), geo = listOf("com.autonavi.amapauto"))
+        assertEquals(
+            NavigatorRegistry.SCHEME_AMAP,
+            NavigatorRegistry.candidates(context).single().scheme,
+        )
     }
 
     @Test fun `automap outranks a standalone amap auto that also answered`() {
@@ -75,7 +104,10 @@ class NavigatorRegistryTest {
     @Test fun `known names outrank an unknown one that also answered`() {
         answering(amap = listOf("com.autonavi.amapautolite"), geo = listOf("com.example.weirdmap"))
         assertEquals(
-            listOf("com.autonavi.amapautolite", "com.example.weirdmap"),
+            listOf(
+                candidate("com.autonavi.amapautolite", NavigatorRegistry.SCHEME_AMAP),
+                candidate("com.example.weirdmap", NavigatorRegistry.SCHEME_GEO),
+            ),
             NavigatorRegistry.candidates(context),
         )
     }
@@ -84,7 +116,11 @@ class NavigatorRegistryTest {
     @Test fun `amap variants keep their declared priority`() {
         answering(amap = listOf("com.autonavi.amapauto.pad", "com.autonavi.amapautolite", "com.autonavi.amapauto"))
         assertEquals(
-            listOf("com.autonavi.amapauto", "com.autonavi.amapautolite", "com.autonavi.amapauto.pad"),
+            listOf(
+                candidate("com.autonavi.amapauto", NavigatorRegistry.SCHEME_AMAP),
+                candidate("com.autonavi.amapautolite", NavigatorRegistry.SCHEME_AMAP),
+                candidate("com.autonavi.amapauto.pad", NavigatorRegistry.SCHEME_AMAP),
+            ),
             NavigatorRegistry.candidates(context),
         )
     }
@@ -92,12 +128,18 @@ class NavigatorRegistryTest {
     /** Unknown packages are sorted: two identical units must resolve to the same first candidate. */
     @Test fun `unknown candidates are name-sorted`() {
         answering(geo = listOf("com.zz.map", "com.aa.map"))
-        assertEquals(listOf("com.aa.map", "com.zz.map"), NavigatorRegistry.candidates(context))
+        assertEquals(
+            listOf(
+                candidate("com.aa.map", NavigatorRegistry.SCHEME_GEO),
+                candidate("com.zz.map", NavigatorRegistry.SCHEME_GEO),
+            ),
+            NavigatorRegistry.candidates(context),
+        )
     }
 
     @Test fun `a unit with no map app at all has no candidate`() {
         answering(amap = emptyList(), geo = emptyList())
-        assertEquals(emptyList<String>(), NavigatorRegistry.candidates(context))
+        assertEquals(emptyList<NavigatorRegistry.Candidate>(), NavigatorRegistry.candidates(context))
         assertNull(NavigatorRegistry.preferredPackage(context))
     }
 }

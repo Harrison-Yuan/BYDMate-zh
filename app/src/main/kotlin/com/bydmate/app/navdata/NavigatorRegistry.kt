@@ -19,12 +19,26 @@ import android.util.Log
  * map protocol every navigation app registers. Known names only decide the ORDER, BYD's own map
  * first because it is the one the driver sees on screen.
  *
+ * A candidate carries WHICH scheme it answered with, and that scheme — not the package name —
+ * decides the deep-link dialect in [com.bydmate.app.data.automation.RouteNavigatorUris]: BYD's
+ * Automap only declares `bydautomap://`, while other BYD-branded builds (DiLink 5+ ships
+ * `com.byd.launchermap`) answer the standalone `androidamap://` instead. Picking the dialect by
+ * name would hand such a build a link its manifest does not have.
+ *
  * Reads nothing beyond the package manager, and never stores a package list: an install, update or
  * uninstall between two navigate commands takes effect on the next one.
  */
 object NavigatorRegistry {
 
     private const val TAG = "NavigatorRegistry"
+
+    /** Deep-link dialect markers: the scheme a candidate answered with. */
+    const val SCHEME_BYD = "bydautomap"
+    const val SCHEME_AMAP = "androidamap"
+    const val SCHEME_GEO = "geo"
+
+    /** A map package that answered a probe, and the scheme it answered it with. */
+    data class Candidate(val packageName: String, val scheme: String)
 
     /**
      * Probes in preference order. BYD's Automap scheme comes first — that is what the stock map
@@ -35,40 +49,43 @@ object NavigatorRegistry {
      * sent, and the value never affects which activity resolves.
      */
     private val PROBES = listOf(
-        "bydautomap://viewMap?poiname=&lat=39.90469&lon=116.40717",
-        "androidamap://viewMap?sourceApplication=BYDMate&poiname=&lat=39.90469&lon=116.40717&dev=0",
-        "geo:0,0?q=39.90469,116.40717",
+        SCHEME_BYD to "bydautomap://viewMap?poiname=&lat=39.90469&lon=116.40717",
+        SCHEME_AMAP to "androidamap://viewMap?sourceApplication=BYDMate&poiname=&lat=39.90469&lon=116.40717&dev=0",
+        SCHEME_GEO to "geo:0,0?q=39.90469,116.40717",
     )
 
     /**
      * The package to pin a navigate intent to, or null when no map app on this unit resolves a
-     * probe. Callers fall back to [com.bydmate.app.data.automation.RouteNavigatorUris.packageOf],
+     * probe. Callers fall back to [com.bydmate.app.data.automation.RouteNavigatorUris.AMAP_PACKAGE],
      * which keeps working for a unit where the chosen navigator is installed but the package
      * manager refuses to say so.
      */
     fun preferredPackage(context: Context): String? {
-        val candidates = candidates(context)
-        Log.i(TAG, "navigate: amap candidates=${candidates.size}")
-        return candidates.firstOrNull()
+        val first = candidates(context).firstOrNull()
+        Log.i(TAG, "navigate: amap candidates=${first?.packageName}/${first?.scheme ?: "none"}")
+        return first?.packageName
     }
 
     /**
      * Map packages that resolve a probe, ordered: BYD's map, then AMap Auto, then anything else
      * that answered, name-sorted so the result does not depend on the firmware's resolve order.
+     * Each candidate answers with the highest-preference scheme it resolved.
      */
-    fun candidates(context: Context): List<String> {
-        val answering = answeringPackages(context)
+    fun candidates(context: Context): List<Candidate> {
+        val answering = answeringSchemes(context)
         if (answering.isEmpty()) return emptyList()
         val prioritized = (NavPackages.BYD_MAP + NavPackages.AMAP_AUTO).filter { it in answering }
-        val rest = answering.filter { it !in prioritized }.sorted()
-        return prioritized + rest
+        val rest = answering.keys.filter { it !in prioritized }.sorted()
+        return (prioritized + rest).map { Candidate(it, answering.getValue(it)) }
     }
 
-    /** Packages that resolve at least one probe URI, in probe order. */
-    private fun answeringPackages(context: Context): Set<String> {
-        val answering = linkedSetOf<String>()
-        for (probe in PROBES) {
-            answering.addAll(runCatching { resolveProbe(context, probe) }.getOrDefault(emptyList()))
+    /** Package → the first (highest-preference) probe scheme it answered. */
+    private fun answeringSchemes(context: Context): Map<String, String> {
+        val answering = LinkedHashMap<String, String>()
+        for ((scheme, probe) in PROBES) {
+            for (pkg in runCatching { resolveProbe(context, probe) }.getOrDefault(emptyList())) {
+                answering.putIfAbsent(pkg, scheme)
+            }
         }
         return answering
     }

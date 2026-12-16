@@ -2,6 +2,7 @@ package com.bydmate.app.data.automation
 
 import android.net.Uri
 import com.bydmate.app.navdata.NavPackages
+import com.bydmate.app.navdata.NavigatorRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -107,24 +108,25 @@ class RouteNavigatorUrisAmapTest {
         assertEquals(NavPackages.AMAP_UI.size, RouteNavigatorUris.launchPackages(RouteNavigatorUris.AMAP).size)
     }
 
-    // --- BYD's stock Automap speaks bydautomap://, not androidamap:// (verified 2026-12-16) ---
+    // --- Dialect follows the probe scheme the package answered with (verified 2026-12-16) ---
 
     @Test fun `byd automap search uses searchBase with the keyword`() {
         assertEquals(
             "bydautomap://searchBase?keyword=%E5%85%85%E7%94%B5%E7%AB%99",
-            RouteNavigatorUris.search(RouteNavigatorUris.AMAP, "充电站", NavPackages.BYD_AUTOMAP_PACKAGE),
+            RouteNavigatorUris.search(RouteNavigatorUris.AMAP, "充电站", NavigatorRegistry.SCHEME_BYD),
         )
     }
 
     @Test fun `byd automap viewMap sends gcj02 coordinates and the label`() {
         val uri = Uri.parse(
             RouteNavigatorUris.showPoint(
-                RouteNavigatorUris.AMAP, beijingLat, beijingLon, "天安门", NavPackages.BYD_AUTOMAP_PACKAGE,
+                RouteNavigatorUris.AMAP, beijingLat, beijingLon, "天安门", NavigatorRegistry.SCHEME_BYD,
             ),
         )
         assertEquals("bydautomap", uri.scheme)
         assertEquals("viewMap", uri.host)
         assertEquals("天安门", uri.getQueryParameter("poiname"))
+        assertEquals("0", uri.getQueryParameter("dev"))
         assertShiftedToGcj02(
             uri.getQueryParameter("lat")!!.toDouble(),
             uri.getQueryParameter("lon")!!.toDouble(),
@@ -135,7 +137,7 @@ class RouteNavigatorUrisAmapTest {
     @Test fun `byd automap viewMap without a label keeps poiname empty`() {
         val uri = Uri.parse(
             RouteNavigatorUris.showPoint(
-                RouteNavigatorUris.AMAP, beijingLat, beijingLon, null, NavPackages.BYD_AUTOMAP_PACKAGE,
+                RouteNavigatorUris.AMAP, beijingLat, beijingLon, null, NavigatorRegistry.SCHEME_BYD,
             ),
         )
         assertEquals("", uri.getQueryParameter("poiname"))
@@ -144,12 +146,13 @@ class RouteNavigatorUrisAmapTest {
     @Test fun `byd automap route sends dname and gcj02 destination`() {
         val uri = Uri.parse(
             RouteNavigatorUris.route(
-                RouteNavigatorUris.AMAP, beijingLat, beijingLon, "天安门", NavPackages.BYD_AUTOMAP_PACKAGE,
+                RouteNavigatorUris.AMAP, beijingLat, beijingLon, "天安门", NavigatorRegistry.SCHEME_BYD,
             ),
         )
         assertEquals("bydautomap", uri.scheme)
         assertEquals("route", uri.host)
         assertEquals("天安门", uri.getQueryParameter("dname"))
+        assertEquals("0", uri.getQueryParameter("dev"))
         assertShiftedToGcj02(
             uri.getQueryParameter("dlat")!!.toDouble(),
             uri.getQueryParameter("dlon")!!.toDouble(),
@@ -159,23 +162,47 @@ class RouteNavigatorUrisAmapTest {
     @Test fun `byd automap home and work shortcuts use its launch_go links`() {
         assertEquals(
             "bydautomap://launch_go_home",
-            RouteNavigatorUris.bydShortcut("home", NavPackages.BYD_AUTOMAP_PACKAGE),
+            RouteNavigatorUris.bydShortcut("home", NavigatorRegistry.SCHEME_BYD),
         )
         assertEquals(
             "bydautomap://launch_go_company",
-            RouteNavigatorUris.bydShortcut("work", NavPackages.BYD_AUTOMAP_PACKAGE),
+            RouteNavigatorUris.bydShortcut("work", NavigatorRegistry.SCHEME_BYD),
         )
-        assertEquals(null, RouteNavigatorUris.bydShortcut("other", NavPackages.BYD_AUTOMAP_PACKAGE))
+        assertEquals(null, RouteNavigatorUris.bydShortcut("other", NavigatorRegistry.SCHEME_BYD))
     }
 
     /** A standalone AMap Auto build has no bydautomap links and keeps the androidamap dialect. */
     @Test fun `standalone amap keeps androidamap dialect and has no byd shortcuts`() {
         assertEquals(
             "amapuri://search/general?sourceApplication=BYDMate&keyword=%E5%85%85%E7%94%B5%E7%AB%99",
-            RouteNavigatorUris.search(RouteNavigatorUris.AMAP, "充电站", "com.autonavi.amapauto"),
+            RouteNavigatorUris.search(RouteNavigatorUris.AMAP, "充电站", NavigatorRegistry.SCHEME_AMAP),
         )
-        assertEquals(null, RouteNavigatorUris.bydShortcut("home", "com.autonavi.amapauto"))
+        assertEquals(null, RouteNavigatorUris.bydShortcut("home", NavigatorRegistry.SCHEME_AMAP))
         assertEquals(null, RouteNavigatorUris.bydShortcut("home", null))
+    }
+
+    /**
+     * A map that only answers the generic `geo:` probe gets plain Android map intents with the
+     * stored WGS-84 — the geo convention is unencrypted coordinates, converting here would shift
+     * the pin the GCJ-02 band all over again.
+     */
+    @Test fun `geo answering map falls back to plain geo links without conversion`() {
+        assertEquals(
+            "geo:0,0?q=%E5%85%85%E7%94%B5%E7%AB%99",
+            RouteNavigatorUris.search(RouteNavigatorUris.AMAP, "充电站", NavigatorRegistry.SCHEME_GEO),
+        )
+        val show = Uri.parse(
+            RouteNavigatorUris.showPoint(
+                RouteNavigatorUris.AMAP, beijingLat, beijingLon, "天安门", NavigatorRegistry.SCHEME_GEO,
+            ),
+        )
+        assertEquals("geo", show.scheme)
+        assertEquals(beijingLat, show.schemeSpecificPart.substringBefore("?").substringBefore(',').toDouble(), 0.0)
+        assertEquals(beijingLon, show.schemeSpecificPart.substringBefore("?").substringAfter(',').toDouble(), 0.0)
+        assertEquals(
+            "geo:0,0?q=$beijingLat,$beijingLon",
+            RouteNavigatorUris.route(RouteNavigatorUris.AMAP, beijingLat, beijingLon, null, NavigatorRegistry.SCHEME_GEO),
+        )
     }
 
     private fun assertShiftedToGcj02(lat: Double, lon: Double) {
