@@ -9,12 +9,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 /** Downloads and unpacks a TTS voice archive, selected by [TtsVoice.modelDirId]
  *  (several voices can share one archive/dir -- see [TtsVoiceEngine.VITS_MULTI]).
@@ -86,26 +84,12 @@ class TtsModelManager(
             runCatching {
                 val tmp = File(context.cacheDir, "tts-${voice.modelDirId}.tar.bz2")
                 try {
-                    val downloadHttp = http.newBuilder()
-                        .readTimeout(60, TimeUnit.SECONDS)
-                        .build()
-                    downloadHttp.newCall(Request.Builder().url(voice.url).build()).execute().use { resp ->
-                        if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                        val body = resp.body ?: error("empty response body")
-                        val total = body.contentLength()
-                        var read = 0L
-                        body.byteStream().use { input ->
-                            tmp.outputStream().use { out ->
-                                val buf = ByteArray(64 * 1024)
-                                while (true) {
-                                    ensureActive()
-                                    val n = input.read(buf); if (n < 0) break
-                                    out.write(buf, 0, n); read += n
-                                    if (total > 0) onProgress(((read * 100) / total).toInt())
-                                }
-                            }
-                        }
-                    }
+                    // Same mirror ladder as the ASR archives: the Chinese voices (AISHELL-3,
+                    // Supertonic) live on GitHub releases, where a direct fetch crawls at
+                    // tens of KB/s from a Chinese network and a car power-off mid-download
+                    // loses everything. fetchModelArchive tries the domestic mirrors first
+                    // and verifies the body arrived complete before returning.
+                    fetchModelArchive(http, ModelSource(voice.url, null), tmp, onProgress)
                     diskMutex.withLock {
                         // Checked under the lock: a delete that cancelled us has
                         // either finished (we bail here) or runs strictly after
@@ -163,20 +147,8 @@ class TtsModelManager(
             val tmp = File(context.cacheDir, "tts-${voice.modelDirId}-stress-${System.nanoTime()}.tar.bz2")
             runCatching {
                 try {
-                    http.newCall(Request.Builder().url(STRESS_DICT_URL).build()).execute().use { resp ->
-                        if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                        val body = resp.body ?: error("empty response body")
-                        body.byteStream().use { input ->
-                            tmp.outputStream().use { out ->
-                                val buf = ByteArray(64 * 1024)
-                                while (true) {
-                                    ensureActive()
-                                    val n = input.read(buf); if (n < 0) break
-                                    out.write(buf, 0, n)
-                                }
-                            }
-                        }
-                    }
+                    // Mirrors first, like the voice archives (the dict is a GitHub release asset).
+                    fetchModelArchive(http, ModelSource(STRESS_DICT_URL, null), tmp) { }
                     diskMutex.withLock {
                         ensureActive()
                         if (!targetDir.isDirectory) return@withLock false

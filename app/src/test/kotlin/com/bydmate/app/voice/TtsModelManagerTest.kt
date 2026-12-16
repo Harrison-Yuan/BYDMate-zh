@@ -370,7 +370,10 @@ class TtsModelManagerTest {
         val archive = makeArchive(mapOf("stress-ru/stress.tsv" to body))
         val client = OkHttpClient.Builder()
             .addInterceptor { chain ->
-                assertEquals(TtsModelManager.STRESS_DICT_URL, chain.request().url.toString())
+                // Mirrors come first now (fetchModelArchive); every request must be one of the
+                // candidate URLs for the pinned release asset, origin last.
+                assertTrue(ModelSources.candidates(TtsModelManager.STRESS_DICT_URL)
+                    .contains(chain.request().url.toString()))
                 okhttp3.Response.Builder()
                     .request(chain.request())
                     .protocol(okhttp3.Protocol.HTTP_1_1)
