@@ -1,0 +1,366 @@
+# BYDMate 内置语音命令，简体中文。
+
+# 只有整句等于本文件中某条短语时才会离线执行（去除语气词、按字切分之后逐字相等）。
+# 其余说法全部交给智能体（没有开启智能体时回答「没听懂」）。用「然后 / 再 / 顺便 / 还有 / 和」
+# 连接的组合句，只在每一段本身都是本文件里的命令时才执行。
+#
+# 中文不分词，因此整句话按单字切分，连续的阿拉伯数字算作一个词；模板走同一套切分，
+# 所以这里可以照常写可读的中文。数字既接受「22」也接受「二十二」（识别模型的逆文本规整
+# 直接给出阿拉伯数字，Paraformer 回退档则给出中文数字，两者都会转成数字）。
+# 以下字符是语气词，任何位置都会被去掉，因此不得出现在模板里：
+#   请 谢 您 你 我 帮 让 给 把 将 要 想 可 以 不 现 在 就 都 是 好 啦 吧 呢 嘛 啊 呀 哦 嗯 哈 的 了 吗
+# 「能不能 / 麻烦 / 马上 / 一下」这类整串语气词也会被去掉（「能」单字保留，因为节能、智能要说它）。
+# 「百分之五十」会整体读成一个数字，模板里写数字槽即可同时匹配「50」和「百分之50」。
+#
+# 行格式（# 开头是注释；空格开头的行接续上一行）：
+#   rule NAME: a|b|...                       同义词，模板里用 <NAME>
+#   list NAME: 写法 => 值 ; 写法 => 值        槽位，模板里用 {NAME}
+#   range NAME: 16..33                       槽位，取值就是说出的数字
+#   TEMPLATE => COMMAND                      短语与它执行的命令
+#   solo TEMPLATE => COMMAND                 只能整句使用，不作为组合句的一段
+# 命令端：多条命令用 " + " 连接，{槽位} 替换成值；值写成 "a,b" 时按顺序重复命令一次。
+# 内置命令：TEMP +1 / TEMP -1、VOL +1|-1|mute|unmute|数值、ASK 读数问题、
+#           NAVIGATE home|work、ROUTE home|work、OPEN_NAVIGATOR。
+# 每条短语的匹配结果都用 app/src/test/resources/voice/zh_commands_golden.tsv 校验。
+
+# ---- 动词 ------------------------------------------------------------------------------------
+
+rule open: 打开|开启|开|降下|放下
+rule close: 关闭|关上|关|升上|升起
+# 天窗、遮阳帘、后备箱、尾翼只讲「打开 / 关闭」，车窗的「降下 / 升上」用在这里不合适。
+rule open_lid: 打开|开启
+rule close_lid: 关闭|关上|关
+rule ajar: 开条缝|留条缝|透气
+rule set: 调|调到|设为|设置|设定
+rule on: 打开|开启|开
+rule off: 关闭|关掉|关
+
+# ---- 开度 ------------------------------------------------------------------------------------
+# 说出的比例对应到不超过它的最大档位：车窗 通风(10)、半开(50)、全开(100)；
+# 天窗 通风(7)、50、100。低于最小档位时不匹配。
+
+rule full: 全部|完全|彻底|到头|到底
+rule half: 一半|半开|对半
+rule little: 一点|一些|稍微|点点
+rule prep: 到|至
+rule heat_noun: 加热|暖风
+rule cool_noun: 通风|送风
+
+list pct1: 10..49 => 通风 ; 50..99 => 半开 ; 100 => 打开100
+list pcts: 10..49 => 通风 ; 50..99 => 半开 ; 100 => 全开
+list set1: 0 => 打开0 ; 10..49 => 通风 ; 50..99 => 半开 ; 100 => 打开100
+list sets: 0 => 关闭 ; 10..49 => 通风 ; 50..99 => 半开 ; 100 => 全开
+list roof_pct: 7..49 => 天窗通风 ; 50..99 => 天窗打开50 ; 100 => 天窗打开100
+
+# ---- 车窗 ------------------------------------------------------------------------------------
+# 中文没有单复数：只说「车窗」按全车处理，需要单车窗时明确说驾驶位或主驾。
+
+list win: 主驾车窗|驾驶位车窗|驾驶室车窗|左前车窗|主驾|驾驶位 => 主驾 ;
+    副驾车窗|副驾驶车窗|右前车窗|副驾 => 副驾 ;
+    左后车窗|后排左车窗|后左车窗 => 后左 ;
+    右后车窗|后排右车窗|后右车窗 => 后右
+list wins: 车窗|所有车窗|全部车窗|四扇车窗 => 车窗 ;
+    前排车窗|前窗 => 前排车窗 ;
+    后排车窗|后窗 => 后排车窗
+
+<open> {win} [<full>] => {win}打开100
+<close> {win} [<full>] => {win}打开0
+<open> {wins} [<full>] => {wins}全开
+<close> {wins} [<full>] => {wins}关闭
+
+(<open>|<close>|<ajar>|<set>) {win} [<prep>] <half> => {win}半开
+solo {win} [<prep>] <half> => {win}半开
+(<open>|<close>|<ajar>|<set>) {wins} [<prep>] <half> => {wins}半开
+solo {wins} [<prep>] <half> => {wins}半开
+
+<ajar> {win} [<little>] => {win}通风
+<open> {win} <little> => {win}通风
+<open> {win} <cool_noun> => {win}通风
+<ajar> {wins} [<little>] => {wins}通风
+(<open>|<on>) {wins} <little> => {wins}通风
+(<open>|<on>) {wins} <cool_noun> => {wins}通风
+<off> {wins} <cool_noun> => {wins}关闭
+solo {win} <little> => {win}通风
+solo {wins} <little> => {wins}通风
+solo [<on>] 通风模式 => 车窗通风 + 天窗通风
+solo <off> 通风模式 => 车窗关闭 + 天窗打开0
+
+<open> {win} [<prep>] {pct1} => {win}{pct1}
+<set> {win} [<prep>] {set1} => {win}{set1}
+solo {win} {pct1} => {win}{pct1}
+<open> {wins} [<prep>] {pcts} => {wins}{pcts}
+<set> {wins} [<prep>] {sets} => {wins}{sets}
+solo {wins} {pcts} => {wins}{pcts}
+
+# 除某扇之外的所有车窗（{rest} 是要动作的那些车窗，即除名以外剩下的）。
+rule all_wins: 车窗|所有车窗|全部车窗
+list rest: 主驾|驾驶位|主驾车窗|驾驶位车窗 => 副驾,后左,后右 ;
+    副驾|副驾驶|副驾车窗 => 主驾,后左,后右 ;
+    左后|后左|左后车窗 => 主驾,副驾,后右 ;
+    右后|后右|右后车窗 => 主驾,副驾,后左 ;
+    后排|后排车窗|后窗 => 主驾,副驾 ;
+    前排|前排车窗|前窗 => 后左,后右
+<open> <all_wins> 除 {rest} 外 => {rest}打开100
+<close> <all_wins> 除 {rest} 外 => {rest}打开0
+<ajar> <all_wins> 除 {rest} 外 => {rest}通风
+
+# ---- 天窗与遮阳帘 ----------------------------------------------------------------------------
+
+rule roof: 天窗
+<open_lid> <roof> [<full>] => 天窗打开100
+<close_lid> <roof> [<full>] => 天窗打开0
+(<open_lid>|<close_lid>|<ajar>|<set>) <roof> [<prep>] <half> => 天窗打开50
+solo <roof> [<prep>] <half> => 天窗打开50
+(<ajar>|翘起) <roof> [<little>] => 天窗通风
+<open_lid> <roof> <little> => 天窗通风
+<open_lid> <roof> <cool_noun> => 天窗通风
+solo <roof> <little> => 天窗通风
+<open_lid> <roof> [<prep>] {roof_pct} => {roof_pct}
+solo <roof> {roof_pct} => {roof_pct}
+
+rule shade: 遮阳帘|遮阳板
+<open_lid> <shade> => 遮阳帘打开
+<close_lid> <shade> => 遮阳帘关闭
+
+# 车窗和天窗一起（「和」可说可不说；中文没有连接词也要能懂，故两种语序都写）。
+<open_lid> <all_wins> [和] <roof> => 车窗全开 + 天窗打开100
+<open_lid> <roof> [和] <all_wins> => 天窗打开100 + 车窗全开
+<close_lid> <all_wins> [和] <roof> => 车窗关闭 + 天窗打开0
+<close_lid> <roof> [和] <all_wins> => 天窗打开0 + 车窗关闭
+<close_lid> <roof> [和] <shade> => 天窗打开0 + 遮阳帘关闭
+
+# ---- 座椅 ------------------------------------------------------------------------------------
+# 没说哪侧按驾驶位处理。挡位 1..3，最高档说「最大 / 最高」。没有动词的座椅短语是 solo，
+# 这样「关闭车窗和座椅加热」不会把加热打开。槽位写法自带「座椅」二字，
+# 所以「打开主驾通风」是车窗，「打开主驾座椅通风」才是座椅。
+
+list seat_pre: 主驾座椅|驾驶位座椅|驾驶室座椅|左前座椅 => 主驾 ;
+    副驾座椅|副驾驶座椅|右前座椅 => 副驾 ;
+    前排座椅|两个座椅|所有座椅 => 主驾,副驾 ;
+    座椅|座位 => 主驾
+range seat: 1..3
+list seat_word: 最小|最低 => 1 ; 最大|最高 => 3
+
+(<on>|<set>) {seat_pre} <heat_noun> => {seat_pre}座椅加热1档
+(<on>|<set>) {seat_pre} <heat_noun> [<prep>] {seat} [档] => {seat_pre}座椅加热{seat}档
+(<on>|<set>) {seat_pre} <heat_noun> {seat_word} => {seat_pre}座椅加热{seat_word}档
+solo {seat_pre} <heat_noun> => {seat_pre}座椅加热1档
+solo {seat_pre} <heat_noun> {seat} [档] => {seat_pre}座椅加热{seat}档
+solo {seat_pre} <heat_noun> {seat_word} => {seat_pre}座椅加热{seat_word}档
+<off> {seat_pre} <heat_noun> => {seat_pre}座椅加热关闭
+
+(<on>|<set>) {seat_pre} <cool_noun> => {seat_pre}座椅通风1档
+(<on>|<set>) {seat_pre} <cool_noun> [<prep>] {seat} [档] => {seat_pre}座椅通风{seat}档
+(<on>|<set>) {seat_pre} <cool_noun> {seat_word} => {seat_pre}座椅通风{seat_word}档
+solo {seat_pre} <cool_noun> => {seat_pre}座椅通风1档
+solo {seat_pre} <cool_noun> {seat} [档] => {seat_pre}座椅通风{seat}档
+solo {seat_pre} <cool_noun> {seat_word} => {seat_pre}座椅通风{seat_word}档
+<off> {seat_pre} <cool_noun> => {seat_pre}座椅通风关闭
+
+# ---- 方向盘与后视镜 ----------------------------------------------------------------------------
+
+<on> 方向盘 <heat_noun> => 方向盘加热
+<off> 方向盘 <heat_noun> => 关闭方向盘加热
+<on> 方向盘和座椅 <heat_noun> => 方向盘加热 + 主驾座椅加热1档
+<on> 后视镜 <heat_noun> => 后视镜加热
+<off> 后视镜 <heat_noun> => 关闭后视镜加热
+<on> 后挡风玻璃 <heat_noun> => 后视镜加热
+<off> 后挡风玻璃 <heat_noun> => 关闭后视镜加热
+
+# ---- 空调 ------------------------------------------------------------------------------------
+
+rule ac: 空调|冷气|暖风系统|气候控制
+<on> <ac> => 自动空调
+<off> <ac> => 关闭空调
+(<on>|<set>) 自动 <ac> => 自动空调 + 空调自动
+solo <ac> 自动 => 自动空调 + 空调自动
+<on> 车内 <cool_noun> => 打开空调通风
+<on> <ac> <cool_noun> => 打开空调通风
+<on> [空气] 内循环 => 内循环
+<off> [空气] 内循环 => 外循环
+<on> [空气] 外循环 => 外循环
+
+# 前挡除霜按钮（吹前挡）与出风方向的「吹玻璃」是两个 fid，写法必须区分开。
+rule defrost: 除霜|除雾|前挡除霜|前挡除雾|前挡风玻璃除霜|前挡风玻璃除雾
+(<on>|<set>) <defrost> => 吹前挡
+<off> <defrost> => 关闭吹前挡
+solo <defrost> => 吹前挡
+
+list airflow: 吹脸|对脸吹 => 吹面 ;
+    吹脸吹脚|吹上下 => 吹面吹脚 ;
+    吹脚|对脚吹 => 吹脚 ;
+    吹脚除霜 => 吹脚除霜 ;
+    吹玻璃|对玻璃吹 => 除霜
+(<on>|<set>) [<prep>] {airflow} => {airflow}
+solo {airflow} => {airflow}
+solo 出风 [<prep>] {airflow} => {airflow}
+solo 吹风模式 {airflow} => {airflow}
+
+range temp: 16..33
+(<set>|<on>) [<ac>] 温度 [<prep>] {temp} [度] => 设置温度{temp}
+<set> <ac> [<prep>] {temp} [度] => 设置温度{temp}
+solo [<ac>] 温度 [<prep>] {temp} [度] => 设置温度{temp}
+solo [<ac>] 温度 (<set>|<on>) [<prep>] {temp} [度] => 设置温度{temp}
+solo {temp} 度 => 设置温度{temp}
+
+太冷|觉得冷|升温|温度调高 => TEMP +1
+solo 暖和点 => TEMP +1
+太热|觉得热|降温|温度调低 => TEMP -1
+solo 凉快点 => TEMP -1
+solo [<ac>] 温度 (调高|升高) [<little>] => TEMP +1
+solo [<ac>] 温度 (调低|降低) [<little>] => TEMP -1
+
+# ---- 风量 ------------------------------------------------------------------------------------
+
+range fan: 1..7
+rule fan_obj: 风量|风速|风扇
+(<set>|<on>) <fan_obj> [<prep>] {fan} [档] => 风量{fan}
+solo <fan_obj> [<prep>] {fan} [档] => 风量{fan}
+<set> <fan_obj> {seat_word} => 风量{seat_word}
+solo <fan_obj> {seat_word} => 风量{seat_word}
+
+# ---- 音量 ------------------------------------------------------------------------------------
+
+rule louder: 调大|大点|大一点|提高|增大|大声点|大声|响点
+rule quieter: 调小|小点|降低|减小|小声点|小声|轻点
+range vol: 0..100
+<louder> 音量 => VOL +1
+音量 <louder> => VOL +1
+<quieter> 音量 => VOL -1
+音量 <quieter> => VOL -1
+solo <louder> => VOL +1
+solo <quieter> => VOL -1
+静音 [声音|音量] => VOL mute
+取消静音 [声音|音量] => VOL unmute
+(<set>|<on>) 音量 [<prep>] {vol} => VOL {vol}
+solo 音量 [<prep>] {vol} => VOL {vol}
+solo 音量 (<set>|<on>) [<prep>] {vol} => VOL {vol}
+
+# ---- 导航 ------------------------------------------------------------------------------------
+# 只有带动词或「路线」时才导航，光说「家」信息太少。
+
+list home_work: 家|回家 => home ; 公司|单位|上班 => work
+(出发|去|导航|走) {home_work} => NAVIGATE {home_work}
+规划路线 {home_work} => ROUTE {home_work}
+solo 路线 {home_work} => ROUTE {home_work}
+(<on>|<set>) 导航 => OPEN_NAVIGATOR
+solo 导航 => OPEN_NAVIGATOR
+
+# ---- 门锁与后备箱 ------------------------------------------------------------------------------
+
+锁车 => 车门上锁
+(锁上|锁住) 车门 => 车门上锁
+解锁 车门 => 车门解锁
+<open_lid> [后] 后备箱 => 开后备箱
+<open_lid> [后] 尾门 => 开后备箱
+<close_lid> [后] 后备箱 => 关后备箱
+<close_lid> [后] 尾门 => 关后备箱
+rule frunk: 前备箱|前舱盖
+<open_lid> <frunk> => 前备箱打开
+<close_lid> <frunk> => 前备箱关闭
+
+# ---- 尾翼 ------------------------------------------------------------------------------------
+
+<open_lid> 尾翼 => 打开尾翼
+<close_lid> 尾翼 => 关闭尾翼
+<on> 尾翼自动 [模式] => 尾翼自动模式
+<set> 尾翼 [<prep>] 自动 [模式] => 尾翼自动模式
+
+# ---- 雨刮维修位置 ------------------------------------------------------------------------------
+
+rule wipers: 雨刮|雨刷|雨刮器
+(抬起|竖起) <wipers> => 雨刮维修模式
+(<on>|<set>) <wipers> 维修模式 => 雨刮维修模式
+solo 雨刮维修 => 雨刮维修模式
+(放下|收回|复位) <wipers> => 退出雨刮维修模式
+<off> <wipers> 维修模式 => 退出雨刮维修模式
+solo 退出雨刮维修 => 退出雨刮维修模式
+
+# ---- 灯光 ------------------------------------------------------------------------------------
+
+<on> 氛围灯 => 氛围灯打开
+<off> 氛围灯 => 氛围灯关闭
+<on> (车内灯|顶灯|阅读灯) => 打开车内灯
+<off> (车内灯|顶灯|阅读灯) => 关闭车内灯
+<on> (日行灯|日间行车灯) => 打开日行灯
+<off> (日行灯|日间行车灯) => 关闭日行灯
+
+# ---- 抬头显示 --------------------------------------------------------------------------------
+
+<on> (抬头显示|hud) => 打开抬头显示
+<off> (抬头显示|hud) => 关闭抬头显示
+
+# ---- 驾驶模式 --------------------------------------------------------------------------------
+
+list drive: 经济 => ECO模式 ;
+    节能 => ECO模式 ;
+    舒适 => 普通模式 ;
+    标准 => 普通模式 ;
+    运动 => 运动模式 ;
+    雪地 => 雪地模式 ;
+    沙地 => 沙地模式 ;
+    泥地 => 泥地模式 ;
+    山地 => 山地模式 ;
+    智能 => 智能模式
+(<on>|<set>) {drive} [模式] => {drive}
+(<on>|<set>) 驾驶模式 [<prep>] {drive} => {drive}
+solo 驾驶模式 (<on>|<set>) [<prep>] {drive} => {drive}
+
+# ---- 先说对象、再说动作的语序 ----------------------------------------------------------------
+# 中文里「车窗打开」和「打开车窗」一样自然，所以主要对象各补一条倒装短语。命令端与上面一致。
+
+{win} [<full>] (<open>|<on>) => {win}打开100
+{win} [<full>] (<close>|<off>) => {win}打开0
+{wins} [<full>] (<open>|<on>) => {wins}全开
+{wins} [<full>] (<close>|<off>) => {wins}关闭
+{win} (<open>|<close>|<ajar>|<set>) [<prep>] <half> => {win}半开
+{wins} (<open>|<close>|<ajar>|<set>) [<prep>] <half> => {wins}半开
+{win} (<open>|<close>|<set>) [<prep>] {pct1} => {win}{pct1}
+{wins} (<open>|<close>|<set>) [<prep>] {pcts} => {wins}{pcts}
+{win} (<set>|<close>) [<prep>] {set1} => {win}{set1}
+{wins} (<set>|<close>) [<prep>] {sets} => {wins}{sets}
+solo {win} <cool_noun> => {win}通风
+solo {wins} <cool_noun> => {wins}通风
+solo {wins} 全开 => {wins}全开
+solo {win} 全开 => {win}打开100
+solo {win} <ajar> => {win}通风
+solo {wins} <ajar> => {wins}通风
+solo <roof> (<ajar>|翘起) => 天窗通风
+solo <roof> <cool_noun> => 天窗通风
+solo <roof> (<open_lid>|<close_lid>|<ajar>|<set>) [<prep>] <half> => 天窗打开50
+solo <roof> (<open_lid>|<on>) => 天窗打开100
+solo <roof> (<close_lid>|<off>) => 天窗打开0
+solo <shade> (<open_lid>|<on>) => 遮阳帘打开
+solo <shade> (<close_lid>|<off>) => 遮阳帘关闭
+{seat_pre} <heat_noun> (<on>|<open>) => {seat_pre}座椅加热1档
+{seat_pre} <heat_noun> (<on>|<set>) [<prep>] {seat} [档] => {seat_pre}座椅加热{seat}档
+{seat_pre} <heat_noun> <off> => {seat_pre}座椅加热关闭
+{seat_pre} <cool_noun> (<on>|<open>) => {seat_pre}座椅通风1档
+{seat_pre} <cool_noun> (<on>|<set>) [<prep>] {seat} [档] => {seat_pre}座椅通风{seat}档
+{seat_pre} <cool_noun> <off> => {seat_pre}座椅通风关闭
+solo 方向盘 <heat_noun> => 方向盘加热
+solo 方向盘 <heat_noun> <off> => 关闭方向盘加热
+solo 后视镜 <heat_noun> => 后视镜加热
+solo 后视镜 <heat_noun> <off> => 关闭后视镜加热
+solo 后挡风玻璃 <heat_noun> => 后视镜加热
+<fan_obj> (<set>|<on>) [<prep>] {fan} [档] => 风量{fan}
+<fan_obj> (<set>|<on>) {seat_word} => 风量{seat_word}
+<ac> (<on>|<open>) => 自动空调
+<ac> <off> => 关闭空调
+solo 氛围灯 (<on>|<open>) => 氛围灯打开
+solo 氛围灯 <off> => 氛围灯关闭
+(车内灯|顶灯|阅读灯) (<on>|<open>) => 打开车内灯
+(车内灯|顶灯|阅读灯) <off> => 关闭车内灯
+(日行灯|日间行车灯) (<on>|<open>) => 打开日行灯
+(日行灯|日间行车灯) <off> => 关闭日行灯
+(抬头显示|hud) (<on>|<open>) => 打开抬头显示
+(抬头显示|hud) <off> => 关闭抬头显示
+
+# ---- 读数问题 --------------------------------------------------------------------------------
+# 由车辆自身数据回答。天气、充电桩和更长的句子都交给智能体；问题不参与组合句。
+
+solo 车外温度|外面多少度|外面几度|车外多少度 => ASK outside_temp
+solo 车内温度|车里多少度|车里几度 => ASK cabin_temp
+solo 电量多少|电池电量多少|还剩多少电|电池多少|还有多少电 => ASK soc
+solo 续航多少|剩余续航|跑多远 => ASK range
+solo 空调几度|空调多少度|空调设到几度 => ASK ac_temp

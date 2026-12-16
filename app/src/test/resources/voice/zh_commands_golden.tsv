@@ -1,0 +1,227 @@
+utterance	expected	category	danger
+打开主驾车窗	主驾打开100	windows	danger
+开启驾驶位车窗	主驾打开100	windows	danger
+打开主驾	主驾打开100	windows	danger
+关闭主驾车窗	主驾打开0	windows	
+关上副驾	副驾打开0	windows	
+升上后左车窗	后左打开0	windows	
+降下右后车窗	后右打开100	windows	danger
+主驾车窗降下	主驾打开100	windows	danger
+请打开副驾车窗	副驾打开100	windows	danger
+帮我把主驾车窗打开	主驾打开100	windows	danger
+主驾车窗打开	主驾打开100	windows	danger
+车窗全部打开	车窗全开	windows	danger
+打开车窗	车窗全开	windows	danger
+所有车窗打开	车窗全开	windows	danger
+你能不能打开车窗	车窗全开	windows	danger
+关闭车窗	车窗关闭	windows	
+全部车窗关闭	车窗关闭	windows	
+打开前排车窗	前排车窗全开	windows	danger
+关闭后排车窗	后排车窗关闭	windows	
+打开后窗	后排车窗全开	windows	danger
+关闭前窗	前排车窗关闭	windows	
+打开主驾车窗一半	主驾半开	windows	danger
+主驾车窗开一半	主驾半开	windows	danger
+把车窗开到一半	车窗半开	windows	danger
+打开车窗一半	车窗半开	windows	danger
+开主驾到百分之五十	主驾半开	windows	danger
+打开主驾车窗到50	主驾半开	windows	danger
+打开副驾车窗百分之三十	副驾通风	windows	danger
+车窗开百分之十	车窗通风	windows	danger
+设置主驾车窗到100	主驾打开100	windows	danger
+把主驾车窗设为0	主驾打开0	windows	
+主驾车窗设为50	主驾半开	windows	danger
+主驾车窗留条缝	主驾通风	windows	danger
+车窗开条缝	车窗通风	windows	danger
+打开主驾通风	主驾通风	windows	danger
+车窗通风	车窗通风	windows	danger
+关闭车窗通风	车窗关闭	windows	
+打开车窗除主驾外	副驾打开100+后左打开100+后右打开100	windows	danger
+关闭所有车窗除副驾外	主驾打开0+后左打开0+后右打开0	windows	
+打开车窗除后排外	主驾打开100+副驾打开100	windows	danger
+通风模式	车窗通风+天窗通风	windows	danger
+关闭通风模式	车窗关闭+天窗打开0	windows	
+打开所有车窗和天窗	车窗全开+天窗打开100	windows	danger
+关闭天窗和车窗	天窗打开0+车窗关闭	windows	
+打开天窗	天窗打开100	sunroof	danger
+天窗打开	天窗打开100	sunroof	danger
+关闭天窗	天窗打开0	sunroof	
+天窗关上	天窗打开0	sunroof	
+打开天窗一半	天窗打开50	sunroof	danger
+天窗打开一半	天窗打开50	sunroof	danger
+打开天窗到50	天窗打开50	sunroof	danger
+天窗翘起	天窗通风	sunroof	danger
+打开天窗通风	天窗通风	sunroof	danger
+天窗通风	天窗通风	sunroof	danger
+打开天窗百分之十	天窗通风	sunroof	danger
+打开遮阳帘	遮阳帘打开	sunroof	
+关闭遮阳板	遮阳帘关闭	sunroof	
+遮阳帘关闭	遮阳帘关闭	sunroof	
+打开座椅加热	主驾座椅加热1档	seats	
+座椅加热	主驾座椅加热1档	seats	
+打开主驾座椅加热	主驾座椅加热1档	seats	
+主驾座椅加热打开	主驾座椅加热1档	seats	
+打开副驾座椅加热	副驾座椅加热1档	seats	
+打开前排座椅加热	主驾座椅加热1档+副驾座椅加热1档	seats	
+打开座椅加热到2档	主驾座椅加热2档	seats	
+座椅加热调到3档	主驾座椅加热3档	seats	
+座椅加热最大	主驾座椅加热3档	seats	
+座椅加热最小	主驾座椅加热1档	seats	
+关闭座椅加热	主驾座椅加热关闭	seats	
+座椅加热关闭	主驾座椅加热关闭	seats	
+打开座椅暖风	主驾座椅加热1档	seats	
+打开座椅通风	主驾座椅通风1档	seats	
+座椅通风最大	主驾座椅通风3档	seats	
+关闭副驾座椅通风	副驾座椅通风关闭	seats	
+主驾座椅通风打开	主驾座椅通风1档	seats	
+打开副驾座椅通风到2档	副驾座椅通风2档	seats	
+副驾座椅通风关闭	副驾座椅通风关闭	seats	
+打开方向盘加热	方向盘加热	steering heat	
+方向盘加热	方向盘加热	steering heat	
+关闭方向盘加热	关闭方向盘加热	steering heat	
+方向盘加热关闭	关闭方向盘加热	steering heat	
+打开方向盘和座椅加热	方向盘加热+主驾座椅加热1档	steering heat	
+打开后视镜加热	后视镜加热	mirrors	
+关闭后视镜加热	关闭后视镜加热	mirrors	
+后挡风玻璃加热	后视镜加热	mirrors	
+关闭后挡风玻璃加热	关闭后视镜加热	mirrors	
+打开空调	自动空调	climate	
+空调打开	自动空调	climate	
+关闭空调	关闭空调	climate	
+空调关掉	关闭空调	climate	
+打开冷气	自动空调	climate	
+打开自动空调	自动空调+空调自动	climate	
+空调自动	自动空调+空调自动	climate	
+打开空调通风	打开空调通风	climate	
+打开车内通风	打开空调通风	climate	
+打开内循环	内循环	climate	
+关闭内循环	外循环	climate	
+打开空气外循环	外循环	climate	
+开除霜	吹前挡	climate	
+关闭除霜	关闭吹前挡	climate	
+除雾	吹前挡	climate	
+打开前挡除雾	吹前挡	climate	
+设置吹脸	吹面	climate	
+吹脚	吹脚	climate	
+打开吹脸吹脚	吹面吹脚	climate	
+调到吹玻璃	除霜	climate	
+设置温度到22度	设置温度22	climate	
+空调温度22度	设置温度22	climate	
+温度调到26	设置温度26	climate	
+24度	设置温度24	climate	
+二十二度	设置温度22	climate	
+太冷了	TEMP:+1	climate	
+我觉得热	TEMP:-1	climate	
+温度调高	TEMP:+1	climate	
+升温	TEMP:+1	climate	
+温度调低	TEMP:-1	climate	
+觉得冷	TEMP:+1	climate	
+空调温度调高一点	TEMP:+1	climate	
+把温度降低	TEMP:-1	climate	
+温度升高	TEMP:+1	climate	
+风量调到3	风量3	fan	
+风速最大	风量3	fan	
+打开风量5档	风量5	fan	
+风量最小	风量1	fan	
+风量调到七档	风量7	fan	
+音量调大	VOL:+1	media	
+调小音量	VOL:-1	media	
+大声点	VOL:+1	media	
+小声点	VOL:-1	media	
+静音	VOL:mute	media	
+取消静音	VOL:unmute	media	
+音量调到30	VOL:30	media	
+音量50	VOL:50	media	
+导航回家	NAVIGATE:home	navigation	
+去公司	NAVIGATE:work	navigation	
+走回家	NAVIGATE:home	navigation	
+规划路线公司	ROUTE:work	navigation	
+路线回家	ROUTE:home	navigation	
+打开导航	OPEN_NAVIGATOR	navigation	
+导航	OPEN_NAVIGATOR	navigation	
+锁车	车门上锁	locks	danger
+锁上车门	车门上锁	locks	danger
+锁住车门	车门上锁	locks	danger
+解锁车门	车门解锁	locks	danger
+打开后备箱	开后备箱	locks	danger
+关闭后备箱	关后备箱	locks	
+打开尾门	开后备箱	locks	danger
+关后尾门	关后备箱	locks	
+打开前备箱	前备箱打开	locks	danger
+关闭前舱盖	前备箱关闭	locks	
+打开车门	UNRECOGNIZED	locks	
+打开氛围灯	氛围灯打开	misc	
+氛围灯关闭	氛围灯关闭	misc	
+打开阅读灯	打开车内灯	misc	
+关闭顶灯	关闭车内灯	misc	
+关闭日行灯	关闭日行灯	misc	
+打开日间行车灯	打开日行灯	misc	
+打开抬头显示	打开抬头显示	misc	
+关闭HUD	关闭抬头显示	misc	
+打开运动模式	运动模式	misc	
+设置舒适模式	普通模式	misc	
+驾驶模式设为经济	ECO模式	misc	
+打开雪地模式	雪地模式	misc	
+抬起雨刮	雨刮维修模式	misc	
+雨刮维修	雨刮维修模式	misc	
+收回雨刷	退出雨刮维修模式	misc	
+打开尾翼	打开尾翼	misc	
+关闭尾翼	关闭尾翼	misc	
+打开尾翼自动	尾翼自动模式	misc	
+电量多少	ASK:soc	questions	
+电池电量是多少	ASK:soc	questions	
+还有多少电	ASK:soc	questions	
+续航多少	ASK:range	questions	
+剩余续航	ASK:range	questions	
+跑多远	ASK:range	questions	
+外面多少度	ASK:outside_temp	questions	
+车内温度	ASK:cabin_temp	questions	
+空调设到几度	ASK:ac_temp	questions	
+今天天气怎么样	UNRECOGNIZED	misc	
+导航到深圳北站	UNRECOGNIZED	misc	
+打开车窗然后播放音乐	UNRECOGNIZED	misc	
+我有点困	UNRECOGNIZED	misc	
+现在几点了	UNRECOGNIZED	misc	
+回家	UNRECOGNIZED	misc	
+打开车窗然后关闭天窗	车窗全开+天窗打开0	windows	danger
+打开主驾车窗再关闭遮阳帘	主驾打开100+遮阳帘关闭	windows	danger
+后左车窗开一半	后左半开	windows	danger
+后右车窗开一半	后右半开	windows	danger
+前排车窗半开	前排车窗半开	windows	danger
+后排车窗通风	后排车窗通风	windows	danger
+前排车窗通风	前排车窗通风	windows	danger
+前排车窗关闭	前排车窗关闭	windows	
+后排车窗全开	后排车窗全开	windows	danger
+副驾车窗开条缝	副驾通风	windows	danger
+打开后右车窗到百分之五十	后右半开	windows	danger
+打开左后车窗到百分之十	后左通风	windows	danger
+打开主驾座椅加热到3档	主驾座椅加热3档	seats	
+副驾座椅加热2档	副驾座椅加热2档	seats	
+副驾座椅加热最大	副驾座椅加热3档	seats	
+主驾座椅通风2档	主驾座椅通风2档	seats	
+副驾座椅通风3档	副驾座椅通风3档	seats	
+关闭主驾座椅加热	主驾座椅加热关闭	seats	
+设置温度到16度	设置温度16	climate	
+空调温度调到18度	设置温度18	climate	
+温度调到20	设置温度20	climate	
+打开温度到28度	设置温度28	climate	
+设置温度30度	设置温度30	climate	
+33度	设置温度33	climate	
+打开吹脚除霜	吹脚除霜	climate	
+打开吹脸	吹面	climate	
+风量调到2档	风量2	fan	
+风量调到四档	风量4	fan	
+把风量调到最大	风量3	fan	
+音量调到20	VOL:20	media	
+音量调到八十	VOL:80	media	
+打开沙地模式	沙地模式	misc	
+设置泥地模式	泥地模式	misc	
+打开山地模式	山地模式	misc	
+开启智能模式	智能模式	misc	
+车窗全开	车窗全开	windows	danger
+主驾车窗全开	主驾打开100	windows	danger
+副驾车窗开一半	副驾半开	windows	danger
+右后车窗开条缝	后右通风	windows	danger
+风量调到6	风量6	fan	
+设置温度到25度	设置温度25	climate	
+设置温度到31度	设置温度31	climate	

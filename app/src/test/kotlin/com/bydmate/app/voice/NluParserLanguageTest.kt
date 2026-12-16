@@ -20,10 +20,8 @@ class NluParserLanguageTest {
     }
 
     @Test fun `languages without an offline table return unrecognized and warm up safely`() {
-        // No offline table means every phrase goes to the agent. Chinese is recognized on the head
-        // unit (SenseVoice) yet still has no phrase table here: it lands with VoiceLangPack.ZH.
+        // Every phrase of such a language goes to the agent: no table, no key-free commands.
         val noOfflineTable = listOf(
-            VoiceLanguage.ZH,
             VoiceLanguage.PL,
             VoiceLanguage.RO,
             VoiceLanguage.UK,
@@ -34,7 +32,8 @@ class NluParserLanguageTest {
             VoiceLanguage.TR,
         )
         assertEquals(
-            VoiceLanguage.entries.toSet() - setOf(VoiceLanguage.RU, VoiceLanguage.EN, VoiceLanguage.ES),
+            VoiceLanguage.entries.toSet() -
+                setOf(VoiceLanguage.RU, VoiceLanguage.EN, VoiceLanguage.ES, VoiceLanguage.ZH),
             noOfflineTable.toSet(),
         )
 
@@ -45,6 +44,49 @@ class NluParserLanguageTest {
             assertEquals("ZH phrase on $lang", ParseResult.Unrecognized, NluParser.parse("关闭天窗", lang))
             assertEquals("empty phrase on $lang", ParseResult.Unrecognized, NluParser.parse("", lang))
         }
+    }
+
+    @Test fun zh_matches_its_own_phrases_in_every_word_order_and_ignores_other_languages() {
+        NluParser.warmUp(VoiceLanguage.ZH)
+        assertEquals(ParseResult.Command("天窗打开0"), NluParser.parse("关闭天窗", VoiceLanguage.ZH))
+        assertEquals(ParseResult.Command("主驾打开100"), NluParser.parse("打开主驾车窗", VoiceLanguage.ZH))
+        assertEquals(ParseResult.Command("车窗全开"), NluParser.parse("车窗全部打开", VoiceLanguage.ZH))
+        assertEquals(
+            ParseResult.Command("主驾打开100"),
+            NluParser.parse("请帮我把主驾车窗打开一下", VoiceLanguage.ZH),
+        )
+        assertEquals(ParseResult.Command("主驾半开"), NluParser.parse("主驾车窗开一半", VoiceLanguage.ZH))
+        assertEquals(ParseResult.Command("主驾通风"), NluParser.parse("打开主驾通风", VoiceLanguage.ZH))
+        assertEquals(
+            ParseResult.Command("设置温度22"),
+            NluParser.parse("空调温度调到二十二度", VoiceLanguage.ZH),
+        )
+        assertEquals(
+            ParseResult.Command("设置温度26"),
+            NluParser.parse("设置温度到26度", VoiceLanguage.ZH),
+        )
+        assertEquals(ParseResult.RelativeTemp(1), NluParser.parse("我觉得冷", VoiceLanguage.ZH))
+        assertEquals(
+            ParseResult.Ask(VehicleQuestion.of("soc")!!),
+            NluParser.parse("电池电量是多少？", VoiceLanguage.ZH),
+        )
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("close the sunroof", VoiceLanguage.ZH))
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("закрой люк", VoiceLanguage.ZH))
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("cierra el techo", VoiceLanguage.ZH))
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("今天天气怎么样", VoiceLanguage.ZH))
+    }
+
+    @Test fun zh_compounds_run_only_when_every_part_is_a_command() {
+        val expected = ParseResult.Command(listOf("主驾打开100", "天窗打开0"))
+        for (joiner in listOf("然后", "再", "顺便", "还有")) {
+            assertEquals(
+                "joiner $joiner",
+                expected,
+                NluParser.parse("打开主驾车窗${joiner}关闭天窗", VoiceLanguage.ZH),
+            )
+        }
+        // A part that is not a command of its own keeps the whole sentence for the agent.
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("打开主驾车窗然后播放音乐", VoiceLanguage.ZH))
     }
 
     @Test fun en_compounds_and_v4_forms_match_expectations() {

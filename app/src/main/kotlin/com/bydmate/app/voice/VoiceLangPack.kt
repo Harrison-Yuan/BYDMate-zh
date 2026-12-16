@@ -33,6 +33,17 @@ enum class VoiceLangPack(
             dropFillers(tokens, ES_SINGLE_FILLERS, ES_FILLER_SEQUENCES)
 
         override fun split(words: List<String>): List<List<String>> = splitByJoiners(words, ES_JOINERS)
+    },
+    // Chinese is written without spaces, so its pack splits every utterance into single
+    // characters (plus runs of digits) and reads Chinese numerals as numbers -- see VoiceChinese.
+    // Templates go through the same functions, which is why they can stay in ordinary readable Chinese.
+    ZH(VoiceLanguage.ZH, "voice/zh_commands.txt", "关闭天窗") {
+        override fun tokens(text: String): List<String> = zhTokens(text)
+        override fun digits(tokens: List<String>): List<String> = zhDigits(tokens)
+        override fun dropFillers(tokens: List<String>): List<String> =
+            dropFillers(tokens, ZH_SINGLE_FILLERS, ZH_FILLER_SEQUENCES)
+
+        override fun split(words: List<String>): List<List<String>> = splitByJoiners(words, ZH_JOINERS)
     };
 
     abstract fun tokens(text: String): List<String>
@@ -50,8 +61,8 @@ enum class VoiceLangPack(
 
 /**
  * True when [this] runs vehicle commands with no key and no network, i.e. it has a built-in phrase
- * table. Chinese is recognized on the head unit but has no table yet, so it stays agent-only:
- * settings must not offer "vehicle commands only" or let the assistant work without a key.
+ * table. Settings must not offer "vehicle commands only" or let the assistant work without a key
+ * for a language that has none: such a phrase always needs the agent.
  */
 val VoiceLanguage.hasOfflineCommands: Boolean get() = VoiceLangPack.of(this) != null
 
@@ -166,7 +177,7 @@ private fun dropFillers(
     return out
 }
 
-private fun matchesAt(tokens: List<String>, start: Int, seq: List<String>): Boolean =
+internal fun matchesAt(tokens: List<String>, start: Int, seq: List<String>): Boolean =
     start + seq.size <= tokens.size && seq.indices.all { tokens[start + it] == seq[it] }
 
 private val ES_UNITS: Map<String, Int> = mapOf(
