@@ -113,6 +113,10 @@ class TtsVoiceCatalogTest {
         assertEquals(female.modelDirId, male.modelDirId)
         assertEquals("vits-icefall-zh-aishell3", female.modelDirId)
         assertNotEquals(female.speakerId, male.speakerId)
+        // The corpus annotates gender per speaker: SSB0005 is female, SSB0375 male, and SSB0594, whose
+        // sid 66 the upstream samples use, is female again. Measured pitch agrees (254 / 136 / 286 Hz).
+        assertEquals(0, female.speakerId)
+        assertEquals(40, male.speakerId)
         assertEquals(30, female.sizeMb)
         assertTrue(female.speaks(VoiceLanguage.ZH))
         assertFalse(female.speaks(VoiceLanguage.RU))

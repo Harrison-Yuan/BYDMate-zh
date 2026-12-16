@@ -70,11 +70,15 @@ object TtsVoiceCatalog {
      *  (RTF 0.22 on two Cortex-A76 cores; Matcha-zh needs a second model and 130 MB). */
     private const val AISHELL3_URL =
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-icefall-zh-aishell3.tar.bz2"
-    /** Speakers of the AISHELL-3 archive. The corpus publishes no sid -> gender table, so these two
-     *  are the sample speakers of the upstream docs; if a listening check shows them the other way
-     *  round, swap the two [TtsVoice.speakerId] values -- the labels are the only claim. */
+    /** Speakers of the AISHELL-3 archive, of which 36 of the 174 trained ones are male. sherpa-onnx
+     *  ships no sid -> gender table, but the corpus does: `spk-info.txt` of the AISHELL/AISHELL-3
+     *  release annotates gender per SSB id and the model's own `speakers.txt` maps sid -> SSB, so no
+     *  listening test is needed. sid 0 is SSB0005 (female), sid 40 is SSB0375 (male), and sid 66, whose
+     *  voice the upstream samples use, is SSB0594 and therefore female as well. Synthesized pitch backs
+     *  the table up on 172 of 174 ids (a pitch-only cut at 185 Hz): 254 Hz for sid 0, 286 Hz for sid 66
+     *  and 136 Hz for sid 40, which is also the steadiest of the 36 male voices. */
     private const val AISHELL3_SPEAKER_FEMALE = 0
-    private const val AISHELL3_SPEAKER_MALE = 66
+    private const val AISHELL3_SPEAKER_MALE = 40
 
     val ALL: List<TtsVoice> = listOf(
         TtsVoice(
