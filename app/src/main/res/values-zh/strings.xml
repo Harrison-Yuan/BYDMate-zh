@@ -2556,7 +2556,7 @@
     <string name="tts_seed_voice_natasha">娜塔莎</string>
     <string name="setup_asr_desc">俄语和英语离线语音识别模型，约 153 MB，只需下载一次。</string>
     <string name="setup_asr_desc_es">西班牙语离线语音识别模型 Canary 180M，约 147 MB，只需下载一次。</string>
-    <string name="setup_asr_desc_zh">中文语音识别模型 SenseVoice，约 228 MB，只需下载一次；空间不够时会改用 Paraformer-small（79 MB）。</string>
+    <string name="setup_asr_desc_zh">中文语音识别模型 SenseVoice，下载约 155 MB，只需下载一次；空间不够时会改用 Paraformer-small（74 MB）。</string>
     <string name="setup_asr_background_hint">可以先继续下一步，下载会在后台完成。</string>
     <string name="setup_asr_done">已完成</string>
     <string name="setup_asr_retry">重试</string>

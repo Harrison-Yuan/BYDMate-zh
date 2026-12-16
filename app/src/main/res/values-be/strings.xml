@@ -2605,7 +2605,7 @@
     <string name="tts_seed_voice_natasha">Наташа</string>
     <string name="setup_asr_desc">Мадэль распазнавання рускай і англійскай мовы, 153 МБ. Спампоўваецца адзін раз.</string>
     <string name="setup_asr_desc_es">Мадэль распазнавання іспанскай мовы Canary 180M, 147 МБ. Спампоўваецца адзін раз.</string>
-    <string name="setup_asr_desc_zh">Мадэль распазнавання кітайскай мовы SenseVoice, 228 МБ. Спампоўваецца адзін раз; калі месца не хапае, бярэцца Paraformer-small — 79 МБ.</string>
+    <string name="setup_asr_desc_zh">Мадэль распазнавання кітайскай мовы SenseVoice, 155 МБ. Спампоўваецца адзін раз; калі месца не хапае, бярэцца Paraformer-small — 74 МБ.</string>
     <string name="setup_asr_background_hint">Можна ісці далей: спампоўванне працягнецца само.</string>
     <string name="setup_asr_done">Гатова</string>
     <string name="setup_asr_retry">Паўтарыць</string>

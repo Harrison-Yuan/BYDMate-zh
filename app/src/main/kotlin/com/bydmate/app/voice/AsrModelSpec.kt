@@ -68,27 +68,27 @@ data class AsrModelSpec(
             dirName = "sensevoice-zh",
             url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
                 "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2",
-            archiveBytes = 230L * 1024 * 1024,
+            archiveBytes = 163_002_883L,
             archiveSha256 = null,
-            sizeMb = 228,
+            sizeMb = 155,
             requiredFreeBytes = 520L * 1024 * 1024,
             kind = AsrModelKind.SENSE_VOICE,
         )
 
         /**
-         * Small Chinese fallback (79 MB) for head units that cannot free the space SenseVoice
-         * needs -- the same two-tier shape as GigaAM v4 over v3: [runnableForLanguage] runs this
-         * one while the target model is still missing. Bilingual Chinese + English, also covers
-         * Sichuan / Tianjin / Henan accents.
+         * Small Chinese fallback (74 MB download) for head units that cannot free the space
+         * SenseVoice needs -- the same two-tier shape as GigaAM v4 over v3: [runnableForLanguage]
+         * runs this one while the target model is still missing. Bilingual Chinese + English,
+         * also covers Sichuan / Tianjin / Henan accents.
          */
         val PARAFORMER_ZH_SMALL = AsrModelSpec(
             id = "paraformer-zh-small",
             dirName = "paraformer-zh-small",
             url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
                 "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2",
-            archiveBytes = 80L * 1024 * 1024,
+            archiveBytes = 77_920_048L,
             archiveSha256 = null,
-            sizeMb = 79,
+            sizeMb = 74,
             requiredFreeBytes = 190L * 1024 * 1024,
             kind = AsrModelKind.PARAFORMER,
         )
@@ -122,13 +122,14 @@ data class AsrModelSpec(
             isReady: (AsrModelSpec) -> Boolean,
         ): AsrModelSpec? {
             val target = forLanguage(language) ?: return null
-            if (isReady(target)) return target
             val fallback = when (language) {
                 VoiceLanguage.RU -> GIGAAM_V3_RU
                 VoiceLanguage.ZH -> PARAFORMER_ZH_SMALL
                 else -> return target
             }
-            return if (isReady(fallback)) fallback else target
+            // The target is probed first and the fallback only when it is missing: readiness checks
+            // hit the disk, and callers poll them per session.
+            return if (isReady(target) || !isReady(fallback)) target else fallback
         }
     }
 }

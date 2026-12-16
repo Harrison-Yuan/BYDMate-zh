@@ -2439,7 +2439,7 @@
     <string name="tts_seed_voice_natasha">Natasha</string>
     <string name="setup_asr_desc">Modelo de reconocimiento de voz en ruso e inglés, 153 MB. Se descarga una vez.</string>
     <string name="setup_asr_desc_es">Modelo de reconocimiento de voz en español Canary 180M, 147 MB. Se descarga una vez.</string>
-    <string name="setup_asr_desc_zh">Modelo de reconocimiento de voz en chino SenseVoice, 228 MB. Se descarga una vez; si falta espacio se usa Paraformer-small (79 MB).</string>
+    <string name="setup_asr_desc_zh">Modelo de reconocimiento de voz en chino SenseVoice, 155 MB. Se descarga una vez; si falta espacio se usa Paraformer-small (74 MB).</string>
     <string name="setup_asr_background_hint">Puedes continuar: la descarga termina en segundo plano.</string>
     <string name="setup_asr_done">Listo</string>
     <string name="setup_asr_retry">Reintentar</string>

@@ -78,7 +78,7 @@ class AsrModelSpecTest {
         // Not pinned: the archive lives upstream, so integrity comes from the hash recorded
         // after the first successful native load (GigaAmModelManager.recordIntegrityIfMissing).
         assertNull(sv.archiveSha256)
-        assertEquals(228, sv.sizeMb)
+        assertEquals(155, sv.sizeMb)
         assertTrue(sv.requiredFreeBytes > sv.archiveBytes * 2)
         assertEquals(AsrModelKind.SENSE_VOICE, sv.kind)
 
@@ -90,7 +90,7 @@ class AsrModelSpecTest {
             small.url,
         )
         assertNull(small.archiveSha256)
-        assertEquals(79, small.sizeMb)
+        assertEquals(74, small.sizeMb)
         assertTrue(small.requiredFreeBytes > small.archiveBytes * 2)
         assertEquals(AsrModelKind.PARAFORMER, small.kind)
     }
