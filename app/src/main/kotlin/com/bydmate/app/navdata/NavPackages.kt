@@ -7,8 +7,15 @@ package com.bydmate.app.navdata
  */
 object NavPackages {
 
-    /** The map a DiLink 5+ car ships with: the default target for projection, launch and the widget. */
-    const val STOCK_MAP_PACKAGE = "com.byd.launchermap"
+    /**
+     * The stock map app of a Chinese DiLink 3/4 unit, confirmed on a 2026 firmware
+     * (`13.1.22.2605270.1`): it presents itself as BYD's Automap build and answers the
+     * `bydautomap://` scheme, not `androidamap://`.
+     */
+    const val BYD_AUTOMAP_PACKAGE = "com.byd.automap"
+
+    /** The map a DiLink 3/4+ car ships with: the default target for projection, launch and the widget. */
+    const val STOCK_MAP_PACKAGE = BYD_AUTOMAP_PACKAGE
 
     val YANDEX_NAVI = setOf(
         "ru.yandex.yandexnavi",
@@ -25,11 +32,13 @@ object NavPackages {
 
     /**
      * BYD's own map: an AMap build rebranded per model year, so the package differs across
-     * firmwares (`com.byd.launchermap` on DiLink 5+, seen under other names on older units).
-     * Listed first because it is the navigator a Chinese owner actually sees on screen.
+     * firmwares (`com.byd.automap` on the Android 10 DiLink units confirmed 2026-12-16;
+     * `com.byd.launchermap` and `com.byd.map` seen under other names). Listed first because it is
+     * the navigator a Chinese owner actually sees on screen.
      */
     val BYD_MAP = setOf(
-        STOCK_MAP_PACKAGE,
+        BYD_AUTOMAP_PACKAGE,
+        "com.byd.launchermap",
         "com.byd.map",
     )
 

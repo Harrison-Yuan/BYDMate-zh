@@ -49,6 +49,7 @@ import com.bydmate.app.helper.HelperBinderProtocol
 import com.bydmate.app.media.KnobPlayPause
 import com.bydmate.app.media.MediaSessionListenerService
 import com.bydmate.app.navdata.NavPackages
+import com.bydmate.app.navdata.NavigatorRegistry
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.split.MEDIACENTER_PKG
 import com.bydmate.app.split.SplitPair
@@ -1588,7 +1589,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         // AMap ships under a different package per model year, so the question is whether ANY of
         // them answers a deep link, not whether one named package exists.
         val amapFellBack = chosen == RouteNavigatorUris.AMAP &&
-            com.bydmate.app.navdata.NavigatorRegistry.preferredPackage(context) == null &&
+            NavigatorRegistry.preferredPackage(context) == null &&
             NavPackages.AMAP_UI.none { isPackageInstalled(it) }
         if (amapFellBack) {
             Log.i(TAG, "navigate: no amap package resolves a probe, falling back to yandex")
@@ -1597,47 +1598,37 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         return chosen to null
     }
 
+    /** Where a navigate command is heading: the chosen navigator, any fallback note, and the
+     *  resolved AMap family member (which picks both the link dialect and the package pin). */
+    private data class NavigateTarget(
+        val navigator: String,
+        val fallbackReason: String?,
+        val amapPackage: String?,
+    )
+
     private fun sendNavigateIntent(payload: JSONObject, shortcut: String?): DispatchResult {
         // #190/#200: which map app the user picked for routes and map search. 2GIS or Maps that
         // is not installed falls back to Yandex Navigator for this action, and says so in the
         // result reason.
-        val (navigator, fallbackReason) = resolveNavigator()
+        val target = resolveTarget()
         // app="maps" (voice: «…в Яндекс Картах») or Maps as the settings default mirror the
         // whole command set, Home/Work shortcut included, into Yandex Maps.
-        if (isMapsRequest(payload) || navigator == RouteNavigatorUris.MAPS) {
+        if (isMapsRequest(payload) || target.navigator == RouteNavigatorUris.MAPS) {
             return navigateMaps(payload, shortcut)
         }
         // Navigator's own saved Home/Work: exported shortcut actions on its MapActivity
         // resolve the address internally, so no coordinates are needed. Undocumented
         // (launcher-shortcut contract); tryStartActivity degrades to a clear error if
         // a Navigator update drops them.
-        if (shortcut != null) {
-            val intentAction = when (shortcut) {
-                "home" -> "ru.yandex.yandexmaps.action.ROUTE_TO_HOME_SHORTCUT"
-                "work" -> "ru.yandex.yandexmaps.action.ROUTE_TO_WORK_SHORTCUT"
-                else -> return DispatchResult(false, appStrings.get(R.string.dispatch_shortcut_unknown, shortcut))
-            }
-            // #334: Waze has its own saved Home/Work; resolveNavigator already fell back to
-            // Yandex when Waze is not installed.
-            if (navigator == RouteNavigatorUris.WAZE) {
-                return startNavigate(
-                    navigator, RouteNavigatorUris.MODE_ROUTE, RouteNavigatorUris.wazeFavorite(shortcut),
-                    "navigate_shortcut:$shortcut", fallbackReason,
-                )
-            }
-            val intent = Intent(intentAction)
-                .setPackage(NAVI_PACKAGE)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            return tryStartActivity(intent, "navigate_shortcut:$shortcut")
-        }
+        if (shortcut != null) return navigateShortcut(shortcut, target)
         // Free-text destination: open the map search (route needs coordinates,
         // which the agent does not have for arbitrary addresses).
         val query = payload.optString("query").takeIf(String::isNotBlank)
         if (query != null) {
             return startNavigate(
-                navigator, RouteNavigatorUris.MODE_SEARCH,
-                RouteNavigatorUris.search(navigator, query),
-                "navigate_search:$query", fallbackReason,
+                target, RouteNavigatorUris.MODE_SEARCH,
+                RouteNavigatorUris.search(target.navigator, query, target.amapPackage),
+                "navigate_search:$query",
             )
         }
         val lat = payload.optDouble("lat", Double.NaN)
@@ -1647,16 +1638,55 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         if (payload.optBoolean("show", false)) {
             val desc = payload.optString("label").takeIf(String::isNotBlank)
             return startNavigate(
-                navigator, RouteNavigatorUris.MODE_SHOW,
-                RouteNavigatorUris.showPoint(navigator, lat, lon, desc),
-                "navigate_show:$lat,$lon", fallbackReason,
+                target, RouteNavigatorUris.MODE_SHOW,
+                RouteNavigatorUris.showPoint(target.navigator, lat, lon, desc, target.amapPackage),
+                "navigate_show:$lat,$lon",
             )
         }
+        val label = payload.optString("label").takeIf(String::isNotBlank)
         return startNavigate(
-            navigator, RouteNavigatorUris.MODE_ROUTE,
-            RouteNavigatorUris.route(navigator, lat, lon),
-            "navigate:$lat,$lon", fallbackReason,
+            target, RouteNavigatorUris.MODE_ROUTE,
+            RouteNavigatorUris.route(target.navigator, lat, lon, label, target.amapPackage),
+            "navigate:$lat,$lon",
         )
+    }
+
+    /** Resolve the navigator once and, for AMap, the family member that answers the probes. */
+    private fun resolveTarget(): NavigateTarget {
+        val (navigator, fallbackReason) = resolveNavigator()
+        val amapPackage = if (navigator == RouteNavigatorUris.AMAP) {
+            NavigatorRegistry.preferredPackage(context) ?: RouteNavigatorUris.AMAP_PACKAGE
+        } else null
+        return NavigateTarget(navigator, fallbackReason, amapPackage)
+    }
+
+    /** Saved Home/Work shortcut, in the dialect of whichever navigator was picked. */
+    private fun navigateShortcut(shortcut: String, target: NavigateTarget): DispatchResult {
+        val intentAction = when (shortcut) {
+            "home" -> "ru.yandex.yandexmaps.action.ROUTE_TO_HOME_SHORTCUT"
+            "work" -> "ru.yandex.yandexmaps.action.ROUTE_TO_WORK_SHORTCUT"
+            else -> return DispatchResult(false, appStrings.get(R.string.dispatch_shortcut_unknown, shortcut))
+        }
+        // #334: Waze has its own saved Home/Work; resolveNavigator already fell back to
+        // Yandex when Waze is not installed.
+        if (target.navigator == RouteNavigatorUris.WAZE) {
+            return startNavigate(
+                target, RouteNavigatorUris.MODE_ROUTE, RouteNavigatorUris.wazeFavorite(shortcut),
+                "navigate_shortcut:$shortcut",
+            )
+        }
+        // BYD's Automap keeps its own saved home/company behind launch_go_home/company; the
+        // Yandex shortcut below would address a Navigator a Chinese unit does not have.
+        val bydShortcut = RouteNavigatorUris.bydShortcut(shortcut, target.amapPackage)
+        if (bydShortcut != null) {
+            return startNavigate(
+                target, RouteNavigatorUris.MODE_ROUTE, bydShortcut, "navigate_shortcut:$shortcut",
+            )
+        }
+        val intent = Intent(intentAction)
+            .setPackage(NAVI_PACKAGE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return tryStartActivity(intent, "navigate_shortcut:$shortcut")
     }
 
     /** Per-command target of a navigate payload: Maps only when the driver named it. */
@@ -1687,8 +1717,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             navigator == RouteNavigatorUris.DGIS || navigator == RouteNavigatorUris.WAZE ->
                 RouteNavigatorUris.packageOf(navigator)
             navigator == RouteNavigatorUris.AMAP ->
-                com.bydmate.app.navdata.NavigatorRegistry.preferredPackage(context)
-                    ?: RouteNavigatorUris.AMAP_PACKAGE
+                NavigatorRegistry.preferredPackage(context) ?: RouteNavigatorUris.AMAP_PACKAGE
             else -> null
         }
     }
@@ -1757,25 +1786,22 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
      * package.
      */
     private fun startNavigate(
-        navigator: String, mode: String, uri: String, label: String, fallbackReason: String?,
+        target: NavigateTarget, mode: String, uri: String, label: String,
     ): DispatchResult {
-        Log.i(TAG, "navigate: app=$navigator mode=$mode uri=${LinkRedaction.forLog(uri)}")
+        Log.i(TAG, "navigate: app=${target.navigator} mode=$mode uri=${LinkRedaction.forLog(uri)}")
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         when {
-            navigator == RouteNavigatorUris.DGIS || navigator == RouteNavigatorUris.WAZE ->
-                intent.setPackage(RouteNavigatorUris.packageOf(navigator))
+            target.navigator == RouteNavigatorUris.DGIS || target.navigator == RouteNavigatorUris.WAZE ->
+                intent.setPackage(RouteNavigatorUris.packageOf(target.navigator))
             // Pinned so a unit with both BYD's map and AMap Auto does not raise a chooser the
             // driver has to tap while driving; the registry picks BYD's build first.
-            navigator == RouteNavigatorUris.AMAP ->
-                intent.setPackage(
-                    com.bydmate.app.navdata.NavigatorRegistry.preferredPackage(context)
-                        ?: RouteNavigatorUris.AMAP_PACKAGE,
-                )
+            target.navigator == RouteNavigatorUris.AMAP ->
+                intent.setPackage(target.amapPackage ?: RouteNavigatorUris.AMAP_PACKAGE)
         }
         val result = tryStartActivity(intent, label)
         Log.i(TAG, "navigate: intent sent label=${LinkRedaction.forLog(label)} ok=${result.success}")
-        return if (result.success && fallbackReason != null) result.copy(reason = fallbackReason)
+        return if (result.success && target.fallbackReason != null) result.copy(reason = target.fallbackReason)
         else result
     }
 

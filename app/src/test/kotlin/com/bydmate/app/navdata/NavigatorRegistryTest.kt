@@ -36,14 +36,30 @@ class NavigatorRegistryTest {
     }
 
     /** Answers only the probes it is given; the rest return nothing. */
-    private fun answering(amap: List<String> = emptyList(), geo: List<String> = emptyList()) {
+    private fun answering(
+        byd: List<String> = emptyList(),
+        amap: List<String> = emptyList(),
+        geo: List<String> = emptyList(),
+    ) {
         NavigatorRegistry.resolveProbe = { _, probe ->
             when {
+                probe.startsWith("bydautomap://") -> byd
                 probe.startsWith("androidamap://") -> amap
                 probe.startsWith("geo:") -> geo
                 else -> emptyList()
             }
         }
+    }
+
+    /** The stock map on a Chinese DiLink unit declares bydautomap:// only (verified 2026-12-16). */
+    @Test fun `the stock automap is found through its own scheme`() {
+        answering(byd = listOf(NavPackages.BYD_AUTOMAP_PACKAGE))
+        assertEquals(NavPackages.BYD_AUTOMAP_PACKAGE, NavigatorRegistry.preferredPackage(context))
+    }
+
+    @Test fun `automap outranks a standalone amap auto that also answered`() {
+        answering(byd = listOf(NavPackages.BYD_AUTOMAP_PACKAGE), amap = listOf("com.autonavi.amapauto"))
+        assertEquals(NavPackages.BYD_AUTOMAP_PACKAGE, NavigatorRegistry.preferredPackage(context))
     }
 
     @Test fun `byds own build wins over the standalone amap auto`() {

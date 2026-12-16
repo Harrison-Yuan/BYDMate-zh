@@ -92,18 +92,90 @@ class RouteNavigatorUrisAmapTest {
     }
 
     /**
-     * «открой навигатор» on a Chinese unit: BYD's build first, and no Yandex tail — the Navigator is
-     * not installed there, so appending it only adds a launch that cannot resolve.
+     * «открой навигатор» on a Chinese unit: BYD's own Automap build first, then the other BYD
+     * names, then AMap Auto, and no Yandex tail — the Navigator is not installed there, so
+     * appending it only adds a launch that cannot resolve.
      */
     @Test fun `amap launch order is byds build then amap auto, without yandex`() {
         assertEquals(
             listOf(
-                "com.byd.launchermap", "com.byd.map",
+                "com.byd.automap", "com.byd.launchermap", "com.byd.map",
                 "com.autonavi.amapauto", "com.autonavi.amapautolite", "com.autonavi.amapauto.pad",
             ),
             RouteNavigatorUris.launchPackages(RouteNavigatorUris.AMAP),
         )
         assertEquals(NavPackages.AMAP_UI.size, RouteNavigatorUris.launchPackages(RouteNavigatorUris.AMAP).size)
+    }
+
+    // --- BYD's stock Automap speaks bydautomap://, not androidamap:// (verified 2026-12-16) ---
+
+    @Test fun `byd automap search uses searchBase with the keyword`() {
+        assertEquals(
+            "bydautomap://searchBase?keyword=%E5%85%85%E7%94%B5%E7%AB%99",
+            RouteNavigatorUris.search(RouteNavigatorUris.AMAP, "充电站", NavPackages.BYD_AUTOMAP_PACKAGE),
+        )
+    }
+
+    @Test fun `byd automap viewMap sends gcj02 coordinates and the label`() {
+        val uri = Uri.parse(
+            RouteNavigatorUris.showPoint(
+                RouteNavigatorUris.AMAP, beijingLat, beijingLon, "天安门", NavPackages.BYD_AUTOMAP_PACKAGE,
+            ),
+        )
+        assertEquals("bydautomap", uri.scheme)
+        assertEquals("viewMap", uri.host)
+        assertEquals("天安门", uri.getQueryParameter("poiname"))
+        assertShiftedToGcj02(
+            uri.getQueryParameter("lat")!!.toDouble(),
+            uri.getQueryParameter("lon")!!.toDouble(),
+        )
+    }
+
+    /** A pin without a caption still carries an empty poiname, never the literal "null". */
+    @Test fun `byd automap viewMap without a label keeps poiname empty`() {
+        val uri = Uri.parse(
+            RouteNavigatorUris.showPoint(
+                RouteNavigatorUris.AMAP, beijingLat, beijingLon, null, NavPackages.BYD_AUTOMAP_PACKAGE,
+            ),
+        )
+        assertEquals("", uri.getQueryParameter("poiname"))
+    }
+
+    @Test fun `byd automap route sends dname and gcj02 destination`() {
+        val uri = Uri.parse(
+            RouteNavigatorUris.route(
+                RouteNavigatorUris.AMAP, beijingLat, beijingLon, "天安门", NavPackages.BYD_AUTOMAP_PACKAGE,
+            ),
+        )
+        assertEquals("bydautomap", uri.scheme)
+        assertEquals("route", uri.host)
+        assertEquals("天安门", uri.getQueryParameter("dname"))
+        assertShiftedToGcj02(
+            uri.getQueryParameter("dlat")!!.toDouble(),
+            uri.getQueryParameter("dlon")!!.toDouble(),
+        )
+    }
+
+    @Test fun `byd automap home and work shortcuts use its launch_go links`() {
+        assertEquals(
+            "bydautomap://launch_go_home",
+            RouteNavigatorUris.bydShortcut("home", NavPackages.BYD_AUTOMAP_PACKAGE),
+        )
+        assertEquals(
+            "bydautomap://launch_go_company",
+            RouteNavigatorUris.bydShortcut("work", NavPackages.BYD_AUTOMAP_PACKAGE),
+        )
+        assertEquals(null, RouteNavigatorUris.bydShortcut("other", NavPackages.BYD_AUTOMAP_PACKAGE))
+    }
+
+    /** A standalone AMap Auto build has no bydautomap links and keeps the androidamap dialect. */
+    @Test fun `standalone amap keeps androidamap dialect and has no byd shortcuts`() {
+        assertEquals(
+            "amapuri://search/general?sourceApplication=BYDMate&keyword=%E5%85%85%E7%94%B5%E7%AB%99",
+            RouteNavigatorUris.search(RouteNavigatorUris.AMAP, "充电站", "com.autonavi.amapauto"),
+        )
+        assertEquals(null, RouteNavigatorUris.bydShortcut("home", "com.autonavi.amapauto"))
+        assertEquals(null, RouteNavigatorUris.bydShortcut("home", null))
     }
 
     private fun assertShiftedToGcj02(lat: Double, lon: Double) {

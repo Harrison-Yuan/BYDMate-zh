@@ -25,7 +25,7 @@ class RegionTest {
         assertEquals("CNY", Region.CURRENCY)
         assertEquals("amap", Region.MAP_TILE_SOURCE)
         assertEquals(RouteNavigatorUris.AMAP, Region.ROUTE_NAVIGATOR)
-        assertEquals("com.byd.launchermap", Region.PROJECTION_TARGET_PACKAGE)
+        assertEquals("com.byd.automap", Region.PROJECTION_TARGET_PACKAGE)
         assertEquals("zh", decideLanguage(setupCompleted = true))
     }
 

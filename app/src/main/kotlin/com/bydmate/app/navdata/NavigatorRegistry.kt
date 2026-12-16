@@ -27,12 +27,15 @@ object NavigatorRegistry {
     private const val TAG = "NavigatorRegistry"
 
     /**
-     * Probes in preference order. AMap's own scheme comes first so a build that handles `geo:` but
-     * rejects AMap parameters still loses to one that answers both; `geo:` is the fallback that
+     * Probes in preference order. BYD's Automap scheme comes first — that is what the stock map
+     * on a Chinese DiLink unit answers (verified on `com.byd.automap`, 2026-12-16; it declares no
+     * `androidamap` or `geo` filter at all). AMap's own scheme comes next so a build that handles
+     * one but rejects the other still loses to one that answers both; `geo:` is the fallback that
      * catches any map app at all. Coordinates are a fixed Beijing point — no driver location is
      * sent, and the value never affects which activity resolves.
      */
     private val PROBES = listOf(
+        "bydautomap://viewMap?poiname=&lat=39.90469&lon=116.40717",
         "androidamap://viewMap?sourceApplication=BYDMate&poiname=&lat=39.90469&lon=116.40717&dev=0",
         "geo:0,0?q=39.90469,116.40717",
     )

@@ -17,7 +17,7 @@ class RecordingDumpFormatTest {
         val installed = mapOf(
             "ru.yandex.yandexnavi" to ("24.5.1" to 1234L),
             "ru.yandex.yandexmaps.rustore" to (null to 7L),
-            "com.byd.launchermap" to ("1.2.3" to 45L),
+            "com.byd.automap" to ("1.2.3" to 45L),
         )
 
         assertEquals(

@@ -85,35 +85,103 @@ object RouteNavigatorUris {
         else -> listOf(YANDEX_PACKAGE)
     }
 
-    /** Free-text search on the map ("найди кафе"). */
-    fun search(navigator: String, query: String): String = when (normalize(navigator)) {
+    /**
+     * Free-text search on the map ("найди кафе").
+     *
+     * [packageName] picks the AMap dialect where the family has two: BYD's stock Automap
+     * (`com.byd.automap`, the map most Chinese units actually ship) registers `bydautomap://`
+     * only and has no `androidamap`/`amapuri` filter at all, so the standalone links would
+     * resolve to nothing on it. Null keeps the standalone AMap dialect.
+     */
+    fun search(navigator: String, query: String, packageName: String? = null): String = when (normalize(navigator)) {
         DGIS -> "dgis://2gis.ru/search/${Uri.encode(query)}"
         WAZE -> "waze://?q=${Uri.encode(query)}"
-        AMAP -> "amapuri://search/general?sourceApplication=$AMAP_SOURCE" +
-            "&keyword=${Uri.encode(query)}"
+        AMAP -> if (isBydAutomap(packageName)) bydSearch(query) else
+            "amapuri://search/general?sourceApplication=$AMAP_SOURCE" +
+                "&keyword=${Uri.encode(query)}"
         else -> "yandexnavi://map_search?text=${Uri.encode(query)}"
     }
 
     /**
      * Pin without a route. [label] is the pin caption — Yandex and AMap carry one, the 2GIS and
-     * Waze links take none.
+     * Waze links take none. [packageName] chooses the AMap dialect, see [search].
      */
-    fun showPoint(navigator: String, lat: Double, lon: Double, label: String?): String = when (normalize(navigator)) {
+    fun showPoint(
+        navigator: String,
+        lat: Double,
+        lon: Double,
+        label: String?,
+        packageName: String? = null,
+    ): String = when (normalize(navigator)) {
         DGIS -> "dgis://2gis.ru/geo/$lon,$lat"
         WAZE -> "waze://?ll=$lat,$lon"
-        AMAP -> amapViewPoint(lat, lon, label)
+        AMAP -> if (isBydAutomap(packageName)) bydViewPoint(lat, lon, label) else amapViewPoint(lat, lon, label)
         else -> buildString {
             append("yandexnavi://show_point_on_map?lat=$lat&lon=$lon&zoom=14")
             if (label != null) append("&desc=${Uri.encode(label)}")
         }
     }
 
-    /** Car route to the point. */
-    fun route(navigator: String, lat: Double, lon: Double): String = when (normalize(navigator)) {
+    /** Car route to the point. [packageName] chooses the AMap dialect, see [search]. */
+    fun route(
+        navigator: String,
+        lat: Double,
+        lon: Double,
+        label: String? = null,
+        packageName: String? = null,
+    ): String = when (normalize(navigator)) {
         DGIS -> "dgis://2gis.ru/routeSearch/rsType/car/to/$lon,$lat"
         WAZE -> "waze://?ll=$lat,$lon&navigate=yes"
-        AMAP -> amapRoute(lat, lon)
+        AMAP -> if (isBydAutomap(packageName)) bydRoute(lat, lon, label) else amapRoute(lat, lon)
         else -> "yandexnavi://build_route_on_map?lat_to=$lat&lon_to=$lon"
+    }
+
+    /** BYD's Automap builds speak their own scheme; everything else in [NavPackages.BYD_MAP] is a
+     *  rebrand of the same app. */
+    private fun isBydAutomap(packageName: String?): Boolean = packageName != null && packageName in NavPackages.BYD_MAP
+
+    /**
+     * BYD Automap's saved Home or Work destination ([shortcut] is "home" or "work"), or null for
+     * a navigator/dialect that has no such link. Verified on a DiLink unit 2026-12-16: the link
+     * plans the route to the map's own saved address and lands on the route preview.
+     */
+    fun bydShortcut(shortcut: String, packageName: String?): String? =
+        if (!isBydAutomap(packageName)) null
+        else when (shortcut) {
+            "home" -> "bydautomap://launch_go_home"
+            "work" -> "bydautomap://launch_go_company"
+            else -> null
+        }
+
+    /**
+     * BYD Automap (`bydautomap://`, verified on a DiLink unit 2026-12-16): `searchBase` opens the
+     * keyword search results and needs no coordinates, unlike `viewMap`/`route` which take
+     * `dlat`/`dlon` (or `lat`/`lon`) and are converted to GCJ-02 for the same reason as AMap.
+     */
+    private fun bydSearch(query: String): String =
+        "bydautomap://searchBase?keyword=${Uri.encode(query)}"
+
+    private fun bydViewPoint(lat: Double, lon: Double, label: String?): String {
+        val (gLat, gLon) = Gcj02Converter.wgs84ToGcj02(lat, lon)
+        return buildString {
+            append("bydautomap://viewMap?poiname=")
+            if (label != null) append(Uri.encode(label))
+            append("&lat=$gLat&lon=$gLon")
+        }
+    }
+
+    /**
+     * `route` opens the route preview; `navi` (a separate authority of the same handler) would
+     * start guidance directly. Keeping `route` here matches what the Yandex and AMap links do:
+     * the driver sees the route before starting it.
+     */
+    private fun bydRoute(lat: Double, lon: Double, label: String?): String {
+        val (gLat, gLon) = Gcj02Converter.wgs84ToGcj02(lat, lon)
+        return buildString {
+            append("bydautomap://route?")
+            if (!label.isNullOrBlank()) append("dname=${Uri.encode(label)}&")
+            append("dlat=$gLat&dlon=$gLon")
+        }
     }
 
     /**
