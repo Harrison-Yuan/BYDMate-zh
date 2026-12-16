@@ -27,8 +27,8 @@ class TtsSourcePolicyTest {
     @Test
     fun `offline falls back to gemini only when no offline voice speaks the language`() {
         assertEquals(OnlineVoiceCatalog.GEMINI, effectiveTtsSource(TtsRouter.OFFLINE, TtsGender.MALE, VoiceLanguage.KK))
-        // No Chinese offline voice yet (it ships with the aishell3 pack), so zh reads online.
-        assertEquals(OnlineVoiceCatalog.GEMINI, effectiveTtsSource(TtsRouter.OFFLINE, TtsGender.MALE, VoiceLanguage.ZH))
+        // The offline Chinese voice is in the catalog now, so zh keeps its local engine.
+        assertEquals(TtsRouter.OFFLINE, effectiveTtsSource(TtsRouter.OFFLINE, TtsGender.MALE, VoiceLanguage.ZH))
         assertEquals(TtsRouter.OFFLINE, effectiveTtsSource(TtsRouter.OFFLINE, TtsGender.MALE, VoiceLanguage.EN))
         assertEquals(TtsRouter.OFFLINE, effectiveTtsSource(TtsRouter.OFFLINE, TtsGender.MALE, VoiceLanguage.RU))
         assertEquals(TtsRouter.OFFLINE, effectiveTtsSource(TtsRouter.OFFLINE, TtsGender.FEMALE, VoiceLanguage.RU))

@@ -1402,6 +1402,8 @@
     <string name="settings_tts_voice_dmitri">德米特里</string>
     <string name="settings_tts_voice_mark">马克</string>
     <string name="settings_tts_voice_sofia">索菲娅</string>
+    <string name="settings_tts_voice_aishell3_f">小艾</string>
+    <string name="settings_tts_voice_aishell3_m">小川</string>
 
     <!-- TTS: online voices (Wave N) -->
     <string name="tts_online_failed_policy">在线语音不可用：请求被 OpenRouter 账户的隐私设置拒绝（openrouter.ai/settings/privacy）。</string>

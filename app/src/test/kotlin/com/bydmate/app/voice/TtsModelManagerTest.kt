@@ -51,6 +51,29 @@ class TtsModelManagerTest {
     }
 
     @Test
+    fun `chinese voice needs lexicon and rule fsts before the engine loads it`() {
+        val filesDir = tmp.newFolder("files-zh")
+        val m = manager(filesDir)
+        val voice = TtsVoiceCatalog.byId("aishell3-f")
+        val ruslan = TtsVoiceCatalog.byId("ruslan")
+        // Engines without their own text rules keep both accessors empty.
+        assertEquals("", m.ruleFsts(ruslan))
+        assertEquals("", m.lexiconPath(ruslan))
+        assertFalse(m.isReady(voice))
+        val dir = File(filesDir, "tts/${voice.modelDirId}").apply { mkdirs() }
+        File(dir, "model.onnx").writeText("x")
+        File(dir, "tokens.txt").writeText("t")
+        File(dir, "lexicon.txt").writeText("l")
+        assertFalse(m.isReady(voice))
+        listOf("phone.fst", "date.fst", "number.fst").forEach { File(dir, it).writeText("f") }
+        assertTrue(m.isReady(voice))
+        val fsts = m.ruleFsts(voice).split(',')
+        assertEquals(3, fsts.size)
+        assertEquals(File(dir, "number.fst").absolutePath, fsts.last())
+        assertEquals(File(dir, "lexicon.txt").absolutePath, m.lexiconPath(voice))
+    }
+
+    @Test
     fun `untarFlatten drops top-level dir and preserves nested layout`() {
         val target = tmp.newFolder("target")
         val archive = makeArchive(mapOf(

@@ -41,20 +41,20 @@ class TtsModelManager(
     fun onnxFile(modelDirId: String): File? =
         baseDir(modelDirId).listFiles()?.firstOrNull { it.isFile && it.name.endsWith(".onnx") && !it.name.startsWith("._") }
 
-    private fun hasRealOnnx(dir: File): Boolean =
-        dir.listFiles()?.any { it.isFile && it.name.endsWith(".onnx") && !it.name.startsWith("._") } == true
+    /** Archive layout per engine, shared with the setup-preset scanner (see [hasVoiceLayout]). */
+    private fun isComplete(dir: File, engine: TtsVoiceEngine): Boolean = hasVoiceLayout(dir, engine)
 
-    /** PIPER archives need espeak-ng-data/ for phonemization; the VITS_MULTI
-     *  archive carries its own stress.tsv instead and ships no espeak data.
-     *  Supertonic ships a fixed 7-file layout and NO tokens.txt. */
-    private fun isComplete(dir: File, engine: TtsVoiceEngine): Boolean = when (engine) {
-        TtsVoiceEngine.PIPER ->
-            hasRealOnnx(dir) && File(dir, "tokens.txt").isFile && File(dir, "espeak-ng-data").isDirectory
-        TtsVoiceEngine.VITS_MULTI ->
-            hasRealOnnx(dir) && File(dir, "tokens.txt").isFile && File(dir, "stress.tsv").isFile
-        // Supertonic ships a fixed 7-file layout and NO tokens.txt.
-        TtsVoiceEngine.SUPERTONIC -> SUPERTONIC_FILES.all { File(dir, it).isFile }
-    }
+    /** Absolute comma-separated rule FST list for [OfflineTtsConfig.ruleFsts]; empty for every
+     *  engine that has no text-normalization rules of its own. */
+    fun ruleFsts(voice: TtsVoice): String =
+        if (voice.engine != TtsVoiceEngine.VITS_LEXICON) "" else
+            RULE_FST_FILES.joinToString(",") { File(baseDir(voice.modelDirId), it).absolutePath }
+
+    /** The character-to-pinyin lexicon the VITS_LEXICON engine phonemizes with;
+     *  empty for every other engine, whose VITS config takes no lexicon. */
+    fun lexiconPath(voice: TtsVoice): String =
+        if (voice.engine != TtsVoiceEngine.VITS_LEXICON) "" else
+            File(baseDir(voice.modelDirId), LEXICON_FILE).absolutePath
 
     fun isReady(voice: TtsVoice): Boolean = isComplete(baseDir(voice.modelDirId), voice.engine)
 
@@ -233,7 +233,7 @@ class TtsModelManager(
 
     companion object {
         private const val TAG = "TtsModelManager"
-        const val DEFAULT_VOICE_ID = "dmitri"
+        const val DEFAULT_VOICE_ID = TtsVoiceCatalog.DEFAULT_ID
         internal const val STRESS_DICT_URL = "https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v1/stress-ru.tar.bz2"
         internal const val STRESS_DICT_FILE = "stress.tsv"
         /** Holds [TtsVoice.archiveRevision] of the unpacked archive (see isOutdated). */
@@ -249,6 +249,32 @@ class TtsModelManager(
             "duration_predictor.int8.onnx", "text_encoder.int8.onnx", "vector_estimator.int8.onnx",
             "vocoder.int8.onnx", "tts.json", "unicode_indexer.bin", "voice.bin",
         )
+
+        /** VITS_LEXICON (AISHELL-3): the archive phonemizes through lexicon.txt rather than
+         *  espeak-ng-data, and its number/date/phone FSTs are what speak digits as words. */
+        internal const val LEXICON_FILE = "lexicon.txt"
+        internal val LEXICON_FILES = listOf("tokens.txt", LEXICON_FILE)
+        internal val RULE_FST_FILES = listOf("phone.fst", "date.fst", "number.fst")
+
+        /** Which files a downloaded archive must contain for [engine] to load it. PIPER needs
+         *  espeak-ng-data for phonemization; VITS_MULTI carries its own stress.tsv and no espeak
+         *  data; Supertonic is a fixed 7-file set with no tokens.txt; VITS_LEXICON (Chinese)
+         *  phonemizes through lexicon.txt and only reads "22 度" as 二十二度 with its rule FSTs. */
+        internal fun hasVoiceLayout(dir: File, engine: TtsVoiceEngine): Boolean {
+            val hasOnnx = dir.listFiles()?.any {
+                it.isFile && it.name.endsWith(".onnx") && !it.name.startsWith("._")
+            } == true
+            return when (engine) {
+                TtsVoiceEngine.PIPER ->
+                    hasOnnx && File(dir, "tokens.txt").isFile && File(dir, "espeak-ng-data").isDirectory
+                TtsVoiceEngine.VITS_MULTI ->
+                    hasOnnx && File(dir, "tokens.txt").isFile && File(dir, STRESS_DICT_FILE).isFile
+                TtsVoiceEngine.SUPERTONIC -> SUPERTONIC_FILES.all { File(dir, it).isFile }
+                TtsVoiceEngine.VITS_LEXICON -> hasOnnx &&
+                    LEXICON_FILES.all { File(dir, it).isFile } &&
+                    RULE_FST_FILES.all { File(dir, it).isFile }
+            }
+        }
 
         /** macOS tar pollutes archives with AppleDouble (._*) and Finder junk; commons-compress
          *  faithfully extracts them, and a ._*.onnx picked up by onnxFile() crashes sherpa-onnx

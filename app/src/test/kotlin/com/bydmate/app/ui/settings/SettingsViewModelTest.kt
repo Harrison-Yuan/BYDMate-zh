@@ -841,6 +841,7 @@ class SettingsViewModelTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
             .edit()
+            .putString(VoiceLanguage.PREF_KEY, "ru")
             .putString("tts_voice", "denis")
             .apply()
 
@@ -991,6 +992,7 @@ class SettingsViewModelTest {
     }
 
     @Test fun `setAgentGender switches selected local voice to its counterpart`() = runTest {
+        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
         val ttsEngine = mockk<com.bydmate.app.voice.TtsEngine>(relaxed = true)
         val vm = buildViewModel(ttsEngine = ttsEngine)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -1006,6 +1008,7 @@ class SettingsViewModelTest {
     }
 
     @Test fun `setAgentGender is a no-op on the voice when it already matches`() = runTest {
+        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
         val ttsEngine = mockk<com.bydmate.app.voice.TtsEngine>(relaxed = true)
         val vm = buildViewModel(ttsEngine = ttsEngine)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -2482,7 +2485,7 @@ class SettingsViewModelTest {
     fun `listenOnlineVoice with voiceId selects the voice and source and plays the recorded sample`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
         val ttsEngine = mockk<com.bydmate.app.voice.TtsEngine>(relaxed = true)
         val voiceSamples = mockk<com.bydmate.app.voice.VoiceSamples>(relaxed = true)
 
@@ -2508,7 +2511,7 @@ class SettingsViewModelTest {
     fun `listenOfflineVoice on a downloaded voice selects it and plays the recorded sample`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
         val ttsModelManager = mockk<com.bydmate.app.voice.TtsModelManager>(relaxed = true)
         every { ttsModelManager.isReady(com.bydmate.app.voice.TtsVoiceCatalog.byId("ruslan")) } returns true
         val ttsEngine = mockk<com.bydmate.app.voice.TtsEngine>(relaxed = true)
@@ -2538,6 +2541,7 @@ class SettingsViewModelTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
         prefs.edit().clear()
+            .putString(VoiceLanguage.PREF_KEY, "ru")
             .putString("tts_voice", "dmitri")
             .putString("tts_source", OnlineVoiceCatalog.GEMINI)
             .commit()
@@ -2569,7 +2573,7 @@ class SettingsViewModelTest {
     fun `listenOnlineVoice without voiceId selects source and plays default voice for agent gender`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
         val maleVoiceSamples = mockk<com.bydmate.app.voice.VoiceSamples>(relaxed = true)
 
         val maleVm = buildViewModel(voiceSamples = maleVoiceSamples)
@@ -2582,7 +2586,10 @@ class SettingsViewModelTest {
         assertEquals(OnlineVoiceCatalog.SEED, maleVm.uiState.value.ttsSource)
         verify(exactly = 1) { maleVoiceSamples.play(OnlineVoiceCatalog.SEED, "multi_male_pavel_v3_uranus_bigtts", VoiceLanguage.RU) }
 
-        prefs.edit().clear().putString("agent_gender", "f").commit()
+        prefs.edit().clear()
+            .putString(VoiceLanguage.PREF_KEY, "ru")
+            .putString("agent_gender", "f")
+            .commit()
         val femaleVoiceSamples = mockk<com.bydmate.app.voice.VoiceSamples>(relaxed = true)
 
         val femaleVm = buildViewModel(voiceSamples = femaleVoiceSamples)
@@ -2601,7 +2608,7 @@ class SettingsViewModelTest {
     fun `listenOnlineVoice minimax with saved key speaks live and never plays a sample`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        prefs.edit().clear().commit()
+        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
         val ttsEngine = mockk<com.bydmate.app.voice.TtsEngine>(relaxed = true)
         val voiceSamples = mockk<com.bydmate.app.voice.VoiceSamples>(relaxed = true)
 
@@ -2624,7 +2631,7 @@ class SettingsViewModelTest {
         ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("voice", Context.MODE_PRIVATE)
 
     @Test
-    fun `loadSettings reads voice_language from voice prefs and defaults unknown or missing to ru`() = runTest {
+    fun `loadSettings reads voice_language from voice prefs and defaults unknown or missing to zh`() = runTest {
         val prefs = voicePrefs()
 
         prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "de").commit()
@@ -2635,12 +2642,12 @@ class SettingsViewModelTest {
         prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "xx").commit()
         val unknownVm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals("ru", unknownVm.uiState.value.voiceLanguage)
+        assertEquals("zh", unknownVm.uiState.value.voiceLanguage)
 
         prefs.edit().clear().commit()
         val missingVm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals("ru", missingVm.uiState.value.voiceLanguage)
+        assertEquals("zh", missingVm.uiState.value.voiceLanguage)
     }
 
     @Test

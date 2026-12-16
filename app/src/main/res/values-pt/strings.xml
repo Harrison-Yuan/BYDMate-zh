@@ -1287,6 +1287,8 @@
     <string name="settings_tts_voice_dmitri">Dmitri</string>
     <string name="settings_tts_voice_mark">Mark</string>
     <string name="settings_tts_voice_sofia">Sofia</string>
+    <string name="settings_tts_voice_aishell3_f">Xiao\'ai</string>
+    <string name="settings_tts_voice_aishell3_m">Xiaochuan</string>
 
     <!-- TTS: online voices (Wave N) -->
     <string name="tts_online_failed_policy">A voz online não está disponível: o pedido foi recusado pelas configurações de privacidade da sua conta OpenRouter (openrouter.ai/settings/privacy).</string>

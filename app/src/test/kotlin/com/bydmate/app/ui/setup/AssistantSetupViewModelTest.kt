@@ -147,7 +147,7 @@ class AssistantSetupViewModelTest {
         val s = vm.state.value
         assertEquals(SetupMode.SMART, s.mode)
         assertEquals(LlmConnectionResolver.ID_OPENROUTER, s.connection)
-        assertEquals("ru", s.language)
+        assertEquals("zh", s.language)
         assertEquals(SetupStep.LANGUAGE, s.step)
         assertTrue(s.canAdvance)
         assertEquals(
@@ -456,6 +456,7 @@ class AssistantSetupViewModelTest {
         val vm = buildViewModel(downloads = downloads)
         vm.attach(FakeSettingsPort(SettingsUiState(loaded = true, ttsSource = "offline", ttsVoice = "irina")))
         advanceUntilIdle() // let attach read the loaded settings before the driver chooses
+        vm.chooseLanguage("ru")
         vm.next() // LANGUAGE -> MODE
         advanceUntilIdle()
         vm.chooseMode(SetupMode.OFFLINE)

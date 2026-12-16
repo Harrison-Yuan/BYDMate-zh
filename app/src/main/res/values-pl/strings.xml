@@ -1436,6 +1436,8 @@
     <string name="settings_tts_voice_alena">Alona</string>
     <string name="settings_tts_voice_mark">Mark</string>
     <string name="settings_tts_voice_sofia">Sofia</string>
+    <string name="settings_tts_voice_aishell3_f">Xiao\'ai</string>
+    <string name="settings_tts_voice_aishell3_m">Xiaochuan</string>
 
     <!-- TTS: online voices (Wave N) -->
     <string name="tts_online_failed_policy">Głos online jest niedostępny: żądanie odrzuciły ustawienia prywatności konta OpenRouter (openrouter.ai/settings/privacy).</string>

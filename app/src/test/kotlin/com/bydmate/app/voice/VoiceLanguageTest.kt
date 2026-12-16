@@ -15,15 +15,19 @@ class VoiceLanguageTest {
         )
     }
 
+    // A fresh install speaks Chinese: it is recognized on the head unit and has a phrase table,
+    // so neither a cloud key nor a network is needed for the vehicle commands.
     @Test
-    fun `fromCode resolves known codes and falls back to RU, PREF_KEY matches`() {
+    fun `fromCode resolves known codes and falls back to ZH, PREF_KEY matches`() {
         assertEquals(VoiceLanguage.EN, VoiceLanguage.fromCode("en"))
         assertEquals(VoiceLanguage.ES, VoiceLanguage.fromCode("es"))
+        assertEquals(VoiceLanguage.RU, VoiceLanguage.fromCode("ru"))
         assertEquals(VoiceLanguage.ZH, VoiceLanguage.fromCode("zh"))
         assertEquals(VoiceLanguage.TR, VoiceLanguage.fromCode("tr"))
-        assertEquals(VoiceLanguage.RU, VoiceLanguage.fromCode(null))
-        assertEquals(VoiceLanguage.RU, VoiceLanguage.fromCode(""))
-        assertEquals(VoiceLanguage.RU, VoiceLanguage.fromCode("xx"))
+        assertEquals(VoiceLanguage.ZH, VoiceLanguage.DEFAULT)
+        assertEquals(VoiceLanguage.ZH, VoiceLanguage.fromCode(null))
+        assertEquals(VoiceLanguage.ZH, VoiceLanguage.fromCode(""))
+        assertEquals(VoiceLanguage.ZH, VoiceLanguage.fromCode("xx"))
         assertEquals("voice_language", VoiceLanguage.PREF_KEY)
     }
 
@@ -33,6 +37,15 @@ class VoiceLanguageTest {
             setOf(VoiceLanguage.RU, VoiceLanguage.EN, VoiceLanguage.ES, VoiceLanguage.ZH),
             VoiceLanguage.entries.filter { it.offline }.toSet(),
         )
+    }
+
+    @Test
+    fun `a language with a phrase table is exactly a language that works without a key`() {
+        assertEquals(
+            setOf(VoiceLanguage.RU, VoiceLanguage.EN, VoiceLanguage.ES, VoiceLanguage.ZH),
+            VoiceLanguage.entries.filter { it.hasOfflineCommands }.toSet(),
+        )
+        assertTrue(VoiceLanguage.DEFAULT.hasOfflineCommands)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.bydmate.app.voice
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,9 +51,18 @@ class TtsVoiceCatalogTest {
         assertEquals(TtsGender.FEMALE, sofia.gender)
     }
 
-    @Test fun `unknown and retired ids fall back to dmitri`() {
+    // A retired id belonged to a Russian install, so it lands back on the Russian voice; an install
+    // that never picked one gets a voice of its own assistant language.
+    @Test fun `retired ids fall back to dmitri and a fresh install to a voice of its language`() {
         assertEquals("dmitri", TtsVoiceCatalog.byId("artem").id)
         assertEquals("dmitri", TtsVoiceCatalog.byId("garbage").id)
+        assertEquals(TtsVoiceCatalog.DEFAULT_ID, TtsModelManager.DEFAULT_VOICE_ID)
+        assertEquals("aishell3-m", TtsVoiceCatalog.defaultFor(VoiceLanguage.ZH).id)
+        assertEquals("dmitri", TtsVoiceCatalog.defaultFor(VoiceLanguage.RU).id)
+        assertEquals("mark", TtsVoiceCatalog.defaultFor(VoiceLanguage.EN).id)
+        // Kazakh and Uzbek have no local voice at all: the fallback stays the Russian one.
+        assertEquals("dmitri", TtsVoiceCatalog.defaultFor(VoiceLanguage.KK).id)
+        assertTrue(TtsVoiceCatalog.defaultFor(VoiceLanguage.DEFAULT).speaks(VoiceLanguage.DEFAULT))
     }
 
     @Test fun `counterpart swaps gender within engine and falls back across engines`() {
@@ -79,28 +89,65 @@ class TtsVoiceCatalogTest {
         }
     }
 
-    @Test fun `every non-Russian voice language belongs to SUPERTONIC with matching supertonicLang`() {
+    /** A voice may only claim a language its own engine can speak: Supertonic the languages its
+     *  archive ships, the Chinese archive nothing but zh. */
+    @Test fun `every non-Russian language a voice claims matches its engine`() {
         for (voice in TtsVoiceCatalog.ALL) {
             for (code in voice.languages) {
                 if (code == "ru") continue
-                assertEquals(voice.id, TtsVoiceEngine.SUPERTONIC, voice.engine)
-                assertEquals("${voice.id}/$code", code, VoiceLanguage.fromCode(code).supertonicLang)
+                when (voice.engine) {
+                    TtsVoiceEngine.SUPERTONIC ->
+                        assertEquals("${voice.id}/$code", code, VoiceLanguage.fromCode(code).supertonicLang)
+                    TtsVoiceEngine.VITS_LEXICON -> assertEquals("${voice.id}/$code", "zh", code)
+                    else -> error("${voice.id} claims $code on engine ${voice.engine}")
+                }
             }
         }
+    }
+
+    @Test fun `chinese voices share the aishell3 archive and differ only by speaker`() {
+        val female = TtsVoiceCatalog.byId("aishell3-f")
+        val male = TtsVoiceCatalog.byId("aishell3-m")
+        assertEquals(TtsVoiceEngine.VITS_LEXICON, female.engine)
+        assertEquals(female.url, male.url)
+        assertEquals(female.modelDirId, male.modelDirId)
+        assertEquals("vits-icefall-zh-aishell3", female.modelDirId)
+        assertNotEquals(female.speakerId, male.speakerId)
+        assertEquals(30, female.sizeMb)
+        assertTrue(female.speaks(VoiceLanguage.ZH))
+        assertFalse(female.speaks(VoiceLanguage.RU))
     }
 
     @Test fun `byGender filters by language while preserving Russian catalog order`() {
         assertEquals(listOf("mark"), TtsVoiceCatalog.byGender(TtsGender.MALE, VoiceLanguage.EN).map { it.id })
         assertEquals(listOf("sofia"), TtsVoiceCatalog.byGender(TtsGender.FEMALE, VoiceLanguage.EN).map { it.id })
-        assertTrue(TtsVoiceCatalog.byGender(TtsGender.MALE, VoiceLanguage.KK).isEmpty())
-        assertTrue(TtsVoiceCatalog.byGender(TtsGender.FEMALE, VoiceLanguage.UZ).isEmpty())
         assertEquals(
-            TtsVoiceCatalog.byGender(TtsGender.MALE),
-            TtsVoiceCatalog.byGender(TtsGender.MALE, VoiceLanguage.RU),
+            listOf("aishell3-m"),
+            TtsVoiceCatalog.byGender(TtsGender.MALE, VoiceLanguage.ZH).map { it.id },
         )
         assertEquals(
-            TtsVoiceCatalog.byGender(TtsGender.FEMALE),
-            TtsVoiceCatalog.byGender(TtsGender.FEMALE, VoiceLanguage.RU),
+            listOf("aishell3-f"),
+            TtsVoiceCatalog.byGender(TtsGender.FEMALE, VoiceLanguage.ZH).map { it.id },
+        )
+        assertTrue(TtsVoiceCatalog.byGender(TtsGender.MALE, VoiceLanguage.KK).isEmpty())
+        assertTrue(TtsVoiceCatalog.byGender(TtsGender.FEMALE, VoiceLanguage.UZ).isEmpty())
+        // The language-agnostic list keeps catalog order and adds the Chinese pair, which speaks
+        // nothing else; the Russian list is the same minus those two.
+        assertEquals(
+            listOf("dmitri", "ruslan", "mark", "aishell3-m"),
+            TtsVoiceCatalog.byGender(TtsGender.MALE).map { it.id },
+        )
+        assertEquals(
+            listOf("alena", "irina", "sofia", "aishell3-f"),
+            TtsVoiceCatalog.byGender(TtsGender.FEMALE).map { it.id },
+        )
+        assertEquals(
+            listOf("dmitri", "ruslan", "mark"),
+            TtsVoiceCatalog.byGender(TtsGender.MALE, VoiceLanguage.RU).map { it.id },
+        )
+        assertEquals(
+            listOf("alena", "irina", "sofia"),
+            TtsVoiceCatalog.byGender(TtsGender.FEMALE, VoiceLanguage.RU).map { it.id },
         )
     }
 
@@ -114,6 +161,15 @@ class TtsVoiceCatalogTest {
         assertEquals(
             TtsVoiceCatalog.counterpart(TtsVoiceCatalog.byId("dmitri")),
             TtsVoiceCatalog.counterpart(TtsVoiceCatalog.byId("dmitri"), VoiceLanguage.KK),
+        )
+        // Chinese has no Russian counterpart that speaks it, so the language wins over the engine.
+        assertEquals(
+            "aishell3-m",
+            TtsVoiceCatalog.counterpart(TtsVoiceCatalog.byId("aishell3-f"), VoiceLanguage.ZH).id,
+        )
+        assertEquals(
+            "aishell3-f",
+            TtsVoiceCatalog.counterpart(TtsVoiceCatalog.byId("dmitri"), VoiceLanguage.ZH).id,
         )
     }
 }

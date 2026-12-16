@@ -8,6 +8,13 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 
 ## [Unreleased]
 
+### Added
+- Simplified Chinese voice assistant. Speech is recognized on the head unit with SenseVoice (155 MB), falling back to Paraformer-small (74 MB) when the larger model is not on disk, so Chinese works with every LLM connection and needs no cloud transcription. Chinese has its own phrase list of vehicle commands and readings (windows and sunroof, seat heating and ventilation, steering wheel and mirrors, climate, fan, volume, locks, trunk and frunk, spoiler, wiper service position, lights, HUD, drive modes, navigation, and battery/range/temperature questions), Chinese overlay text written with CJK punctuation, and two offline voices that share one 30 MB AISHELL-3 archive (Xiaochuan and Xiaoai).
+- Chinese is the default assistant language: after a fresh install the car commands run with no key and no internet (the wizard still offers the other eleven languages, and "Smart assistant" can be switched on for any of them).
+
+### Changed
+- A brand-new install opens in the language of the head unit when BYDMate is translated into it (a Chinese car starts in Chinese, a Polish one in Polish), and in English otherwise. Installs that already went through the wizard keep Russian, because DiLink units ship zh or en system locales even on cars sold where Russian is spoken. Settings still override either way.
+
 ## [5.0.1] - 2026-12-13
 
 ### Added

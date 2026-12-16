@@ -8,9 +8,11 @@ enum class TtsGender { MALE, FEMALE }
  *  espeak-ng-data). VITS_MULTI is a single multispeaker archive (model +
  *  tokens.txt + stress.tsv, no espeak-ng-data) shared by several [TtsVoice]s
  *  that differ only by [TtsVoice.speakerId]. SUPERTONIC is a single
- *  multispeaker archive (4 onnx + tts.json + unicode_indexer.bin + voice.bin,
- *  no tokens.txt). */
-enum class TtsVoiceEngine { PIPER, VITS_MULTI, SUPERTONIC }
+ *  multispeaker archive (4 onnx + tts.json + unicode_indexer.bin + voice.bin, no tokens.txt).
+ *  VITS_LEXICON is a single-speaker-per-id archive that phonemizes through its own lexicon.txt
+ *  instead of espeak-ng-data (the Chinese AISHELL-3 model) and needs number/date/phone rule FSTs
+ *  to read digits out in words. */
+enum class TtsVoiceEngine { PIPER, VITS_MULTI, SUPERTONIC, VITS_LEXICON }
 
 /** One downloadable offline TTS voice. [id] is the pref value + UI key.
  *  [modelDirId] is the on-disk dir under filesDir/tts/<modelDirId> and the
@@ -34,10 +36,24 @@ data class TtsVoice(
     fun speaks(language: VoiceLanguage): Boolean = language.code in languages
 }
 
-/** The 6 Russian voices offered in Settings: 3 single-speaker piper archives
- *  (dmitri, ruslan, irina), 1 speaker (alena) of the VITS multispeaker
- *  archive, and 2 speakers (mark, sofia) of the Supertonic archive. */
+/** The offline TTS voices offered in Settings: 3 single-speaker piper archives
+ *  (dmitri, ruslan, irina), 1 speaker (alena) of the VITS multispeaker archive, 2 speakers
+ *  (mark, sofia) of the Supertonic archive, and 2 speakers (Xiaochuan, Xiaoai) of the Chinese
+ *  AISHELL-3 archive. A fresh install gets [defaultFor] of its assistant language. */
 object TtsVoiceCatalog {
+    /** The voice a corrupted or retired pref value falls back to. Every retired id ("artem",
+     *  "denis") belonged to a Russian install, so a broken value returns to the Russian voice;
+     *  an install that never picked one gets [defaultFor] of its assistant language instead. */
+    const val DEFAULT_ID = "dmitri"
+
+    /** The offline voice of a fresh install that speaks [language]: the male speaker when the
+     *  language has one, matching the default agent gender, else any speaker of that language,
+     *  else [DEFAULT_ID] (Kazakh and Uzbek have no local voice at all). */
+    fun defaultFor(language: VoiceLanguage): TtsVoice =
+        byGender(TtsGender.MALE, language).firstOrNull()
+            ?: ALL.firstOrNull { it.speaks(language) }
+            ?: byId(DEFAULT_ID)
+
     private val SUPERTONIC_LANGUAGES: Set<String> =
         setOf("ru", "en", "es", "pl", "ro", "uk", "ar", "de", "tr")
 
@@ -49,6 +65,16 @@ object TtsVoiceCatalog {
         "https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v2/vits-piper-ru_RU-dmitri-medium-int8.tar.bz2"
     private const val SUPERTONIC_URL =
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2"
+    /** 8 kHz multi-speaker Chinese VITS (174 speakers, 30 MB): the smallest offline Chinese voice
+     *  that sherpa-onnx ships, and the only one fast enough for a DiLink 3/4 head unit
+     *  (RTF 0.22 on two Cortex-A76 cores; Matcha-zh needs a second model and 130 MB). */
+    private const val AISHELL3_URL =
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-icefall-zh-aishell3.tar.bz2"
+    /** Speakers of the AISHELL-3 archive. The corpus publishes no sid -> gender table, so these two
+     *  are the sample speakers of the upstream docs; if a listening check shows them the other way
+     *  round, swap the two [TtsVoice.speakerId] values -- the labels are the only claim. */
+    private const val AISHELL3_SPEAKER_FEMALE = 0
+    private const val AISHELL3_SPEAKER_MALE = 66
 
     val ALL: List<TtsVoice> = listOf(
         TtsVoice(
@@ -83,11 +109,26 @@ object TtsVoiceCatalog {
             modelDirId = "supertonic-ru", speakerId = 3, sizeMb = 145,
             languages = SUPERTONIC_LANGUAGES,
         ),
+        // Both are speakers of one AISHELL-3 archive: the download lands in the same directory and
+        // only the sid differs, exactly like mark and sofia share the Supertonic archive.
+        TtsVoice(
+            id = "aishell3-f", labelRes = R.string.settings_tts_voice_aishell3_f, url = AISHELL3_URL,
+            gender = TtsGender.FEMALE, engine = TtsVoiceEngine.VITS_LEXICON,
+            modelDirId = "vits-icefall-zh-aishell3", speakerId = AISHELL3_SPEAKER_FEMALE, sizeMb = 30,
+            languages = setOf("zh"),
+        ),
+        TtsVoice(
+            id = "aishell3-m", labelRes = R.string.settings_tts_voice_aishell3_m, url = AISHELL3_URL,
+            gender = TtsGender.MALE, engine = TtsVoiceEngine.VITS_LEXICON,
+            modelDirId = "vits-icefall-zh-aishell3", speakerId = AISHELL3_SPEAKER_MALE, sizeMb = 30,
+            languages = setOf("zh"),
+        ),
     )
 
     /** Unknown/corrupted pref value -- including the retired "artem"/"denis" ids --
-     *  falls back to the new default voice. This IS the prefs migration. */
-    fun byId(id: String): TtsVoice = ALL.firstOrNull { it.id == id } ?: ALL.first { it.id == "dmitri" }
+     *  falls back to the default voice. This IS the prefs migration. */
+    fun byId(id: String): TtsVoice =
+        ALL.firstOrNull { it.id == id } ?: ALL.first { it.id == DEFAULT_ID }
 
     fun byGender(gender: TtsGender): List<TtsVoice> = ALL.filter { it.gender == gender }
 

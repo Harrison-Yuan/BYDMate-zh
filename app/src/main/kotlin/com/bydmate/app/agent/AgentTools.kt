@@ -1528,7 +1528,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             context.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getString(VoiceLanguage.PREF_KEY, null),
         )
-    }.getOrDefault(VoiceLanguage.RU)
+    }.getOrDefault(VoiceLanguage.DEFAULT)
 
     /** The offline phrases «поехали домой» ([go]) and «маршрут домой» (built, not started), and the
      *  same for «на работу» ([shortcut] "home" / "work"): the agent's own route. */

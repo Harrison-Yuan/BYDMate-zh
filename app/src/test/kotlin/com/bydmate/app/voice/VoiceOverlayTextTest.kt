@@ -51,15 +51,15 @@ class VoiceOverlayTextTest {
     }
 
     @Test
-    fun `chinese banners use CJK quotes and the Simplified Chinese labels`() {
-        assertEquals("听到: “打开空调”. 已完成", VoiceOverlayText.done(VoiceLanguage.ZH, "打开空调"))
-        assertEquals("听到: “回家”. 执行中", VoiceOverlayText.running(VoiceLanguage.ZH, "回家"))
+    fun `chinese banners use fullwidth punctuation and CJK brackets`() {
+        assertEquals("听到：「打开空调」，已完成", VoiceOverlayText.done(VoiceLanguage.ZH, "打开空调"))
+        assertEquals("听到：「回家」，执行中", VoiceOverlayText.running(VoiceLanguage.ZH, "回家"))
         assertEquals(
-            "听到: “开窗”. 没能执行: 车速过高",
+            "听到：「开窗」，没能执行：车速过高",
             VoiceOverlayText.refused(VoiceLanguage.ZH, "开窗", "车速过高"),
         )
-        assertEquals("没能执行: 未连接", VoiceOverlayText.error(VoiceLanguage.ZH, "未连接"))
-        assertEquals("没听懂: “开个窗”", VoiceOverlayText.notUnderstood(VoiceLanguage.ZH, "开个窗"))
+        assertEquals("没能执行：未连接", VoiceOverlayText.error(VoiceLanguage.ZH, "未连接"))
+        assertEquals("没听懂：「开个窗」", VoiceOverlayText.notUnderstood(VoiceLanguage.ZH, "开个窗"))
         assertEquals("没听懂", VoiceOverlayText.notUnderstoodBlank(VoiceLanguage.ZH))
         assertEquals("家", VoiceOverlayText.homeWorkPlaceName(VoiceLanguage.ZH, "home"))
         assertEquals("公司", VoiceOverlayText.homeWorkPlaceName(VoiceLanguage.ZH, "work"))

@@ -2,6 +2,7 @@ package com.bydmate.app.ui.settings
 
 import android.Manifest
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.FileProvider
@@ -91,6 +92,7 @@ import com.bydmate.app.voice.AsrModelSpec
 import com.bydmate.app.voice.TtsGender
 import com.bydmate.app.voice.TtsEngine
 import com.bydmate.app.voice.TtsModelManager
+import com.bydmate.app.voice.TtsVoice
 import com.bydmate.app.voice.TtsVoiceCatalog
 import com.bydmate.app.voice.GigaAmModelManager
 import com.bydmate.app.voice.ContinuousAsr
@@ -289,7 +291,7 @@ data class SettingsUiState(
     val agentPersona: String = AgentPersona.NAVIGATOR.id,
     val seasonalPersonasUnlocked: Boolean = false,
     val agentGender: String = "m",
-    val voiceLanguage: String = VoiceLanguage.RU.code,
+    val voiceLanguage: String = VoiceLanguage.DEFAULT.code,
     /** #190: which map app the navigate action opens — "yandex" (default) or "dgis". */
     val routeNavigator: String = com.bydmate.app.data.automation.RouteNavigatorUris.YANDEX,
     /** Long-term facts the agent remembered about the driver (DriverMemory). */
@@ -591,19 +593,20 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 .getBoolean("close_after_command", false)
 
             val ttsEnabled = settingsRepository.isTtsEnabled()
-            // Resolve through the catalog so a legacy id (retired "denis"/"dmitri") shows its
-            // migrated voice selected in the UI, same as playback already resolves it.
-            val ttsVoice = TtsVoiceCatalog.byId(
-                appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-                    .getString("tts_voice", TtsModelManager.DEFAULT_VOICE_ID) ?: TtsModelManager.DEFAULT_VOICE_ID,
-            ).id
+            val voicePrefsForTts = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
+            val voiceLanguage = VoiceLanguage.fromCode(
+                voicePrefsForTts.getString(VoiceLanguage.PREF_KEY, null),
+            )
+            // Resolve through the catalog so a legacy id (retired "denis") shows its migrated voice
+            // selected in the UI, same as playback already resolves it. An install that never picked
+            // a voice gets one that speaks its assistant language.
+            val ttsVoice = initialTtsVoice(voicePrefsForTts, voiceLanguage).id
             // Re-read on-disk readiness: a model can be removed outside the holder (e.g. AsrGuardRecovery).
             voiceModelDownloads.refresh()
             val ttsRate = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getFloat("tts_rate", 1.0f)
             val ttsLiveliness = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getInt("tts_liveliness", 33)
-            val voicePrefsForTts = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
             val rawTtsSource = voicePrefsForTts.getString("tts_source", TtsRouter.OFFLINE) ?: TtsRouter.OFFLINE
             // Wave O T3: "openai" backend was removed (model not available on OpenRouter) --
             // rewrite persisted "openai" to "offline" so no backend lookup ever silently fails.
@@ -631,9 +634,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val seasonalPersonasUnlocked = com.bydmate.app.voice.SeasonalPersonaUnlock.isUnlocked(appContext)
             val agentGender = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getString("agent_gender", "m") ?: "m"
-            val voiceLanguage = VoiceLanguage.fromCode(
-                voicePrefsForTts.getString(VoiceLanguage.PREF_KEY, null),
-            ).code
             val routeNavigator = com.bydmate.app.data.automation.RouteNavigatorUris.normalize(
                 appContext.getSharedPreferences(
                     com.bydmate.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
@@ -683,7 +683,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     agentPersona = agentPersona,
                     seasonalPersonasUnlocked = seasonalPersonasUnlocked,
                     agentGender = agentGender,
-                    voiceLanguage = voiceLanguage,
+                    voiceLanguage = voiceLanguage.code,
                     routeNavigator = routeNavigator,
                     agentMemoryFacts = driverMemory.facts(),
                     agentMemorySlots = driverMemory.slots(),
@@ -1553,6 +1553,13 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         ttsEngine.reload()
     }
 
+    /** The voice the Settings card shows: the stored one resolved through the catalog, or, for an
+     *  install that never picked a voice, one that speaks [language]. */
+    private fun initialTtsVoice(prefs: SharedPreferences, language: VoiceLanguage): TtsVoice =
+        prefs.getString("tts_voice", null)
+            ?.let { TtsVoiceCatalog.byId(it) }
+            ?: TtsVoiceCatalog.defaultFor(language)
+
     /** Reloads the engine against the current voice/rate/liveliness and speaks a sample
      *  line through the LOCAL offline engine, so the preview always demonstrates the local
      *  voice regardless of which online source is currently selected. */
@@ -1569,12 +1576,21 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
      * changing preferences or starting a download.
      */
     fun listenOfflineVoice(voiceId: String) {
-        if (voiceId in _uiState.value.ttsReadyVoices) {
+        val ready = voiceId in _uiState.value.ttsReadyVoices
+        if (ready) {
             setTtsVoice(voiceId)
             setTtsSource(TtsRouter.OFFLINE)
         }
         val language = VoiceLanguage.fromCode(_uiState.value.voiceLanguage)
-        voiceSamples.play(TtsRouter.OFFLINE, voiceId, language)
+        // Only Russian has packaged samples for every voice; the other languages have them for the
+        // Supertonic pair. A voice with no sample (the Chinese one) synthesizes its preview line
+        // through the engine instead, which needs the model to be downloaded first.
+        if (!voiceSamples.play(TtsRouter.OFFLINE, voiceId, language) &&
+            language != VoiceLanguage.RU && ready
+        ) {
+            ttsEngine.reload()
+            ttsEngine.speak(language.previewPhrase)
+        }
     }
 
     /**

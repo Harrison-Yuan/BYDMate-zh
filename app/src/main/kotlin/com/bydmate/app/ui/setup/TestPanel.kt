@@ -70,7 +70,7 @@ fun TestPanel(
         ) {
             SetupSectionCaption(stringResource(R.string.setup_test_say_heading))
             Text(
-                text = stringResource(R.string.setup_test_answer_quoted, samplePhrase.ifBlank { VoiceLanguage.RU.testPhrase }),
+                text = stringResource(R.string.setup_test_answer_quoted, samplePhrase.ifBlank { VoiceLanguage.DEFAULT.testPhrase }),
                 color = colors.textPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,

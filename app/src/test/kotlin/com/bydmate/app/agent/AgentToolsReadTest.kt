@@ -1,6 +1,5 @@
 package com.bydmate.app.agent
 
-import android.content.Context
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.local.dao.ChargeDao
@@ -50,7 +49,7 @@ class AgentToolsReadTest {
     private val settingsRepository = mockk<SettingsRepository>()
     private val insightsManager = mockk<InsightsManager>(relaxed = true)
 
-    private val context = mockk<Context>(relaxed = true)
+    private val context = russianVoiceContext()
 
     private fun tools() = agentTools(
         gate = gate,

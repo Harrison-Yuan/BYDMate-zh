@@ -47,12 +47,14 @@ internal class TtsSamplesCallback(
 @Suppress("LongParameterList") // injected runtime config lambdas and test seams
 class SherpaTtsEngine(
     private val modelManager: TtsModelManager,
-    private val selectedVoice: () -> TtsVoice = { TtsVoiceCatalog.byId(TtsModelManager.DEFAULT_VOICE_ID) },
+    // The two defaults describe one fresh install: the default language and a voice that speaks it,
+    // otherwise isReady() would be false for every engine built without explicit lambdas.
+    private val selectedVoice: () -> TtsVoice = { TtsVoiceCatalog.defaultFor(VoiceLanguage.DEFAULT) },
     private val rate: () -> Float = { 1.0f },
     private val liveliness: () -> Int = { 33 },
     private val marker: RuStressMarker = RuStressMarker { null },
     private val loadGuard: AsrLoadGuard? = null,
-    private val voiceLanguage: () -> VoiceLanguage = { VoiceLanguage.RU },
+    private val voiceLanguage: () -> VoiceLanguage = { VoiceLanguage.DEFAULT },
 ) : TtsEngine {
 
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "tts-worker") }
@@ -747,6 +749,7 @@ class SherpaTtsEngine(
             OfflineTtsModelConfig(
                 vits = OfflineTtsVitsModelConfig(
                     model = onnx,
+                    lexicon = modelManager.lexiconPath(voice),
                     tokens = "$dir/tokens.txt",
                     dataDir = dataDirFor(voice.engine, dir),
                     noiseScale = TtsTuning.noiseScale(livelinessValue),
@@ -758,7 +761,11 @@ class SherpaTtsEngine(
             )
         }
         loadGuard?.noteLoadBegin(AsrLoadGuard.ARTIFACT_TTS)
-        val ttsInstance = OfflineTts(config = OfflineTtsConfig(model = modelConfig))
+        // ruleFsts is empty for every engine but the Chinese one, where it is what reads
+        // "22 度" as 二十二度 instead of two-two 度.
+        val ttsInstance = OfflineTts(
+            config = OfflineTtsConfig(model = modelConfig, ruleFsts = modelManager.ruleFsts(voice)),
+        )
         loadGuard?.noteLoadSuccess(AsrLoadGuard.ARTIFACT_TTS)
         ttsInstance
     }.onFailure { Log.w(TAG, "tts init failed", it) }.getOrNull()

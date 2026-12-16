@@ -36,7 +36,6 @@ import com.bydmate.app.voice.TtsGender
 import com.bydmate.app.voice.TtsModelManager
 import com.bydmate.app.voice.TtsVoice
 import com.bydmate.app.voice.TtsVoiceCatalog
-import com.bydmate.app.voice.TtsVoiceEngine
 import com.bydmate.app.voice.VoiceLanguage
 import com.bydmate.app.voice.online.OnlineVoiceCatalog
 import com.bydmate.app.voice.online.TtsRouter
@@ -107,8 +106,10 @@ class AndroidSetupPresetRuntime(
         } else {
             TtsGender.MALE
         }
-        val currentVoiceId = voice.getString(KEY_TTS_VOICE, TtsModelManager.DEFAULT_VOICE_ID)
-            ?: TtsModelManager.DEFAULT_VOICE_ID
+        // An install that never picked a voice is shown with one that speaks its language and gender.
+        val currentVoiceId = voice.getString(KEY_TTS_VOICE, null)
+            ?: TtsVoiceCatalog.byGender(gender, currentLang).firstOrNull()?.id
+            ?: TtsVoiceCatalog.defaultFor(currentLang).id
         val rawSource = voice.getString(KEY_TTS_SOURCE, TtsRouter.OFFLINE) ?: TtsRouter.OFFLINE
         val currentSource = if (rawSource == LEGACY_OPENAI_SOURCE) TtsRouter.OFFLINE else rawSource
         val readyVoices = readyTtsVoicesProvider?.invoke() ?: scanReadyTtsVoices(appContext)
@@ -507,18 +508,7 @@ class AndroidSetupPresetRuntime(
     /** Same on-disk layout check as TtsModelManager.isReady without requiring an OkHttpClient. */
     private fun scanReadyTtsVoices(context: Context): Set<String> = TtsVoiceCatalog.ALL
         .filter { voice ->
-            val dir = File(context.filesDir, "tts/${voice.modelDirId}")
-            val hasOnnx = dir.listFiles()?.any {
-                it.isFile && it.name.endsWith(".onnx") && !it.name.startsWith("._")
-            } == true
-            when (voice.engine) {
-                TtsVoiceEngine.PIPER ->
-                    hasOnnx && File(dir, "tokens.txt").isFile && File(dir, "espeak-ng-data").isDirectory
-                TtsVoiceEngine.VITS_MULTI ->
-                    hasOnnx && File(dir, "tokens.txt").isFile && File(dir, "stress.tsv").isFile
-                TtsVoiceEngine.SUPERTONIC ->
-                    TtsModelManager.SUPERTONIC_FILES.all { File(dir, it).isFile }
-            }
+            TtsModelManager.hasVoiceLayout(File(context.filesDir, "tts/${voice.modelDirId}"), voice.engine)
         }
         .map { it.id }
         .toSet()

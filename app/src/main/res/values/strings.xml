@@ -1441,6 +1441,8 @@
     <string name="settings_tts_voice_alena">Алёна</string>
     <string name="settings_tts_voice_mark">Марк</string>
     <string name="settings_tts_voice_sofia">Софья</string>
+    <string name="settings_tts_voice_aishell3_f">Сяоай</string>
+    <string name="settings_tts_voice_aishell3_m">Сяочуань</string>
 
     <!-- TTS: online voices (Wave N) -->
     <string name="tts_online_failed_policy">Онлайн-голос недоступен: запрос отклонён настройками приватности в аккаунте OpenRouter (openrouter.ai/settings/privacy).</string>

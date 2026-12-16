@@ -46,7 +46,7 @@ enum class SetupMode { OFFLINE, SMART }
 enum class SetupStep { LANGUAGE, MODE, CONNECTION, KEY, VOICE, RECOGNITION, BUTTON, TEST }
 
 data class SetupUiState(
-    val language: String = VoiceLanguage.RU.code,
+    val language: String = VoiceLanguage.DEFAULT.code,
     val mode: SetupMode = SetupMode.SMART,
     val connection: String = LlmConnectionResolver.ID_OPENROUTER,
     val steps: List<SetupStep> = stepsFor(SetupMode.SMART),
@@ -64,8 +64,7 @@ data class SetupUiState(
 
     /**
      * The language has a built-in phrase list, so "vehicle commands only" can work without a key.
-     * Chinese is recognized on the head unit but has no list yet, so it is agent-only even though
-     * it is not an online language.
+     * A language recognized in the cloud never can: its phrases need a key anyway.
      */
     val hasOfflineCommands: Boolean get() = VoiceLanguage.fromCode(language).hasOfflineCommands
 }

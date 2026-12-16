@@ -124,8 +124,13 @@ object VoiceModule {
     @Provides @Singleton
     fun provideSelectedTtsVoice(@ApplicationContext ctx: Context): () -> TtsVoice = {
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        val id = prefs.getString("tts_voice", TtsModelManager.DEFAULT_VOICE_ID) ?: TtsModelManager.DEFAULT_VOICE_ID
-        TtsVoiceCatalog.byId(id)
+        // An install that never picked a voice gets one that speaks its assistant language.
+        val stored = prefs.getString("tts_voice", null)
+        if (stored != null) {
+            TtsVoiceCatalog.byId(stored)
+        } else {
+            TtsVoiceCatalog.defaultFor(VoiceLanguage.fromCode(prefs.getString(VoiceLanguage.PREF_KEY, null)))
+        }
     }
 
     @Provides @Singleton

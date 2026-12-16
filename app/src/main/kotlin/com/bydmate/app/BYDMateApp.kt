@@ -44,6 +44,7 @@ import org.osmdroid.config.Configuration as OsmdroidConfig
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.MapTileIndex
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -189,7 +190,8 @@ class BYDMateApp : Application(), Configuration.Provider {
             runBlocking { settingsRepository.isSetupCompleted() }
         }
 
-        val lang = decideLanguage(setupCompleted)
+        // No stored language yet, so the process still speaks the head unit's own locale.
+        val lang = decideLanguage(setupCompleted, Locale.getDefault().language.lowercase(Locale.ROOT))
         localePreferences.setLanguage(lang)
         if (setupCompleted) localePreferences.markSetupCompletedMirror()
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang))

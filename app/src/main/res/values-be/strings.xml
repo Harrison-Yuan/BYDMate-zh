@@ -1435,6 +1435,8 @@
     <string name="settings_tts_voice_alena">Алена</string>
     <string name="settings_tts_voice_mark">Марк</string>
     <string name="settings_tts_voice_sofia">Соф\'я</string>
+    <string name="settings_tts_voice_aishell3_f">Сяоай</string>
+    <string name="settings_tts_voice_aishell3_m">Сяочуань</string>
 
     <!-- TTS: online voices (Wave N) -->
     <string name="tts_online_failed_policy">Анлайн-голас недаступны: запыт адхілены наладамі прыватнасці ў акаўнце OpenRouter (openrouter.ai/settings/privacy).</string>

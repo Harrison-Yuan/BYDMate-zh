@@ -13,28 +13,29 @@ object VoiceOverlayText {
     fun done(language: VoiceLanguage, transcript: String): String {
         val s = strings(language)
         val label = s.doneLabel ?: language.done
-        return "${s.heard}: ${s.quote(transcript)}. $label"
+        return "${s.heard}${s.colon}${s.quote(transcript)}${s.joiner}$label"
     }
 
     fun running(language: VoiceLanguage, transcript: String): String {
         val s = strings(language)
-        return "${s.heard}: ${s.quote(transcript)}. ${s.running}"
+        return "${s.heard}${s.colon}${s.quote(transcript)}${s.joiner}${s.running}"
     }
 
     fun refused(language: VoiceLanguage, transcript: String, reason: String): String {
         val s = strings(language)
         val label = s.failedLabel ?: language.failed
-        return "${s.heard}: ${s.quote(transcript)}. $label: $reason"
+        return "${s.heard}${s.colon}${s.quote(transcript)}${s.joiner}$label${s.colon}$reason"
     }
 
     fun error(language: VoiceLanguage, reason: String): String {
-        val label = strings(language).failedLabel ?: language.failed
-        return "$label: $reason"
+        val s = strings(language)
+        val label = s.failedLabel ?: language.failed
+        return "$label${s.colon}$reason"
     }
 
     fun notUnderstood(language: VoiceLanguage, transcript: String): String {
         val s = strings(language)
-        return "${language.notUnderstood}: ${s.quote(transcript)}"
+        return "${language.notUnderstood}${s.colon}${s.quote(transcript)}"
     }
 
     fun notUnderstoodBlank(language: VoiceLanguage): String = language.notUnderstood
@@ -122,6 +123,10 @@ object VoiceOverlayText {
         val running: String,
         val openQuote: String = "«",
         val closeQuote: String = "»",
+        /** Between a label and what follows it: ": " for Latin and Cyrillic, "：" in Chinese. */
+        val colon: String = ": ",
+        /** Between the quoted transcript and the outcome word: ". " in European scripts. */
+        val joiner: String = ". ",
         val doneLabel: String? = null,
         val failedLabel: String? = null,
         val internalError: String,
@@ -240,14 +245,16 @@ object VoiceOverlayText {
     private val ZH = Strings(
         heard = "听到",
         running = "执行中",
-        openQuote = "“",
-        closeQuote = "”",
+        openQuote = "「",
+        closeQuote = "」",
+        colon = "：",
+        joiner = "，",
         internalError = "内部错误",
         tempUnknown = "当前温度未知",
         noNavigator = "未安装导航应用",
         routeFailed = "路线规划失败",
         addressNotFound = { name ->
-            "没有找到地址“$name”。请在 BYDMate 的「地点」里添加“$name”，或在导航里保存“$name”"
+            "没有找到地址「$name」。请在 BYDMate 的「地点」里添加「$name」，或在导航里保存「$name」"
         },
         homePlace = "家",
         workPlace = "公司",

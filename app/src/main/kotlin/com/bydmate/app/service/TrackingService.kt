@@ -849,8 +849,12 @@ class TrackingService : Service(), LocationListener {
                 if (ttsLoadGuard.isTripped()) {
                     Log.w(TAG, "TTS load guard tripped: deleting corrupt TTS model")
                     val voicePrefs = getSharedPreferences("voice", Context.MODE_PRIVATE)
-                    val voiceId = voicePrefs.getString("tts_voice", com.bydmate.app.voice.TtsModelManager.DEFAULT_VOICE_ID)
-                        ?: com.bydmate.app.voice.TtsModelManager.DEFAULT_VOICE_ID
+                    val voiceId = voicePrefs.getString("tts_voice", null)
+                        ?: com.bydmate.app.voice.TtsVoiceCatalog.defaultFor(
+                            com.bydmate.app.voice.VoiceLanguage.fromCode(
+                                voicePrefs.getString(com.bydmate.app.voice.VoiceLanguage.PREF_KEY, null),
+                            ),
+                        ).id
                     val modelDirId = com.bydmate.app.voice.TtsVoiceCatalog.byId(voiceId).modelDirId
                     ttsModelManager.delete(modelDirId)
                     ttsLoadGuard.reset()

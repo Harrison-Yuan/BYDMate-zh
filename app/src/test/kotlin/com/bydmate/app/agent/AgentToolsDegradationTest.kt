@@ -1,6 +1,5 @@
 package com.bydmate.app.agent
 
-import android.content.Context
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.DispatchResult
@@ -49,7 +48,7 @@ class AgentToolsDegradationTest {
     private val openRouterClient = mockk<OpenRouterClient>()
     private val settingsRepository = mockk<SettingsRepository>()
 
-    private val context = mockk<Context>(relaxed = true)
+    private val context = russianVoiceContext()
 
     private fun tools() = agentTools(
         gate = gate,

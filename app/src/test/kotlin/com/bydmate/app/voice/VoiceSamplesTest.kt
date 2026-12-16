@@ -8,6 +8,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -31,12 +32,26 @@ class VoiceSamplesTest {
 
     // Missing offline voice sample leaves the Settings «Прослушать» button silent.
     @Test
-    fun `every offline catalog voice has a non-empty sample asset`() {
-        for (voice in TtsVoiceCatalog.ALL) {
+    fun `every offline voice that speaks Russian has a non-empty sample asset`() {
+        val russianVoices = TtsVoiceCatalog.ALL.filter { it.speaks(VoiceLanguage.RU) }
+        assertTrue("no Russian voice left in the catalog", russianVoices.isNotEmpty())
+        for (voice in russianVoices) {
             val path = VoiceSamples.assetPath(TtsRouter.OFFLINE, voice.id, VoiceLanguage.RU)
             assertNotNull("Missing assetPath for offline/${voice.id}", path)
             val file = File("src/main/assets", path!!)
             assertTrue("Sample missing or empty for offline/${voice.id}: ${file.path}", file.isFile && file.length() > 0)
+        }
+    }
+
+    // The Chinese pair ships without a recording: Settings falls back to synthesizing the preview
+    // line through the offline engine, and an asset path into the Russian folder would be a lie.
+    @Test
+    fun `chinese voices resolve to no russian sample and to a chinese path with no asset`() {
+        for (id in listOf("aishell3-f", "aishell3-m")) {
+            assertNull(VoiceSamples.assetPath(TtsRouter.OFFLINE, id, VoiceLanguage.RU))
+            val path = VoiceSamples.assetPath(TtsRouter.OFFLINE, id, VoiceLanguage.ZH)
+            assertEquals("voice_samples/zh/offline/$id.ogg", path)
+            assertFalse(File("src/main/assets", path!!).isFile)
         }
     }
 

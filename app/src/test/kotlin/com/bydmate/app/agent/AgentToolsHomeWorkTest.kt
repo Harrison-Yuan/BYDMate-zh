@@ -1,6 +1,5 @@
 package com.bydmate.app.agent
 
-import android.content.Context
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.DispatchResult
@@ -40,7 +39,7 @@ class AgentToolsHomeWorkTest {
     private val exa = mockk<ExaSearchClient>(relaxed = true)
     private val openRouterClient = mockk<OpenRouterClient>(relaxed = true)
     private val settingsRepository = mockk<SettingsRepository>(relaxed = true)
-    private val context = mockk<Context>(relaxed = true)
+    private val context = russianVoiceContext()
 
     private val tools = agentTools(
         gate = gate,
