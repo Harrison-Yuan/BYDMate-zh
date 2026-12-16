@@ -13,6 +13,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Chinese is the default assistant language: after a fresh install the car commands run with no key and no internet (the wizard still offers the other eleven languages, and "Smart assistant" can be switched on for any of them).
 
 ### Changed
+- The default README is Chinese now: `README.md` holds the Chinese document, Russian moved to `README.ru.md`, and the language switcher, the docs links and the source of the built-in Russian guide follow the new names.
 - A brand-new install opens in the language of the head unit when BYDMate is translated into it (a Chinese car starts in Chinese, a Polish one in Polish), and in English otherwise. Installs that already went through the wizard keep Russian, because DiLink units ship zh or en system locales even on cars sold where Russian is spoken. Settings still override either way.
 
 ## [5.0.1] - 2026-12-13

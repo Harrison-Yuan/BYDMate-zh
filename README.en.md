@@ -14,7 +14,7 @@
 [![Website](https://img.shields.io/badge/Website-bydmate.app-4ADE80?style=flat-square)](https://bydmate.app/en/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-FF69B4?style=flat-square&logo=githubsponsors&logoColor=white)](SUPPORT.md)
 
-**English** | [中文](README.zh.md) | [Русский](README.md)
+[中文](README.md) | **English** | [Русский](README.ru.md)
 
 **Real consumption, GPS routes, automation, local AI analytics.**
 

@@ -153,7 +153,9 @@ androidComponents {
         val taskProvider = tasks.register<GenerateInAppDocsTask>("generate${variantSlug}InAppDocs") {
             changelogRu.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
             changelogEn.set(rootProject.layout.projectDirectory.file("CHANGELOG.en.md"))
-            guideRu.set(rootProject.layout.projectDirectory.file("README.md"))
+            // README.md is the Chinese landing document of this fork; the generated guide assets
+            // stay two-language, so the Russian and English guides read their own files.
+            guideRu.set(rootProject.layout.projectDirectory.file("README.ru.md"))
             guideEn.set(rootProject.layout.projectDirectory.file("README.en.md"))
             failOnPrivateTerms.set(variant.buildType == "release")
             outputDir.set(layout.buildDirectory.dir("generated/assets/docs/${variant.name}"))

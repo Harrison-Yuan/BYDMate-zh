@@ -650,11 +650,11 @@ class CodexR2PolishTest {
     // ── 10. R1-27: README seat-channel reset path ────────────────────────────
 
     @Test
-    fun `R1-27 README and README en point reset seat channel to Help and About`() {
-        val ruLine = readRepoRootFile("README.md").lines().firstOrNull { it.contains("Сбросить канал сидений") }
-        assertNotNull("README.md missing 'Сбросить канал сидений'", ruLine)
-        assertTrue("README.md seat reset must point to Справка и о приложении: $ruLine", ruLine!!.contains("Справка и о приложении"))
-        assertFalse("README.md seat reset must not point to Данные и сервисы: $ruLine", ruLine.contains("Данные и сервисы"))
+    fun `R1-27 README ru and README en point reset seat channel to Help and About`() {
+        val ruLine = readRepoRootFile("README.ru.md").lines().firstOrNull { it.contains("Сбросить канал сидений") }
+        assertNotNull("README.ru.md missing 'Сбросить канал сидений'", ruLine)
+        assertTrue("README.ru.md seat reset must point to Справка и о приложении: $ruLine", ruLine!!.contains("Справка и о приложении"))
+        assertFalse("README.ru.md seat reset must not point to Данные и сервисы: $ruLine", ruLine.contains("Данные и сервисы"))
 
         val enLine = readRepoRootFile("README.en.md").lines().firstOrNull { it.contains("Reset seat channel") }
         assertNotNull("README.en.md missing 'Reset seat channel'", enLine)

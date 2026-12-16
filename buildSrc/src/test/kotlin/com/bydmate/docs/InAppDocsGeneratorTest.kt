@@ -278,7 +278,7 @@ class InAppDocsGeneratorTest {
 
             [![Android](https://img.shields.io/badge/Android-10%2B-3DDC84)](https://developer.android.com)
 
-            [English](README.en.md) | [中文](README.zh.md) | **Русский**
+            [中文](README.md) | [English](README.en.md) | **Русский**
 
             **Реальный расход и автоматизация.**
 

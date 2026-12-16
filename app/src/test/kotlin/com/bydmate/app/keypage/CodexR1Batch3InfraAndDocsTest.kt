@@ -78,7 +78,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * R1-23 & R1-37 (StatusMonitorViewModel repairTick & LogDownloadQrDialog BydModalHeader),
  * R1-24 (ChangelogBadgePolicy isUpgrade & ChangelogScreen mark-seen after Ready),
  * R1-04 & R1-26 (prepare-release.sh atomic dual-changelog & build.gradle.kts versionName guard),
- * R1-27 (README.md & README.en.md zero stale v4 settings paths).
+ * R1-27 (README.ru.md & README.en.md zero stale v4 settings paths).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -593,11 +593,11 @@ class CodexR1Batch3InfraAndDocsTest {
         )
     }
 
-    // ── R1-27: README & README.en zero stale v4 settings paths ───────────────
+    // ── R1-27: README.ru & README.en zero stale v4 settings paths ────────────
 
     @Test
-    fun `R1-27 README and README en contain zero stale v4 settings paths`() {
-        val readmeRu = readRepoRootFile("README.md")
+    fun `R1-27 README ru and README en contain zero stale v4 settings paths`() {
+        val readmeRu = readRepoRootFile("README.ru.md")
         val staleRu = listOf(
             "Настройки → Дисплей",
             "Настройки → Сервис и данные",
@@ -608,7 +608,7 @@ class CodexR1Batch3InfraAndDocsTest {
             "Настройки → Авто и батарея",
         )
         for (path in staleRu) {
-            assertFalse("README.md still contains stale v4 path: $path", readmeRu.contains(path))
+            assertFalse("README.ru.md still contains stale v4 path: $path", readmeRu.contains(path))
         }
 
         val readmeEn = readRepoRootFile("README.en.md")
