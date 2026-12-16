@@ -57,7 +57,7 @@ internal val CUSTOM_PRESETS = listOf(
         "openai/gpt-oss-120b", R.string.settings_preset_hint_vercel),
     CustomPreset("Kimi", "https://api.moonshot.ai/v1", "", R.string.settings_preset_hint_kimi),
     CustomPreset("NanoGPT", "https://nano-gpt.com/api/subscription/v1", "", R.string.settings_preset_hint_nanogpt),
-    CustomPreset("DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat", R.string.settings_preset_hint_deepseek),
+    CustomPreset("DeepSeek", "https://api.deepseek.com/v1", "deepseek-flash", R.string.settings_preset_hint_deepseek),
     CustomPreset("Mistral", "https://api.mistral.ai/v1", "", R.string.settings_preset_hint_mistral),
 )
 
