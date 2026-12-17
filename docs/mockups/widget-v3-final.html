@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>BYDMate Widget v3 — финальный мокап</title>
+<title>DiKa Widget v3 — финальный мокап</title>
 <style>
   :root {
     --navy-deep: #0F1929;
@@ -123,8 +123,8 @@
 </head>
 <body>
 
-<h1>BYDMate Widget v3 — финальный</h1>
-<div class="note">Размер <b style="color:#fff">260 × 108 dp</b> · SOC-строка по вертикальному центру · километраж белым крупно (28sp bold) · SOC % и расход одного размера (18sp) · иконки серые, значения белые · <b style="color:#fff">Long-press → скрыть до открытия BYDMate</b>.</div>
+<h1>DiKa Widget v3 — финальный</h1>
+<div class="note">Размер <b style="color:#fff">260 × 108 dp</b> · SOC-строка по вертикальному центру · километраж белым крупно (28sp bold) · SOC % и расход одного размера (18sp) · иконки серые, значения белые · <b style="color:#fff">Long-press → скрыть до открытия DiKa</b>.</div>
 
 <svg width="0" height="0" style="position:absolute">
   <defs>
@@ -212,7 +212,7 @@
 </div>
 
 <!-- ================================ -->
-<h2>Long-press → скрыть до открытия BYDMate</h2>
+<h2>Long-press → скрыть до открытия DiKa</h2>
 
 <div class="row">
 
@@ -271,7 +271,7 @@
     </div>
     <div class="toast">
       <span class="dot"></span>
-      <span>Виджет скрыт. Откройте BYDMate — вернётся.</span>
+      <span>Виджет скрыт. Откройте DiKa — вернётся.</span>
     </div>
   </div></div>
 
@@ -281,11 +281,11 @@
 <h2>Как вернуть виджет</h2>
 
 <div class="row">
-  <div class="variant"><div class="label">открыть BYDMate</div><div class="bg-sim" style="min-width:280px">
+  <div class="variant"><div class="label">открыть DiKa</div><div class="bg-sim" style="min-width:280px">
     <div style="display:flex; flex-direction:column; gap:12px; font-size:13px; color:var(--text-primary); line-height:1.5;">
-      <div>• Тап по ярлыку <b style="color:var(--accent-green)">BYDMate</b> на главном экране DiLink</div>
+      <div>• Тап по ярлыку <b style="color:var(--accent-green)">DiKa</b> на главном экране DiLink</div>
       <div>• Приложение открывается → виджет <b style="color:#fff">автоматически возвращается</b> на своё место (позиция сохранена)</div>
-      <div>• Закрываешь BYDMate → виджет снова висит поверх</div>
+      <div>• Закрываешь DiKa → виджет снова висит поверх</div>
       <div style="color:var(--text-muted); font-size:12px; margin-top:8px;">— никаких кнопок, никакого permission — просто открой приложение</div>
     </div>
   </div></div>
@@ -303,15 +303,15 @@
   <br><br>
 
   <b>Поведение касаний:</b><br>
-  • <b>Обычный тап</b> → открыть BYDMate (как сейчас).<br>
+  • <b>Обычный тап</b> → открыть DiKa (как сейчас).<br>
   • <b>Drag</b> → перемещение виджета; в зоне «корзина» (нижняя центральная) — отключение совсем (флаг в настройках).<br>
-  • <b>Long-press 1500 мс</b> → <b style="color:var(--accent-green)">скрыть до следующего открытия BYDMate</b>. Подсветка во время нажатия, toast после срабатывания.<br>
+  • <b>Long-press 1500 мс</b> → <b style="color:var(--accent-green)">скрыть до следующего открытия DiKa</b>. Подсветка во время нажатия, toast после срабатывания.<br>
   <br>
 
   <b>Техническая реализация long-press:</b><br>
   • В <code>WidgetTouchListener</code> добавить Handler с задержкой 1500 мс в <code>ACTION_DOWN</code>, отменять в <code>ACTION_MOVE</code> (если превысили threshold) и <code>ACTION_UP</code>.<br>
   • При срабатывании: <code>WidgetPreferences.setHiddenUntilAppLaunch(true)</code>, <code>WidgetController.detach()</code>, <code>Toast.makeText(...)</code>.<br>
-  • В <code>BYDMateApp.WidgetLifecycleCallbacks.onActivityResumed</code> сбросить флаг <code>false</code> (виджет вернётся автоматически, когда Activity уйдёт в pause — стандартная логика attach в background).<br>
+  • В <code>DiKaApp.WidgetLifecycleCallbacks.onActivityResumed</code> сбросить флаг <code>false</code> (виджет вернётся автоматически, когда Activity уйдёт в pause — стандартная логика attach в background).<br>
   • В <code>WidgetController.attach</code> добавить early-return если <code>hiddenUntilAppLaunch == true</code>.
 </div>
 

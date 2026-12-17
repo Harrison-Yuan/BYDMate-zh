@@ -1,6 +1,6 @@
-=== BYDMate diagnostic dump ===
+=== DiKa diagnostic dump ===
 timestamp: <now>
-app: com.bydmate.app v<version> (code=<code>)
+app: com.dika.app v<version> (code=<code>)
 device: unknown robolectric
 android: 10 (SDK 29)
 fingerprint: robolectric

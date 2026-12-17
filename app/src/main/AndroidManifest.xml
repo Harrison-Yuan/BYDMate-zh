@@ -87,15 +87,15 @@
     </queries>
 
     <application
-        android:name=".BYDMateApp"
+        android:name=".DiKaApp"
         android:allowBackup="false"
         android:requestLegacyExternalStorage="true"
         android:networkSecurityConfig="@xml/network_security_config"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="BYDMate"
+        android:label="DiKa"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BYDMate">
+        android:theme="@style/Theme.DiKa">
 
         <activity
             android:name=".MainActivity"
@@ -118,7 +118,7 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|locale|layoutDirection|uiMode"
-            android:theme="@style/Theme.BYDMate" />
+            android:theme="@style/Theme.DiKa" />
 
         <service
             android:name=".service.TrackingService"
@@ -157,10 +157,10 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.USER_PRESENT" />
-                <!-- Sent by bydmate_helper (shell uid) after the Android 10 a11y recovery force-stop:
+                <!-- Sent by dika_helper (shell uid) after the Android 10 a11y recovery force-stop:
                      TrackingService is not exported, an explicit broadcast to this receiver is the
                      only way back in. Starting our own service is all it can do. -->
-                <action android:name="com.bydmate.app.action.RECOVER_START" />
+                <action android:name="com.dika.app.action.RECOVER_START" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.HOME" />
             </intent-filter>
@@ -172,7 +172,7 @@
             android:name=".data.push.FidRecorderReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="com.bydmate.app.FID_RECORD" />
+                <action android:name="com.dika.app.FID_RECORD" />
             </intent-filter>
         </receiver>
 
@@ -183,7 +183,7 @@
             android:name=".helper.HelperBinderReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="com.bydmate.app.helper.BINDER" />
+                <action android:name="com.dika.app.helper.BINDER" />
             </intent-filter>
         </receiver>
 

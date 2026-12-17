@@ -1,5 +1,5 @@
-# #325 Han 2022 (DiLink 4.0, Android 10, fw 20250618), BYDMate 4.1.0, Navigator 24.3.1, no SOME/IP gateway.
-# Verbatim trace lines from bydmate_logs_20261101_174620 (ids and counters only). A process starts at each "start version".
+# #325 Han 2022 (DiLink 4.0, Android 10, fw 20250618), DiKa 4.1.0, Navigator 24.3.1, no SOME/IP gateway.
+# Verbatim trace lines from dika_logs_20261101_174620 (ids and counters only). A process starts at each "start version".
 # Block A, 2026-11-01: car start; daemon down in the first process, a11y bound by itself in the second (no force-stop):
 # listener access approved, the listener never connects, a11y reads the route with an undescribed maneuver.
 17:43:58.462 app    start version=512 name=4.1.0 #4099

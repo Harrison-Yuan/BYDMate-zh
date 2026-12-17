@@ -1,4 +1,4 @@
-# Song L, DiLink 5.0, BYDMate 3.19.2, user log 2026-09-29 (driver window lowers by itself at power-on,
+# Song L, DiLink 5.0, DiKa 3.19.2, user log 2026-09-29 (driver window lowers by itself at power-on,
 # a repeated "проветрить"/"половина" fails). Only the driver window lines are kept: our writes to the
 # percent fid 1276219408 and the CTRL fid 1125122104, the movement verdicts, and the automation
 # commands that caused them. The last percent command before this excerpt (17:48:36, "проветрить" = 10)

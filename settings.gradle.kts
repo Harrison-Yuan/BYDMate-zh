@@ -14,6 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BYDMate"
+rootProject.name = "DiKa"
 include(":app")
 include(":bydauto-stubs")

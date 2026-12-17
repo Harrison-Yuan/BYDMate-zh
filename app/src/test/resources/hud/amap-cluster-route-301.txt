@@ -1,4 +1,4 @@
-# #301 Song Plus (DiLink 3.0, Android 10, BYDMate 3.19.9, Navigator 24.5.1), bydmate_logs_20261008_132856.
+# #301 Song Plus (DiLink 3.0, Android 10, DiKa 3.19.9, Navigator 24.5.1), dika_logs_20261008_132856.
 # Section 1: the log's `--- hud ---` section (lines 248-274) as it is: no SOME/IP gateway, the HUD switch on,
 # com.example.amapservice installed.
 --- hud ---

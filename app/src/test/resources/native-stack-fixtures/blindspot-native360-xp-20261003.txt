@@ -1,5 +1,5 @@
-# Tester dump, BYDMate 3.19.6 (code 499), DiLink 5.0, 2026-10-03: the factory 360 view stutters while
-# driving, killing BYDMate cures it. Only our camera lines are kept. Blind-spot threshold was 0, both
+# Tester dump, DiKa 3.19.6 (code 499), DiLink 5.0, 2026-10-03: the factory 360 view stutters while
+# driving, killing DiKa cures it. Only our camera lines are kept. Blind-spot threshold was 0, both
 # cameras on the cluster. Trace (14:39): the camera is opened 0.2 s after the native 360 came up and stays
 # open under it; only reverse closes it.
 14:39:13.858 camera armed on=false reason=reverse speed=0 gear=2 #6259

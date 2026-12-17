@@ -1,4 +1,4 @@
-# Field dump bydmate_logs_20261006_191541.txt, lines 1071-1076 and 1252-1262 verbatim: apps seen only by the poll
+# Field dump dika_logs_20261006_191541.txt, lines 1071-1076 and 1252-1262 verbatim: apps seen only by the poll
 device: BYD AUTO DiLink5.0 For BYD AUTO
 android: 12 (SDK 32)
 widget_home_only=false home_packages=[com.android.launcher3, com.byd.launchermap]

@@ -1,4 +1,4 @@
-# Song Plus EV (car_autotype=330), BYDMate 4.1.0-test 514, tester log 2026-11-02. Block 0x726 answered the clear
+# Song Plus EV (car_autotype=330), DiKa 4.1.0-test 514, tester log 2026-11-02. Block 0x726 answered the clear
 # with 54 + the echoed group FFFFFF; the daemon took it for foreign traffic and aborted the run. Verbatim lines:
 11-02 17:08:52.080 I/DtcScan ( 3183): tx addr=0x712 req=14FFFFFF gear=1 speed=0 guard=r@-1_0&w@-1_0 rc=0
 11-02 17:08:52.118 I/DtcScan ( 3183): rx addr=0x712 req=14FFFFFF rid=0x71A len=1 fr=1/1 res=1 kind=answer uds=54 ms=38

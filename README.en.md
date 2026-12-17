@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="120" alt="BYDMate icon">
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="120" alt="DiKa icon">
 
-# BYDMate
+# DiKa
 
 ### Voice AI Agent for BYD DiLink
 
@@ -10,8 +10,8 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material3-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![License](https://img.shields.io/badge/License-PolyForm_Noncommercial-blue?style=flat-square)](LICENSE)
-[![GitHub release](https://img.shields.io/github/v/release/AndyShaman/BYDMate?style=flat-square)](https://github.com/AndyShaman/BYDMate/releases)
-[![Website](https://img.shields.io/badge/Website-bydmate.app-4ADE80?style=flat-square)](https://bydmate.app/en/)
+[![GitHub release](https://img.shields.io/github/v/release/AndyShaman/DiKa?style=flat-square)](https://github.com/AndyShaman/DiKa/releases)
+[![Website](https://img.shields.io/badge/Website-dika.app-4ADE80?style=flat-square)](https://dika.app/en/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-FF69B4?style=flat-square&logo=githubsponsors&logoColor=white)](SUPPORT.md)
 
 [中文](README.md) | **English** | [Русский](README.ru.md)
@@ -22,7 +22,7 @@ A voice assistant in twelve languages (offline in Chinese, English, Russian and 
 
 Tested on Leopard 3 (Fangchengbao Tai 3), with support for Sea Lion 07, Song, Atto 3, Seal, Han and the DM-i and DM-o hybrids (Song Pro DM-i, Leopard 5, Leopard 8, Sealion 06). DiLink 3.0, 4.0, 5.0, 5.1, and firmware with the new UI7 interface (OTA V1.6).
 
-[Voice AI Agent](#voice-ai-agent) | [Features](#features) | [Safety](#safety-do-no-harm) | [Screenshots](#screenshots) | [Automation](#automation) | [Projection to cluster](#projection-to-cluster) | [HUD](#hud) | [Split screen](#split-screen) | [Car](#the-car-screen) | [Diagnostics](#diagnostics-module-faults) | [Firmware](#ecu-firmware) | [Tyre sensors](#tyre-sensors) | [AI Insights](#ai-insights) | [ABRP](#abrp-live-telemetry) | [Install](#install) | [Build](#build-from-source) | [What's new](CHANGELOG.en.md) | [Releases](https://github.com/AndyShaman/BYDMate/releases) | [Sponsor](SUPPORT.md)
+[Voice AI Agent](#voice-ai-agent) | [Features](#features) | [Safety](#safety-do-no-harm) | [Screenshots](#screenshots) | [Automation](#automation) | [Projection to cluster](#projection-to-cluster) | [HUD](#hud) | [Split screen](#split-screen) | [Car](#the-car-screen) | [Diagnostics](#diagnostics-module-faults) | [Firmware](#ecu-firmware) | [Tyre sensors](#tyre-sensors) | [AI Insights](#ai-insights) | [ABRP](#abrp-live-telemetry) | [Install](#install) | [Build](#build-from-source) | [What's new](CHANGELOG.en.md) | [Releases](https://github.com/AndyShaman/DiKa/releases) | [Sponsor](SUPPORT.md)
 
 </div>
 
@@ -30,9 +30,9 @@ Tested on Leopard 3 (Fangchengbao Tai 3), with support for Sea Lion 07, Song, At
 
 ## Why This Matters
 
-BYDMate turns the DiLink head unit into a voice AI agent that understands you and acts on your car: press the steering-wheel button and say what you need, and it can read live vehicle status, control windows, climate and seats, plan navigation routes, play music, run automations, or answer any question about your trips, charging and car.
+DiKa turns the DiLink head unit into a voice AI agent that understands you and acts on your car: press the steering-wheel button and say what you need, and it can read live vehicle status, control windows, climate and seats, plan navigation routes, play music, run automations, or answer any question about your trips, charging and car.
 
-Vehicle data still comes from real readings. The stock BYD onboard computer **underestimates consumption by 10-30%**. BYDMate reads data straight from the BMS (energydata) and shows the real consumption. Plus data the stock system does not have at all: idle drain, cell balance, trip cost, AI analytics.
+Vehicle data still comes from real readings. The stock BYD onboard computer **underestimates consumption by 10-30%**. DiKa reads data straight from the BMS (energydata) and shows the real consumption. Plus data the stock system does not have at all: idle drain, cell balance, trip cost, AI analytics.
 
 All core features run locally on DiLink: speech recognition, common vehicle commands, trips, charges, automations and local insights need no internet. The agent's free-form answers and online features are off by default and turn on only when you enter a key by hand. What exactly leaves the device and when is described in the [Data & Network](#data--network) section.
 
@@ -40,9 +40,9 @@ All core features run locally on DiLink: speech recognition, common vehicle comm
 
 ## Safety: Do No Harm
 
-The main rule of BYDMate is: do no harm. It matters more than any feature.
+The main rule of DiKa is: do no harm. It matters more than any feature.
 
-**What the app does not touch.** Brakes, steering, cruise control, driver assistance (ADAS) and airbags. The app has no commands for them. These systems work on their own, as they did from the factory, with or without BYDMate.
+**What the app does not touch.** Brakes, steering, cruise control, driver assistance (ADAS) and airbags. The app has no commands for them. These systems work on their own, as they did from the factory, with or without DiKa.
 
 **What the app controls.** The things the driver controls from the car's screen: windows, sunroof and shade, locks, trunks, climate, seats, steering wheel heating, lights and hazard lights, mirrors, fridge, drive mode, spoiler, battery preheating, sentry mode, HUD. And functions of the head unit itself: Wi-Fi hotspot, screen backlight, volume, launching and closing apps. A command goes to the car only if it is in a closed list inside the app. A command that is not on the list does not run, and the app says so.
 
@@ -60,14 +60,14 @@ The limits are the same for automation, the voice agent and quick voice commands
 
 **What the app asks about first.** Before unlocking the doors, opening the rear trunk, turning off sentry mode or making a call, the voice agent shows a "Cancel / Run" window and waits for your answer. If display over other apps is not allowed, there is nowhere to show the window, and the agent will not run such an action. In an automation rule the same window is turned on with the "Ask before running" setting; a rule with such actions that the agent built itself is created with this setting on. Quick voice commands without the agent ("открой машину" - unlock the car, "открой багажник" - open the trunk) run right away, without the window, with the same speed limits.
 
-**What the app changes in the car's system and how to undo it.** Each setting in the table works only when you turned it on yourself, or the feature it belongs to. Before uninstalling BYDMate, turn off everything you turned on from this table: after the uninstall the app can no longer restore anything.
+**What the app changes in the car's system and how to undo it.** Each setting in the table works only when you turned it on yourself, or the feature it belongs to. Before uninstalling DiKa, turn off everything you turned on from this table: after the uninstall the app can no longer restore anything.
 
 | What you turned on | What changes | How to undo it |
 |---|---|---|
 | The "Extended" cluster output mode, split screen | a system window-mode setting | switch the mode to "Factory", turn off split screen and reboot the head unit. On cars where only "Extended" works, the app cannot turn it off, see below |
 | "Auto-switch the cluster" (works for projection to cluster and for blind-spot cameras shown on the cluster) | the cluster switches to projection mode by itself | turn the toggle off if ADAS or the stock widget disappears from the cluster |
 | HUD, methods 2 and 3 | the car's navigation mode is on while a route runs | end the route or turn off the windshield output |
-| "Disable built-in voice assistant" | the stock BYD assistant is disabled, and the Shortcuts app (quick commands) disappears with it | turn the toggle off and reboot the head unit. Do this before uninstalling BYDMate |
+| "Disable built-in voice assistant" | the stock BYD assistant is disabled, and the Shortcuts app (quick commands) disappears with it | turn the toggle off and reboot the head unit. Do this before uninstalling DiKa |
 | "Restore ADB after a reboot" | after a reboot the app turns on ADB debugging, wireless debugging and its own accessibility service, which presses the wireless debugging permission window | turn the toggle off: wireless debugging turns off. Regular ADB debugging and the accessibility service stay on |
 | "Steering wheel volume knob" | pressing the knob pauses the music | turn the toggle off |
 | "Don't change the time zone from the network" | the car stops changing the time zone by itself | turn the toggle off |
@@ -97,7 +97,7 @@ The limits are the same for automation, the voice agent and quick voice commands
 | **Rules** | Automation | WHEN→THEN rules: parameter triggers → vehicle control commands |
 | **Cluster** | Projection to cluster | Mirrors the chosen app onto the instrument cluster with a steering-wheel button (right star by default) |
 | **HUD** | Windshield projection | Maneuvers, distance, and the speed limit sign from Yandex Navigator on the factory head-up display |
-| **Split** | Split screen | Two apps at once: BYDMate windows in a 1/3 and 2/3 layout, or the firmware's own split |
+| **Split** | Split screen | Two apps at once: DiKa windows in a 1/3 and 2/3 layout, or the firmware's own split |
 | **Cam** | Blind-spot cameras | The camera of the matching side while the turn signal is on: on the cluster or in a small window on the screen |
 | **Widget** | Floating widget | 7 fields over other apps: SOC, range, consumption + trend, time, cabin t°, battery t°, 12V; on a hybrid the fuel range and tank level replace consumption. Three visibility modes: Everywhere, Hide in selected (blacklist), or Only in selected (whitelist) |
 | **Theme** | Theme & visual backdrop | Light and Dark themes with automatic Day/Night switching from car display settings and headlights; adaptive left navigation rail; 18 monochrome BYD silhouettes with auto-detect or a custom car photo on Home |
@@ -167,7 +167,7 @@ On a hybrid the list has an “l” column. In the “/100” column a trip with
 
 <img src="docs/screenshots/split-screen.jpg" alt="Split screen: Yandex Music on the left, Yandex Navigator on the right" width="800">
 
-*Two panes, 1/3 and 2/3, with the BYDMate widget on top*
+*Two panes, 1/3 and 2/3, with the DiKa widget on top*
 
 ---
 
@@ -236,7 +236,7 @@ Rules created in earlier versions keep working and open for editing as before, n
 
 A rule fires at the moment a value crosses its threshold while the app is running. If you get into a car where the cabin is already at 32 degrees and the threshold is 29, nothing crossed the threshold, so the rule does not fire. To have the condition checked every time the car is turned on, add a second rule next to the first one:
 
-1. First condition: **"BYDMate startup"**.
+1. First condition: **"DiKa startup"**.
 2. Second condition: **"Cabin Temp"** above 29.
 3. Choose **"All conditions"**.
 4. Same actions as in the first rule.
@@ -251,7 +251,7 @@ A finished rule can be handed to another owner, and someone else's rule can be a
 
 1. Tap **"Share"** on the rule card or in the editor.
 2. Check what will go into the file: the window shows this before saving.
-3. Tap **"Continue"**. The rule is saved to the Download folder as `bydmate_rule_<name>.json`, the file name shows up in a popup message, and the system "Share" window opens.
+3. Tap **"Continue"**. The rule is saved to the Download folder as `dika_rule_<name>.json`, the file name shows up in a popup message, and the system "Share" window opens.
 
 What the app strips from the file:
 
@@ -263,7 +263,7 @@ What stays in the file: the URL itself, notification and phrase texts, agent que
 
 **How to add someone else's rule**
 
-1. Put the `bydmate_rule_*.json` file into the Download folder on DiLink.
+1. Put the `dika_rule_*.json` file into the Download folder on DiLink.
 2. On the "Automation" tab tap **"Import"** in the header and pick the file from the list.
 3. Check the rule in the preview window. The real parameters are visible there: all conditions or any, the phone number and auto-dial for a call, the URL, the vehicle command, the agent query text, where the route will actually go, and whether the app will tap "Go" by itself.
 4. If you do not have the place or contact used in the rule, pick your own with the **"Choose place"** and **"Choose contact"** buttons.
@@ -275,13 +275,13 @@ A rule with a URL whose address needs to be re-entered is added turned off only.
 
 ## Projection to Cluster
 
-BYDMate can mirror the chosen app (navigation by default) onto the instrument cluster in front of the driver, so the map and maneuvers stay in view while the center screen remains free.
+DiKa can mirror the chosen app (navigation by default) onto the instrument cluster in front of the driver, so the map and maneuvers stay in view while the center screen remains free.
 
 ### Steering-Wheel Button Control
 
 - **A short press of the chosen button** moves the app to the cluster.
 - **Another short press** brings it back to the center screen.
-- **Holding the right star** works as usual (the car's menu), BYDMate does not intercept it.
+- **Holding the right star** works as usual (the car's menu), DiKa does not intercept it.
 
 The right star turns on the projection by default. You can reassign the button, see "Choosing the Button" below.
 
@@ -305,7 +305,7 @@ In **Settings → Screens & Widget**, next to the projection toggle, you choose 
 
 On some firmware (DiLink 4.0, Song Plus 2021, and similar) the cluster screen is hidden from apps, and "Factory" mode cannot work there: the app finds the cluster through a service channel by itself and projects the navigator in "Extended" mode. There is no choice there: the "Cluster output mode" line says "Only “Extended” works on this car". This is confirmed on a car with DiLink 4.0. On these cars the system window-mode setting turns on by itself, without choosing a mode, and stays on even after projection to cluster is turned off: you cannot go back to "Factory" there, and the app cannot turn this setting off. In this mode, the "Scale" slider in the "Cluster window" setting does not work.
 
-**How to restore factory settings.** Switch the mode back to "Factory": the app immediately restores the system setting to its factory value, and rebooting DiLink completes the rollback. After that the system is in the same state as before BYDMate was installed.
+**How to restore factory settings.** Switch the mode back to "Factory": the app immediately restores the system setting to its factory value, and rebooting DiLink completes the rollback. After that the system is in the same state as before DiKa was installed.
 
 In the same place, under the mode choice, there is a "Full cluster screen" toggle. By default the map takes up the top of the cluster, and the native strip with speed and key readings stays at the bottom. Turn the toggle on if you want the map to fill the whole cluster without that strip. It only works on firmware with the new interface, on the rest it changes nothing; it applies the next time you project.
 
@@ -350,17 +350,17 @@ You cannot make the window fill the whole cluster on these cars: the display zon
 
 ### Under the Hood
 
-The projection runs in one of the two modes described above. In "Factory" mode, BYDMate creates a virtual display and mirrors the chosen app into it, without changing any system settings. In "Extended" mode, the app launches as a separate window right on the instrument-cluster display, so the voice agent and the HUD see the route during projection. To catch steering-wheel button presses, the app turns on its own accessibility service. It catches the steering-wheel button only while the toggle is on. Two more features need the same service: "Restore ADB after a reboot" (it presses the wireless debugging permission window) and route building by the voice agent while split screen is on. It does not change the firmware or the car itself.
+The projection runs in one of the two modes described above. In "Factory" mode, DiKa creates a virtual display and mirrors the chosen app into it, without changing any system settings. In "Extended" mode, the app launches as a separate window right on the instrument-cluster display, so the voice agent and the HUD see the route during projection. To catch steering-wheel button presses, the app turns on its own accessibility service. It catches the steering-wheel button only while the toggle is on. Two more features need the same service: "Restore ADB after a reboot" (it presses the wireless debugging permission window) and route building by the voice agent while split screen is on. It does not change the firmware or the car itself.
 
 ---
 
 ## HUD
 
-If the car has a factory head-up display, BYDMate draws Yandex Navigator guidance on the windshield: the maneuver icon, the distance to it, the street name and the arrival time. A separate toggle adds the speed limit sign, sent as a number. While the Navigator warns about a speed camera, the camera icon and the distance to it replace the maneuver arrow. Guidance keeps running even when the Navigator is minimized or projected to the cluster; Yandex Maps works as a guidance source alongside the Navigator.
+If the car has a factory head-up display, DiKa draws Yandex Navigator guidance on the windshield: the maneuver icon, the distance to it, the street name and the arrival time. A separate toggle adds the speed limit sign, sent as a number. While the Navigator warns about a speed camera, the camera icon and the distance to it replace the maneuver arrow. Guidance keeps running even when the Navigator is minimized or projected to the cluster; Yandex Maps works as a guidance source alongside the Navigator.
 
 Enable it in **Settings → Screens & Widget**, the "Windshield projection (HUD)" card: the toggle on the card itself and, separately, "Speed sign under the arrow". In the same card, the "Glass output method" line picks the method: Method 1 is the default, Methods 2 and 3 are for cars where the glass is empty in Method 1. Guidance travels over the HUD's own factory channel, so a car equipped with a head-up display is required. If the car has no head-up display, the app says so in the card. On some of these cars, with the toggle on, the hints go to the stock navigation card on the cluster, and the status says so: "This car has no HUD: hints go to the stock navigation card on the cluster". Where there is no such path either, the feature does not turn on.
 
-**What the app changes in the car.** In Method 1, nothing: hints go over the HUD's own channel. In Methods 2 and 3, while the windshield output is on and the navigator is guiding a route, BYDMate turns on the car's navigation mode and writes the arrow, the meters and the street to the navigation card on the cluster. In Method 3 the remaining time and distance to the end of the route and the arrival time go there too. Once the route ends, the method is changed or the toggle is off, everything returns to how it was. With the toggle off, the app does not touch anything in the car.
+**What the app changes in the car.** In Method 1, nothing: hints go over the HUD's own channel. In Methods 2 and 3, while the windshield output is on and the navigator is guiding a route, DiKa turns on the car's navigation mode and writes the arrow, the meters and the street to the navigation card on the cluster. In Method 3 the remaining time and distance to the end of the route and the arrival time go there too. Once the route ends, the method is changed or the toggle is off, everything returns to how it was. With the toggle off, the app does not touch anything in the car.
 
 **If nothing shows up on the glass.** Open **Settings → Screens & Widget**, the "Windshield projection (HUD)" card, and tap **"Start"** in the "HUD check" line. The car needs to be parked, with no route running in the navigator. The check takes about a minute and a half and shows the numbers 111, 222, 333 and 444 on the glass one after another: 111 is Method 1, 222 and 333 are Method 2, 444 is Method 3. At the end it asks which number you saw and sets the right method itself. If the glass showed nothing, record a log with the log recording button and send it in a GitHub issue along with your car model.
 
@@ -370,7 +370,7 @@ Enable it in **Settings → Screens & Widget**, the "Windshield projection (HUD)
 
 ## Blind-Spot Cameras
 
-With the turn signal on, BYDMate shows the side camera picture by itself: the left turn signal puts the left camera on the cluster, the right one shows a small window on the main screen. If the sensor sees a car behind and to the side, the window lights up with an orange frame.
+With the turn signal on, DiKa shows the side camera picture by itself: the left turn signal puts the left camera on the cluster, the right one shows a small window on the main screen. If the sensor sees a car behind and to the side, the window lights up with an orange frame.
 
 <img src="docs/screenshots/settings-blindspot-en.jpg" alt="Settings → Screens & Widget → Blind spots" width="800">
 
@@ -380,7 +380,7 @@ Enable it in **Settings → Screens & Widget**, "Blind spots" section (off by de
 
 ## Voice AI Agent
 
-A voice assistant built into BYDMate that speaks twelve languages. In Russian, English, Spanish, and Chinese, speech is recognized right on the head unit with no internet (GigaAM v4 for Russian and English, Canary 180M for Spanish, SenseVoice for Chinese, with Paraformer-small as a smaller fallback). In the other eight languages, speech is recognized in the cloud with an OpenRouter key. Simple commands run instantly through local parsing, and the AI agent handles everything else: a language model with over 35 tools that reads vehicle data and read-only diagnostics, controls body functions and media playback, builds routes, runs automations, searches the built-in guide, and answers by voice.
+A voice assistant built into DiKa that speaks twelve languages. In Russian, English, Spanish, and Chinese, speech is recognized right on the head unit with no internet (GigaAM v4 for Russian and English, Canary 180M for Spanish, SenseVoice for Chinese, with Paraformer-small as a smaller fallback). In the other eight languages, speech is recognized in the cloud with an OpenRouter key. Simple commands run instantly through local parsing, and the AI agent handles everything else: a language model with over 35 tools that reads vehicle data and read-only diagnostics, controls body functions and media playback, builds routes, runs automations, searches the built-in guide, and answers by voice.
 
 ### Languages
 
@@ -419,7 +419,7 @@ This one key works for the agent, for the Gemini and Seed online voices, and for
 
 The wizard walks you step by step to a working assistant. The list of steps is on the left, the current step on the right. You can go back to a step with "Back".
 
-1. **Open the wizard.** **Settings → Assistant → "Set up again"**. On first launch the last welcome step offers the same: the **"Set up assistant"** button.
+1. **Open the wizard.** **Settings → Assistant → "Set up again"**.
 2. **Language.** Pick the language you will speak. Each language is marked "offline" or "online".
 
    <img src="docs/screenshots/assistant-setup-language-en.jpg" alt="Assistant setup wizard, Language step: twelve languages marked offline and online" width="800">
@@ -484,7 +484,7 @@ The agent has over 35 tools. Example phrases:
 
 **Navigation and places**
 - "Поехали домой" (Let's go home), "Поехали на работу" (Let's go to work), "Поехали на дачу" (Let's go to the dacha) (saved places). On "поехали" (let's go) the assistant taps "Go" in Yandex Navigator by itself, on "построй маршрут домой" (build a route home) it only builds the route
-- With split screen on, the assistant first collapses it, builds the route, and puts the panes back: otherwise the firmware recreates the Navigator and the route is lost. Requires the BYDMate accessibility service to be on
+- With split screen on, the assistant first collapses it, builds the route, and puts the panes back: otherwise the firmware recreates the Navigator and the route is lost. Requires the DiKa accessibility service to be on
 - Say "в картах" (in Maps): "поехали домой в картах" (let's go home in Maps), "найди заправку в яндекс картах" (find a gas station in Yandex Maps); the route, search, or point display go to Yandex Maps, without these words the route goes to the navigator chosen in the "Navigator for routes" setting (Settings → Assistant), Yandex Navigator by default; 2GIS, Yandex Maps and Waze are the other choices
 - "Найди зарядки рядом" (Find charging stations nearby)
 - "Хватит ли заряда до Казани?" (Is there enough charge to reach Kazan?), "Сколько ехать до аэропорта?" (How long to the airport?)
@@ -511,7 +511,7 @@ The agent has over 35 tools. Example phrases:
 - "Поставь на охрану" (Arm the car), "Сними с охраны" (Disarm the car) (BYD sentry mode). Before disarming the agent shows a confirmation window
 - "Включи точку доступа" (Turn on the hotspot), "Выключи раздачу" (Turn off internet sharing) (sharing the internet from the car)
 - "Погаси экран" (Turn off the screen), "Включи экран" (Turn on the screen) (only the center screen backlight goes off, music and apps keep running, a touch lights the screen up again)
-- "Включи светлую тему" (Switch to light theme), "Включи тёмную тему" (Switch to dark theme), "Поставь автотему" (Set auto theme) (BYDMate appearance mode)
+- "Включи светлую тему" (Switch to light theme), "Включи тёмную тему" (Switch to dark theme), "Поставь автотему" (Set auto theme) (DiKa appearance mode)
 - "Всё ли работает в приложении?" (Is everything working in the app?), "Какая сейчас нагрузка на магнитолу?" (How busy is the head unit?) (service readiness and strictly read-only head-unit load)
 - "Как настроить HUD?" (How do I set up HUD?), "Что нового в приложении?" (What's new in the app?) (offline search in the built-in User Guide and changelog)
 - "Назад", "Вернись" (Back) (the system Back button: the app's previous screen)
@@ -569,7 +569,7 @@ Examples from the list. Full list with wording variants: [docs/VOICE_COMMANDS.md
 | "Поставь температуру 22" (Set the temperature to 22) | climate set to 22 degrees |
 | "Громкость 20" (Volume 20) | media volume set to 20 |
 | "Включи Яндекс Музыку", "Яндекс Музыка" (Turn on Yandex Music, Yandex Music) | starts "My Wave" in Yandex Music |
-| "Поехали домой", "Маршрут на работу" (Let's go home, Route to work) | a route to the BYDMate Place "Дом" (Home) or "Работа" (Work), or, without one, to the home or work saved in the navigator |
+| "Поехали домой", "Маршрут на работу" (Let's go home, Route to work) | a route to the DiKa Place "Дом" (Home) or "Работа" (Work), or, without one, to the home or work saved in the navigator |
 | "Открой навигатор", "Навигация" (Open the navigator, Navigation) | opens the navigator chosen for routes |
 | "Запри машину" (Lock the car) | doors lock |
 
@@ -643,7 +643,7 @@ In Settings you pick one of three response personalities (Navigator by default) 
 
 At the bottom of Settings → Assistant → More there is the "Disable built-in voice assistant" toggle: it disables BYD's built-in voice assistant, so it does not wake up alongside the agent. The Shortcuts app (quick commands) disappears together with the assistant, it is part of it. Fully reversible: turn the toggle off and reboot the head unit, both come back. Applies after a reboot (both turning it on and off). Off by default.
 
-The stock assistant is disabled in the car's system, so turn this toggle off before uninstalling BYDMate, otherwise the stock assistant stays disabled. How to bring the stock assistant back if BYDMate is already uninstalled: install BYDMate again, turn the toggle off, and restart the head unit.
+The stock assistant is disabled in the car's system, so turn this toggle off before uninstalling DiKa, otherwise the stock assistant stays disabled. How to bring the stock assistant back if DiKa is already uninstalled: install DiKa again, turn the toggle off, and restart the head unit.
 
 ### Requirements
 
@@ -706,15 +706,15 @@ The arrow does not jump around at every red light, there is some inertia built i
 
 ### Controls
 
-- **Regular tap**: open BYDMate
-- **Long tap (1.5 sec)**: hide until BYDMate opens next
+- **Regular tap**: open DiKa
+- **Long tap (1.5 sec)**: hide until DiKa opens next
 - **Drag to the trash**: turn off completely
 
 Everything else is in **Settings → Screens & Widget**:
 
 - **"Show SOC widget"**: turns the widget on and off. Next to it are "Opacity", "Size", live preview, and "Reset position".
-- **"Tap zoning"**: a tap on the left third of the widget opens the chosen app or split screen (the "Left tap action" item), a tap on the rest opens BYDMate. Off by default; the default app on the left is Yandex Navigator.
-- **"Widget buttons"**: off by default. When on, a single tap slides out a button panel, and BYDMate opens with a double tap. A button runs an automation rule with the "Button press" trigger; if there is no rule for the button, the app says so. You pick the button icon in the rule itself.
+- **"Tap zoning"**: a tap on the left third of the widget opens the chosen app or split screen (the "Left tap action" item), a tap on the rest opens DiKa. Off by default; the default app on the left is Yandex Navigator.
+- **"Widget buttons"**: off by default. When on, a single tap slides out a button panel, and DiKa opens with a double tap. A button runs an automation rule with the "Button press" trigger; if there is no rule for the button, the app says so. You pick the button icon in the rule itself.
 - **Widget visibility mode**: **"Everywhere"**, **"Hide in selected"** (blacklist, including hiding over YouTube), or **"Only in selected"** (whitelist with an optional **"Show on home screen"** toggle).
 
 ---
@@ -736,10 +736,10 @@ While the feature is off, the app does not touch the car's system settings. Turn
 
 ### Split Mechanism
 
-Under the toggle you choose what splits the screen: "BYDMate windows" (default) or "Native split".
+Under the toggle you choose what splits the screen: "DiKa windows" (default) or "Native split".
 
-- **BYDMate windows**: the same 1/3 and 2/3 layout with the control pill described below.
-- **Native split**: the car's own firmware splits the screen. This works even where BYDMate windows are not available (DiLink 5.1). The look depends on the firmware: where thirds are supported it opens 1/3 and 2/3 panes, on the rest the screen splits in half and the second app is picked in a system window.
+- **DiKa windows**: the same 1/3 and 2/3 layout with the control pill described below.
+- **Native split**: the car's own firmware splits the screen. This works even where DiKa windows are not available (DiLink 5.1). The look depends on the firmware: where thirds are supported it opens 1/3 and 2/3 panes, on the rest the screen splits in half and the second app is picked in a system window.
 
 On firmware with the new UI7 interface the mechanism choice does not appear: the car does the split itself there, the 1/3 and 2/3 panes are native, and no head-unit reboot is needed to turn it on.
 
@@ -762,7 +762,7 @@ While the split is active, a small pill sits at the bottom of the screen. Tappin
 ### How It Fits With the Rest
 
 - If something fullscreen opens on top (reverse gear, cameras, video), the split closes by itself. Bring it back the usual way: a widget tap or by voice.
-- The Back button from BYDMate returns you to the split.
+- The Back button from DiKa returns you to the split.
 - If you start DiLink's own split screen, ours closes cleanly: two splits do not run at once.
 
 ---
@@ -773,13 +773,13 @@ The **Charges** tab automatically logs every real charge: a list of charges by m
 
 ### What Counts as a Charge
 
-A record is written if either the battery capacity or the SoC rose during the session. BYDMate tries three data sources in order and takes the first usable one:
+A record is written if either the battery capacity or the SoC rose during the session. DiKa tries three data sources in order and takes the first usable one:
 
 1. **Capacity gain** in kWh, if the onboard system reports an updated value.
 2. **SoC gain** over the active session, converted to kWh using the current battery capacity.
 3. **A rough estimate** from the SoC delta against the full rated capacity, if the first two are empty.
 
-If BYDMate is running during the charge, the record shows up right away. If the plug-in happened before the app started, or the car went into deep sleep, BYDMate catches up on the record at the next start, as soon as it sees the SoC jumped up compared to before the charge. That is why even offline garage charges make it into the log.
+If DiKa is running during the charge, the record shows up right away. If the plug-in happened before the app started, or the car went into deep sleep, DiKa catches up on the record at the next start, as soon as it sees the SoC jumped up compared to before the charge. That is why even offline garage charges make it into the log.
 
 ### How AC or DC Is Determined
 
@@ -797,13 +797,13 @@ If a record did not appear automatically, or the numbers look off:
 - **The `+ charge` button** in the tab header: add a session manually with the date, duration, kWh, and tariff.
 - **Long-press a record**: an "Edit" / "Delete" menu opens. In edit mode you can fix any field of an already saved charge.
 
-> The feature is under active testing. It logs reliably on Leopard 3. On other BYD models the automation may be off: for example, the onboard system may not report power or connector type, and AC/DC may then be detected wrong. In such cases edit records manually and, if you can, send logs to [Issues](https://github.com/AndyShaman/BYDMate/issues).
+> The feature is under active testing. It logs reliably on Leopard 3. On other BYD models the automation may be off: for example, the onboard system may not report power or connector type, and AC/DC may then be detected wrong. In such cases edit records manually and, if you can, send logs to [Issues](https://github.com/AndyShaman/DiKa/issues).
 
 ---
 
 ## Tariffs and Cost
 
-BYDMate figures the cost of every charge and every trip itself. For the numbers to be honest, it needs two things: your price per kilowatt-hour, and the date that price started applying. On a hybrid, also the litre price.
+DiKa figures the cost of every charge and every trip itself. For the numbers to be honest, it needs two things: your price per kilowatt-hour, and the date that price started applying. On a hybrid, also the litre price.
 
 ### Where to Set the Tariff
 
@@ -811,7 +811,7 @@ BYDMate figures the cost of every charge and every trip itself. For the numbers 
 
 A period is "the date a price starts applying". A period has a start date, a home (AC) price, a fast-charging (DC) price, on a hybrid the litre price, losses, and a trip cost rule. A period has no end: it applies until the next period, or until today if there is no next one. The very first period covers all the history before it, so old trips never end up without a price.
 
-When you set a tariff for the first time (or update from an older version), BYDMate creates one period "from the start of history" with your current numbers. Until you add a second period, everything works as before.
+When you set a tariff for the first time (or update from an older version), DiKa creates one period "from the start of history" with your current numbers. Until you add a second period, everything works as before.
 
 ### How to Change a Tariff Retroactively
 
@@ -829,13 +829,13 @@ Editing works the same way: changing the price in an existing period recalculate
 
 ### Charging Losses
 
-50 kWh went into the car, but the meter at home counted 55. The difference goes into the charger and heat: some of the energy simply never reaches the battery. You pay for 55, but BYDMate only sees 50, so without a correction the cost comes out too low.
+50 kWh went into the car, but the meter at home counted 55. The difference goes into the charger and heat: some of the energy simply never reaches the battery. You pay for 55, but DiKa only sees 50, so without a correction the cost comes out too low.
 
 Every period has two fields: **AC losses** and **DC losses**. The defaults are 10% for home (AC) and 5% for fast (DC) charging, typical figures from ADAC measurements and DLR research: slow charging through the onboard charger loses around 10%, fast DC charging loses less, around 5%. The current goes into the car directly, so the losses are smaller.
 
 The cost is figured like this: how much went into the battery, divided by (1 minus the losses), times the price per kilowatt-hour. 50 kWh at 10% losses is 55.6 kWh paid for.
 
-**How to fine-tune it for your car.** Note your home meter's reading before and after charging, open that charge's card (long-press the record, then "Edit"), and enter the difference in the **"Meter"** field. For that charge, BYDMate uses your figure instead of an estimate. Once you have a few such charges, the tariffs window shows a line, "Your losses by meter: AC ...%, DC ...%", the average percent from your own measurements. Enter it into the loss fields, and from then on every charge is figured using your real number.
+**How to fine-tune it for your car.** Note your home meter's reading before and after charging, open that charge's card (long-press the record, then "Edit"), and enter the difference in the **"Meter"** field. For that charge, DiKa uses your figure instead of an estimate. Once you have a few such charges, the tariffs window shows a line, "Your losses by meter: AC ...%, DC ...%", the average percent from your own measurements. Enter it into the loss fields, and from then on every charge is figured using your real number.
 
 ### How Trip Cost Is Calculated
 
@@ -848,7 +848,7 @@ A trip has no receipt, so its kilowatt-hour price has to come from somewhere. A 
 | **Custom** | By the number you enter | You know your own average price and want to fix it |
 | **By charges** | By the actual price of what went into the battery | You charge both at home and on the road and want accuracy |
 
-The "By charges" rule tracks the price of the energy in the battery: after every charge the new energy mixes with what is left, and the price becomes a weighted average. A cheap night charge makes the kilowatt-hour cheaper, an expensive fast charge makes it more expensive. If there were no charges before a trip, or the last one was more than 60 days ago, BYDMate uses the period's home price so the trip is never left without a cost.
+The "By charges" rule tracks the price of the energy in the battery: after every charge the new energy mixes with what is left, and the price becomes a weighted average. A cheap night charge makes the kilowatt-hour cheaper, an expensive fast charge makes it more expensive. If there were no charges before a trip, or the last one was more than 60 days ago, DiKa uses the period's home price so the trip is never left without a cost.
 
 On a hybrid, fuel is added to electricity: the trip's litres are multiplied by the litre price of the period the trip falls into. If the period has no litre price, the fuel part is not counted and the trip cost is for electricity only; if the trip has no litres, it is counted as on an EV.
 
@@ -868,7 +868,7 @@ This is deliberate: you saw the receipt and the meter, the app did not. Such rec
 
 ## Configuration Backup and Telegram Bot
 
-Everything you set up and collected is saved as one archive. It can bring your data back after a reinstall, move BYDMate to another head unit, or just keep a copy in Telegram.
+Everything you set up and collected is saved as one archive. It can bring your data back after a reinstall, move DiKa to another head unit, or just keep a copy in Telegram.
 
 Everything is in **Settings → Data & Services → "Configuration"**.
 
@@ -879,17 +879,17 @@ Everything is in **Settings → Data & Services → "Configuration"**.
    - **Tables**: trips, charges, statistics.
    - **Car and app settings**: settings, tariffs, automations, places, widget, voice.
    - **Keys and tokens**: OpenRouter, ABRP, Telegram bot, and others. Unchecked by default. Leave them unchecked if you are giving the file to someone else.
-3. Tap **"Save"**. The archive `bydmate_backup_<date>.zip` appears in the Download folder. If a Telegram bot is connected, a copy goes there too.
+3. Tap **"Save"**. The archive `dika_backup_<date>.zip` appears in the Download folder. If a Telegram bot is connected, a copy goes there too.
 4. In the "Saved" window you can tap **"Share"** right away. The archive holds your trip history, so only share it with someone you trust.
 
 ### Restore Configuration
 
-1. In the "Restore config" line, tap **"Choose file"**. A list of `bydmate_backup_*.zip` archives from the Download folder opens, automatic copies are there too. This is the app's own list, not the system file picker, so it works even on firmware where the system picker cannot reach the file.
+1. In the "Restore config" line, tap **"Choose file"**. A list of `dika_backup_*.zip` archives from the Download folder opens, automatic copies are there too. This is the app's own list, not the system file picker, so it works even on firmware where the system picker cannot reach the file.
 2. Pick an archive.
 3. In the "What to restore" window, check the parts you need. Parts that are not in the archive cannot be picked. Unchecked parts stay as they are.
 4. Tap **"Restore"**. The chosen data is replaced with the archive's contents, and the app restarts.
 
-**On a clean install** it works the same way: install BYDMate, put the archive in Download, and restore it. The app restores the permission to draw over other apps by itself, if ADB works. What is left to do by hand is shown in one "After restore" window: microphone, the speech recognition model, the TTS voice, a head-unit reboot. There are "Allow" and "Download" buttons next to the items.
+**On a clean install** it works the same way: install DiKa, put the archive in Download, and restore it. The app restores the permission to draw over other apps by itself, if ADB works. What is left to do by hand is shown in one "After restore" window: microphone, the speech recognition model, the TTS voice, a head-unit reboot. There are "Allow" and "Download" buttons next to the items.
 
 ### Auto-Save
 
@@ -905,9 +905,9 @@ If a Telegram bot is connected, every copy is sent to your chat with the bot. If
 You need your own bot: copies arrive only in your chat with the bot or in your group where you added it.
 
 1. In Telegram, open **@BotFather**, send it `/newbot`, and pick a name and address for the bot. BotFather sends back a token, a long string like `123456789:AA...`.
-2. In BYDMate open **Settings → Data & Services**, the **"Telegram bot"** block. Paste the token into the "Bot token" field (or transfer it from your phone via QR code) and tap **"Check"**.
+2. In DiKa open **Settings → Data & Services**, the **"Telegram bot"** block. Paste the token into the "Bot token" field (or transfer it from your phone via QR code) and tap **"Check"**.
 3. The app shows a short code made of digits. Open the chat with your bot in Telegram and send it this code. You can copy the code with the "Copy code" button. To get reports and copies in a shared chat, for example for everyone who drives the car, add the bot to your private group and send `/start@your_bot CODE` there.
-4. Go back to BYDMate and tap **"Check"** again. The bot sends a message to the chat, "BYDMate connected. Backups will arrive here.", and the block shows a "Connected" mark with the bot's and chat's name.
+4. Go back to DiKa and tap **"Check"** again. The bot sends a message to the chat, "DiKa connected. Backups will arrive here.", and the block shows a "Connected" mark with the bot's and chat's name.
 
 Errors show up right under the button: a wrong token, no network, the code has not arrived yet, a file over 50 MB, and others. The "Back" button on the code step returns you to the token, "Disconnect" forgets the bot, and copies stay in Download only.
 
@@ -939,24 +939,24 @@ The same report can be sent from an automation: the **"Send a Telegram report"**
 
 SoH (State of Health) is the percentage "health" of the traction battery, calculated by the car's own onboard system with its own internal algorithms.
 
-On **BYD Leopard 3 (Fangchengbao Tai 3)** BYDMate reads this value directly from the onboard system and shows it in the battery card on Home. This is the **real SoH from the car**, not an estimate from the SoC difference: BYDMate simply reads what the car writes about itself.
+On **BYD Leopard 3 (Fangchengbao Tai 3)** DiKa reads this value directly from the onboard system and shows it in the battery card on Home. This is the **real SoH from the car**, not an estimate from the SoC difference: DiKa simply reads what the car writes about itself.
 
 SoH is confirmed on Leopard 3 and on DiLink 3.0 (Yuan UP). On other BYD models, access to this value is not yet confirmed, and the card has no SoH field. The rest of the card (battery temperature, 12V, cell balance, insulation resistance) works on every supported model.
 
 Tapping the card opens the **"Car"** tab with detailed battery, motor, climate and tyre data plus diagnostics, see [The "Car" Screen](#the-car-screen).
 
-If SoH is available on your car and you want to help add support, open an [Issue](https://github.com/AndyShaman/BYDMate/issues) with your model and year.
+If SoH is available on your car and you want to help add support, open an [Issue](https://github.com/AndyShaman/DiKa/issues) with your model and year.
 
 ---
 
 ## SoH and Automatic Charge Logging (Leopard 3)
 
-SoH and automatic charge logging on Leopard 3 work automatically, there is nothing separate to turn on. BYDMate reads the values directly from the car's onboard system as soon as wireless ADB debugging is active.
+SoH and automatic charge logging on Leopard 3 work automatically, there is nothing separate to turn on. DiKa reads the values directly from the car's onboard system as soon as wireless ADB debugging is active.
 
 1. Make sure ADB debugging is active (see the "Install" section).
 2. SoH shows up in the battery card on Home, and charges start logging automatically with real kWh values.
 
-> These features are confirmed on Leopard 3, and SoH is also confirmed on DiLink 3.0 (Yuan UP). On other BYD models access to this data is not confirmed: SoH and precise charge power may not show up, the rest of BYDMate works as usual.
+> These features are confirmed on Leopard 3, and SoH is also confirmed on DiLink 3.0 (Yuan UP). On other BYD models access to this data is not confirmed: SoH and precise charge power may not show up, the rest of DiKa works as usual.
 
 ---
 
@@ -999,7 +999,7 @@ Hybrids get a seventh card, **"Fuel"**.
 
 ## Diagnostics: Module Faults
 
-A car has dozens of electronic modules: battery, brakes, steering, airbags, driver assistance and more. When a module notices a problem, it stores a fault code. A service shop reads these codes with a scanner. Since version 4.1 BYDMate can read them too, right on the car's screen, with no scanner and no internet.
+A car has dozens of electronic modules: battery, brakes, steering, airbags, driver assistance and more. When a module notices a problem, it stores a fault code. A service shop reads these codes with a scanner. Since version 4.1 DiKa can read them too, right on the car's screen, with no scanner and no internet.
 
 <img src="docs/screenshots/tech-diagnostics.jpg" alt="The Car status and Diagnostics cards on the Car screen" width="800">
 
@@ -1034,7 +1034,7 @@ Wireless ADB debugging has to be active, as for the rest of the car data (see "I
   - "from the BYD manual for this model": text from the BYD diagnostic manual for your exact model;
   - "from similar BYD models": we have no manual for your model, but in the manuals of other BYD models this code in this module has the same description;
   - "No description of this code in the database": only the code is shown; you can look it up online or show it to a service.
-- **Description language**: English in every app language, the manual's Chinese original in Chinese. BYD manuals are written in Chinese; the English translation was made for BYDMate.
+- **Description language**: English in every app language, the manual's Chinese original in Chinese. BYD manuals are written in Chinese; the English translation was made for DiKa.
 - **A hint at U1166-87** in the driver assistance (ADAS) module: the car did not see the key. This happens after a remote start from the phone. If the code goes away when the key is near, nothing is broken.
 
 The descriptions are stored inside the app, no internet needed. They come from 54 diagnostic manuals of BYD, Denza and Fangchengbao: about 8,500 distinct codes, with a description for each module.
@@ -1046,13 +1046,13 @@ The **"Send to Telegram"** button in the window sends the codes with their descr
 ### Good to know
 
 - **Scanning only reads.** It changes nothing in the car, does not erase faults and does not change module settings. The app sends the modules read requests only.
-- **Faults can be erased, the feature is experimental.** "Erase all" in the window or "erase ›" next to one module. It works only in P and no later than 10 minutes after the scan: if more time has passed, the app asks you to scan again. Before erasing, the app asks for confirmation. Erased codes cannot be brought back, this is the only BYDMate action that cannot be undone. The app never erases codes by itself. After the erase the app re-reads the modules and shows the result for each. A fault that is present right now comes back at once while its cause remains. You erase at your own risk; if you are going to a service, send the codes to Telegram first.
+- **Faults can be erased, the feature is experimental.** "Erase all" in the window or "erase ›" next to one module. It works only in P and no later than 10 minutes after the scan: if more time has passed, the app asks you to scan again. Before erasing, the app asks for confirmation. Erased codes cannot be brought back, this is the only DiKa action that cannot be undone. The app never erases codes by itself. After the erase the app re-reads the modules and shows the result for each. A fault that is present right now comes back at once while its cause remains. You erase at your own risk; if you are going to a service, send the codes to Telegram first.
 - **This is not a repair or a diagnosis.** A code says what a module noticed, not what broke or what to replace. The service decides: show them the codes.
-- **Tested only on Leopard 3** (Fangchengbao Tai 3). On other BYD models the scan may not work and show "Not available on this car", fewer modules may answer, and module names will show as addresses. If you have another model, tell us in an [Issue](https://github.com/AndyShaman/BYDMate/issues) what the scan showed and attach a log recording.
+- **Tested only on Leopard 3** (Fangchengbao Tai 3). On other BYD models the scan may not work and show "Not available on this car", fewer modules may answer, and module names will show as addresses. If you have another model, tell us in an [Issue](https://github.com/AndyShaman/DiKa/issues) what the scan showed and attach a log recording.
 - **Only in P and only on a press.** We chose not to query the car's modules while driving.
-- **"Could not check"** happens if the gear left P during the scan or the app lost its connection to the car. Press "Scan" again. If it keeps happening, send a log recording in an [Issue](https://github.com/AndyShaman/BYDMate/issues).
+- **"Could not check"** happens if the gear left P during the scan or the app lost its connection to the car. Press "Scan" again. If it keeps happening, send a log recording in an [Issue](https://github.com/AndyShaman/DiKa/issues).
 
-At the bottom of the window there is a line about supporting the project. Diagnostic apps are usually paid, BYDMate is free, and every description is available without a donation.
+At the bottom of the window there is a line about supporting the project. Diagnostic apps are usually paid, DiKa is free, and every description is available without a donation.
 
 ---
 
@@ -1111,16 +1111,16 @@ Only the wheels whose ID changes are written. After writing, the app re-reads th
 
 ## If You Don't Have a Leopard 3
 
-BYDMate is developed and tested on BYD Leopard 3 (Fangchengbao Tai 3). On other BYD models most features work too, but there are differences. Before the first launch, check:
+DiKa is developed and tested on BYD Leopard 3 (Fangchengbao Tai 3). On other BYD models most features work too, but there are differences. Before the first launch, check:
 
-- **Trip history**: on Leopard 3 (Fangchengbao Tai 3) BYDMate reads trips from the built-in BMS database `energydata`. On models without this database (Song, Yuan, and similar) trips are now recorded natively, by polling the car's parameters in the background (source NATIVE_POLLING), so the list is no longer empty. Consumption in such trips is figured from the SoC delta, so it is a bit coarser than on Leopard 3, where the data comes from the BMS.
+- **Trip history**: on Leopard 3 (Fangchengbao Tai 3) DiKa reads trips from the built-in BMS database `energydata`. On models without this database (Song, Yuan, and similar) trips are now recorded natively, by polling the car's parameters in the background (source NATIVE_POLLING), so the list is no longer empty. Consumption in such trips is figured from the SoC delta, so it is a bit coarser than on Leopard 3, where the data comes from the BMS.
 - **DM-i and DM-o hybrids**: the app detects them by itself from the engine mileage and the tank level, there are no settings; until the type is confirmed, the screen is the same as on an EV. This is the first version of the support, built from the dumps of two cars: some values may show a dash. If you see a dash where the car knows the number, attach the parameter catalog (below) to the Issue, and a photo of the cluster with the battery and fuel ranges.
 - **Battery capacity**: defaults to 72.9 kWh for Leopard 3. Go to **Settings → Car & Tariffs** and set your own capacity. For example, Atto 3 is 60.5 kWh, Seal AWD is 82.5 kWh, Han EV is 85.4 kWh. Without this, range and trip cost calculations will be off.
 - **SoH**: confirmed on Leopard 3 and on DiLink 3.0 (Yuan UP). On other models the "Battery health" card works without the SoH field.
 - **Charges**: the AC and DC algorithm was designed around Leopard 3. On other models a record may appear late or with imprecise power, especially for DC. Use manual add and edit when the automation misses.
 - **Automation and the floating widget**: work the same on any model, because they use the car's system interface.
 
-If something does not work or shows something odd, open an [Issue](https://github.com/AndyShaman/BYDMate/issues) with your car model and DiLink firmware version, and attach your car's parameter catalog: **Settings → Status & Monitor → "Save fid catalog"**. A `fid-dump-….txt` file appears in the Download folder. It only holds technical parameter identifiers, no VIN, no location, no personal data.
+If something does not work or shows something odd, open an [Issue](https://github.com/AndyShaman/DiKa/issues) with your car model and DiLink firmware version, and attach your car's parameter catalog: **Settings → Status & Monitor → "Save fid catalog"**. A `fid-dump-….txt` file appears in the Download folder. It only holds technical parameter identifiers, no VIN, no location, no personal data.
 
 Why this matters. Different BYD models have different parameter sets: a command that turns on seat ventilation on a Leopard 3 may have a different number on a Song, or may not exist at all. That is exactly why some features fail on other cars. The catalog from your car shows how the parameters are named and numbered on your exact firmware, and we fix things using that data instead of guessing.
 
@@ -1156,7 +1156,7 @@ autoservice (command writes) ←  AutomationEngine   ←  Rules (Room DB)
 | AI analytics | On-device rules, no internet |
 | Vehicle control | Car system service (command writes) |
 
-**No OBD adapter** and **no third-party D+**. BYDMate reads data and controls the car directly through the `autoservice` system service (the same one BYD's own system uses), under shell access over wireless ADB.
+**No OBD adapter** and **no third-party D+**. DiKa reads data and controls the car directly through the `autoservice` system service (the same one BYD's own system uses), under shell access over wireless ADB.
 
 ---
 
@@ -1185,13 +1185,13 @@ Without any keys entered and without a connected bot, these leave the device: th
 
 ### 1. Enable ADB
 
-Without ADB, BYDMate works as an offline trip logger: history from the stock database, the route map, configuration backup, AI insights on data already collected.
+Without ADB, DiKa works as an offline trip logger: history from the stock database, the route map, configuration backup, AI insights on data already collected.
 
 Enabled ADB debugging is needed for everything that reads or writes vehicle parameters: live figures in the widget and on the dashboard (SOC, range, temperatures, 12V), SoH, automatic charge logging, automation, projection to cluster, split screen, HUD guidance, blind-spot cameras, voice control of the car, and log recording.
 
-**ADB status line.** On Home and in Settings, a status line shows why vehicle control does not work: ADB is not enabled, ADB turned off after a reboot, there is no access to ADB, or the helper did not start. Tapping it opens a tip with an action. The first-run wizard has an "ADB" step with a "Check" button.
+**ADB status line.** In Settings, a status line shows why vehicle control does not work: ADB is not enabled, ADB turned off after a reboot, there is no access to ADB, or the helper did not start. Tapping it opens a tip with an action and a "Check" button.
 
-These features turn on automatically, no separate switch is needed. The first time BYDMate starts, DiLink shows the "Allow ADB debugging" dialog once, tap **Allow** and check **"Always allow from this computer"** so it does not ask again.
+These features turn on automatically, no separate switch is needed. The first time DiKa starts, DiLink shows the "Allow ADB debugging" dialog once, tap **Allow** and check **"Always allow from this computer"** so it does not ask again.
 
 - **DiLink 3 / 4**: you can enable ADB yourself with the BydDevelopmentTools engineering app: go to *Settings → Version Management*, tap *Reset to factory default* 10 times, then turn on *Debug Mode when USB is Connected* and *Wireless adb debug switch*. On updated DiLink 3/4 firmware ADB may be locked the same way as on DiLink 5, then follow the path below.
 - **DiLink 5.0**: ADB debugging is **locked** and can only be unlocked remotely: the engineering menu is opened using a QR code from the car's screen, after which ADB turns on as usual.
@@ -1214,29 +1214,29 @@ Things to know:
 
 ### 2. DiPlus (D+) Is No Longer Needed
 
-Starting with version 3.0.0, BYDMate works directly with the car's system and **does not require** the third-party D+ (迪加) app. All data is read and every command is sent through the car's system service.
+Starting with version 3.0.0, DiKa works directly with the car's system and **does not require** the third-party D+ (迪加) app. All data is read and every command is sent through the car's system service.
 
-If you used earlier versions and installed D+, you can remove it from DiLink once you have checked that BYDMate works.
+If you used earlier versions and installed D+, you can remove it from DiLink once you have checked that DiKa works.
 
-### 3. Install BYDMate
+### 3. Install DiKa
 
-1. Download the BYDMate APK from [**Releases**](https://github.com/AndyShaman/BYDMate/releases)
-2. Move it onto DiLink: over USB flash drive, over the network, or with ADB (`adb install BYDMate.apk`)
+1. Download the DiKa APK from [**Releases**](https://github.com/AndyShaman/DiKa/releases)
+2. Move it onto DiLink: over USB flash drive, over the network, or with ADB (`adb install DiKa.apk`)
 3. Allow installing from unknown sources if asked
 
 ### 4. First Launch
 
-1. Open BYDMate, a first-run wizard with four steps appears: app language, battery and tariffs, ADB check, autostart.
-2. Grant **location** and **storage** permissions. As you turn features on, the app asks for more: microphone for the voice agent, camera for blind-spot cameras, drawing over other apps for the widget and notifications, and usage access to detect the active app. The app grants itself notification access over ADB: with it, the app learns which music is playing (track on the cluster) and reads turn hints from the Yandex Navigator and Yandex Maps notification (HUD). BYDMate does not read or store notifications from other apps. BYDMate's persistent notification in the shade cannot be removed (Android requires it to run in the background), but it can be made silent: Settings → Status & Monitor → "Quiet tracking notification".
+1. Open DiKa and it lands straight on the assistant tab. There is no first-run wizard: the app language, battery capacity, currency and tariffs all come from the China defaults (Simplified Chinese, CNY, 0.5464 home / 1.60 DC per kWh), and you can change any of them in Settings. The interface ships in Simplified Chinese and English only, under **Settings → Appearance**.
+2. Grant **location** and **storage** permissions. As you turn features on, the app asks for more: microphone for the voice agent, camera for blind-spot cameras, drawing over other apps for the widget and notifications, and usage access to detect the active app. The app grants itself notification access over ADB: with it, the app learns which music is playing (track on the cluster) and reads turn hints from the Yandex Navigator and Yandex Maps notification (HUD). DiKa does not read or store notifications from other apps. DiKa's persistent notification in the shade cannot be removed (Android requires it to run in the background), but it can be made silent: Settings → Status & Monitor → "Quiet tracking notification".
 3. Set your **electricity tariffs** (for figuring trip cost). You can change them retroactively later, see [Tariffs and Cost](#tariffs-and-cost)
 
 ### 5. Background Work
 
-**Important:** turn off "Disable background Apps" for BYDMate, otherwise DiLink kills the app:
+**Important:** turn off "Disable background Apps" for DiKa, otherwise DiLink kills the app:
 
-<img src="docs/screenshots/dilink-whitelist.jpg" alt="Disable background apps: toggle OFF for BYDMate" width="600">
+<img src="docs/screenshots/dilink-whitelist.jpg" alt="Disable background apps: toggle OFF for DiKa" width="600">
 
-*DiLink > Settings > General > Disable background Apps > BYDMate = **OFF***
+*DiLink > Settings > General > Disable background Apps > DiKa = **OFF***
 
 ### 6. Configuration (Optional)
 
@@ -1249,7 +1249,7 @@ In **Settings** you can change:
 - **Map tile source** (Settings → Appearance): OpenStreetMap or Amap for the map in the trip window.
 - **Updates** (Settings → Help & About): the "Check for updates" toggle and the "Check for updates now" button. The app offers a new version, but downloads and installs it only with your "Download and install" button.
 - **Language** and **Text size** (Settings → Appearance).
-- **Autostart** (Settings → Status & Monitor): BYDMate starts together with the car. If autostart stopped working after a firmware update, the "Autostart setting" button opens the system setting where you turn it on.
+- **Autostart** (Settings → Status & Monitor): DiKa starts together with the car. If autostart stopped working after a firmware update, the "Autostart setting" button opens the system setting where you turn it on.
 - **Reset seat channel** (Settings → Help & About): if seat heating or ventilation does not work after changing cars.
 - **Reset trip source detection** (same place): if trips are not recorded. The app checks again whether the car keeps its own trip database and turns on its own recording if needed.
 - **Send the recorded log to Telegram** (Settings → Data & Services → Telegram): after log recording stops, the file goes to your bot.
@@ -1344,13 +1344,13 @@ Full rules and thresholds are in `LocalInsightEngine.kt` and the `LocalInsightEn
 
 ## ABRP: Live Telemetry
 
-BYDMate can send live vehicle data to [A Better Route Planner](https://abetterrouteplanner.com/) (ABRP) through the official Iternio Telemetry API. ABRP uses this data so the route plan and the remaining-range estimate update from your battery's real state, instead of average book values.
+DiKa can send live vehicle data to [A Better Route Planner](https://abetterrouteplanner.com/) (ABRP) through the official Iternio Telemetry API. ABRP uses this data so the route plan and the remaining-range estimate update from your battery's real state, instead of average book values.
 
 <img src="docs/screenshots/settings-integrations-en.jpg" alt="Settings → Data & Services: ABRP" width="800">
 
 The feature is **optional**, off by default, and turned on by hand in Settings.
 
-ABRP version on the head unit: install 7.1.2 or older, for example from [APKMirror](https://www.apkmirror.com/apk/iternio-planning-ab/a-better-routeplanner-abrp/a-better-routeplanner-abrp-7-1-2-release/). In 7.1.4 and newer the car marker on the map moves in jumps or freezes. This is a bug in ABRP itself, BYDMate does not affect it.
+ABRP version on the head unit: install 7.1.2 or older, for example from [APKMirror](https://www.apkmirror.com/apk/iternio-planning-ab/a-better-routeplanner-abrp/a-better-routeplanner-abrp-7-1-2-release/). In 7.1.4 and newer the car marker on the map moves in jumps or freezes. This is a bug in ABRP itself, DiKa does not affect it.
 
 ### How to Get the Token
 
@@ -1363,7 +1363,7 @@ ABRP uses a "Generic Live Data Token", a separate token for each car in the gara
 
 **If "Generic" is not in the list**: switch the car model code in the ABRP garage to any popular BYD model (BYD Atto 3 or BYD Seal, for example), save, and Generic appears. After linking the token, you can switch the model code back.
 
-### Setup in BYDMate
+### Setup in DiKa
 
 1. **Settings → Data & Services** → the **"ABRP - telemetry"** block.
 2. Paste the token you got into the **"Live data token from ABRP"** field.
@@ -1390,12 +1390,12 @@ Only aggregated vehicle figures, no identifiers:
 
 ### What Is NOT Sent
 
-- **No GPS coordinates by default.** ABRP runs as a separate Android app right on DiLink and reads its own location from the OS. When coordinates also come from BYDMate, the car on ABRP's map jumps between the two sources. The "Send coordinates to ABRP" setting is for one case: following the car in ABRP on a phone while ABRP in the car itself is not running. If ABRP is open in the car, leave it off.
+- **No GPS coordinates by default.** ABRP runs as a separate Android app right on DiLink and reads its own location from the OS. When coordinates also come from DiKa, the car on ABRP's map jumps between the two sources. The "Send coordinates to ABRP" setting is for one case: following the car in ABRP on a phone while ABRP in the car itself is not running. If ABRP is open in the car, leave it off.
 - Also not sent: VIN, device ID, trip history, routes, user settings.
 
 ### How ABRP Figures the Remaining Range
 
-ABRP picks a forecast from its own model library plus telemetry: current SOC, battery temperature, driving speed, wind, road profile, elevation changes. BYDMate does not send its own "estimated range" to ABRP, ABRP has its own, more accurate estimate for the specific route, which also factors in weather and terrain.
+ABRP picks a forecast from its own model library plus telemetry: current SOC, battery temperature, driving speed, wind, road profile, elevation changes. DiKa does not send its own "estimated range" to ABRP, ABRP has its own, more accurate estimate for the specific route, which also factors in weather and terrain.
 
 ### Webhook: The Same Data to Your Own Server
 
@@ -1432,8 +1432,8 @@ The webhook works independently of ABRP: you can turn on just the webhook, just 
 
 ```bash
 # Requires: JDK 17, Android SDK 34
-git clone https://github.com/AndyShaman/BYDMate.git
-cd BYDMate
+git clone https://github.com/AndyShaman/DiKa.git
+cd DiKa
 ./gradlew assembleDebug
 ```
 
@@ -1454,11 +1454,11 @@ If something does not work, go through these steps, most of the time the first o
 
 **1. Reboot the head unit.** Press and hold the volume wheel until the screen reboots. Some features (split screen, for example) flip a system flag that only applies at boot, without a reboot the feature looks "broken" while everything is actually fine.
 
-**2. Record logs.** Settings, "Status & Monitor" section, the **"Record logs"** button. Reproduce the problem (tap whatever does not work), then tap **"Stop recording"**. A `bydmate_logs_<date>.txt` file appears in `Download` (recording stops on its own after 2 hours if you forget). You can download the recorded file to your phone via a one-time local Wi-Fi QR code, and tap **"Copy summary"** for a PII-free technical support summary.
+**2. Record logs.** Settings, "Status & Monitor" section, the **"Record logs"** button. Reproduce the problem (tap whatever does not work), then tap **"Stop recording"**. A `dika_logs_<date>.txt` file appears in `Download` (recording stops on its own after 2 hours if you forget). You can download the recorded file to your phone via a one-time local Wi-Fi QR code, and tap **"Copy summary"** for a PII-free technical support summary.
 
 **3. Save the fid catalog.** Settings, "Status & Monitor" section, the **"Save fid catalog"** button. A `fid-dump-<date>.txt` file appears in `Download`. Different BYD models have different command catalogs, this file is how we adapt the app to your car.
 
-**4. Send it to us.** Open a ticket in [GitHub Issues](https://github.com/AndyShaman/BYDMate/issues) and attach: your car model and DiLink generation, the BYDMate version, what you tapped and what you expected to see, and the files from steps 2-3.
+**4. Send it to us.** Open a ticket in [GitHub Issues](https://github.com/AndyShaman/DiKa/issues) and attach: your car model and DiLink generation, the DiKa version, what you tapped and what you expected to see, and the files from steps 2-3.
 
 Common cases:
 
@@ -1466,7 +1466,7 @@ Common cases:
 - **A command runs but the car does not react** (windows, sunroof, climate): your model most likely has a different command catalog, send logs and the fid catalog (steps 2-4).
 - **Something broke after an update**: reboot the head unit; if that does not help, send logs.
 - **The "Test model" button is gray, or the reply is an error**: the language model key was not saved, or the server does not answer, check it in Settings → Assistant → Connection. The button itself is under "More".
-- **The wheel button does not react**: assign it again (Settings → Assistant → Button) and check that BYDMate's accessibility service has permission.
+- **The wheel button does not react**: assign it again (Settings → Assistant → Button) and check that DiKa's accessibility service has permission.
 - **The agent replies with text, not voice**: turn on the "Speak agent replies" toggle and download a voice (Settings → Assistant → Voice).
 - **The agent's voice is barely audible**: it goes through the system Voice channel, its volume is set separately from the music, use the volume buttons during the reply or the car's sound settings.
 - **"Test model" passes, but the agent declines mid-conversation**: send logs in an Issue and note which connection and which model are selected.
@@ -1475,12 +1475,12 @@ Common cases:
 
 ## Credits
 
-- **[BYD Trip Info](https://www.byd-seal-forum.de/forum/thread/1811-byd-trip-info-app/)** (`org.jayb.bydapp`) by jayb: the original DiLink trip app, an inspiration for BYDMate
-- **[DiPlus](https://www.dilink.cn/)** (迪加) by Van Design: the bridge app to vehicle data, used in early BYDMate versions (no longer needed since 3.0.0)
+- **[BYD Trip Info](https://www.byd-seal-forum.de/forum/thread/1811-byd-trip-info-app/)** (`org.jayb.bydapp`) by jayb: the original DiLink trip app, an inspiration for DiKa
+- **[DiPlus](https://www.dilink.cn/)** (迪加) by Van Design: the bridge app to vehicle data, used in early DiKa versions (no longer needed since 3.0.0)
 - Weather data by [Open-Meteo.com](https://open-meteo.com/)
 - **[@klimuts](https://github.com/klimuts)**: pointed out the auto_container mechanism for projecting the navigator to the cluster
-- **@RBGboost**: reverse-engineered the factory HUD's SOME/IP protocol and built the original YandexHUD implementation. Yandex Navigator guidance on the head-up display in BYDMate is his code and his achievement. You can thank him on Telegram: [@RBGboost](https://t.me/RBGboost)
-- **[byd-turnsignal-cameraview](https://github.com/sunlixWhyNotAvailable/byd-turnsignal-cameraview)** by sunlixWhyNotAvailable: open research into the DiLink camera and window interfaces that the turn-signal blind-spot camera feature is built on. The BYDMate implementation is written from scratch, but this research saved weeks of reverse engineering, thank you!
+- **@RBGboost**: reverse-engineered the factory HUD's SOME/IP protocol and built the original YandexHUD implementation. Yandex Navigator guidance on the head-up display in DiKa is his code and his achievement. You can thank him on Telegram: [@RBGboost](https://t.me/RBGboost)
+- **[byd-turnsignal-cameraview](https://github.com/sunlixWhyNotAvailable/byd-turnsignal-cameraview)** by sunlixWhyNotAvailable: open research into the DiLink camera and window interfaces that the turn-signal blind-spot camera feature is built on. The DiKa implementation is written from scratch, but this research saved weeks of reverse engineering, thank you!
 - **[denza-lab](https://github.com/xor777/denza-lab)** by xor777 (MIT licence): the way to read the car modules' fault codes and parse their answers. The manual scan in the "Diagnostics" card is built on his research and code.
 - **[danijar2000](https://github.com/danijar2000)**: fix for 2GIS's projection to the cluster (2GIS used to quit when its task moved to the cluster display)
 

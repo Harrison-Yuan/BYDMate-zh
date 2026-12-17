@@ -1,4 +1,4 @@
-# BYDMate built-in voice commands, English.
+# DiKa built-in voice commands, English.
 #
 # A phrase runs offline only when it equals one phrase of this file, word for word. Anything
 # else goes to the cloud agent (or gets "Sorry, I didn't get that" without it). "A and B",

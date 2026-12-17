@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BYDMate</string>
+    <string name="app_name">DiKa</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_font_scale_title">Text size</string>
     <string name="settings_font_scale_desc">Applies to the app screens and the voice agent windows. The widget and the cluster stay unchanged.</string>
@@ -86,7 +86,7 @@
     <string name="settings_adb_restore_title">Restore ADB after a reboot</string>
     <string name="settings_adb_restore_desc">Only for firmwares where ADB turns off after every head unit reboot (builds 2606 and newer). If car control works after a reboot, leave it off. The app will tell you when it is needed.</string>
     <string name="settings_adb_restore_help_title">How ADB restore works</string>
-    <string name="settings_adb_restore_help_body">On newer DiLink firmwares (since summer 2026) the ADB port closes at every reboot, and BYDMate loses access to the car control features.\n\nThe app can bring ADB back up through the wireless debugging built into Android. For that:\n\n1. Wi-Fi in the car must be on and connected to a network: your home one, a phone hotspot or any other. Without Wi-Fi, Android does not allow wireless debugging to be enabled, that is a system limitation.\n\n2. After a long stop Android shows the “Allow wireless debugging on this network?” window again. Tick “Always allow on this network” and press ALLOW: car control comes back in 10–30 seconds. Android 12 cannot remember this answer across reboots, there is nothing to change in the settings.\n\n3. Once, while ADB still works, the app grants itself the system permission it needs. If the status line shows “Activation needed”, connect ADB the usual way and restart the app.\n\nIf ADB on your firmware works after a reboot anyway, there is no need to turn this on: the status line will show “Not needed”.</string>
+    <string name="settings_adb_restore_help_body">On newer DiLink firmwares (since summer 2026) the ADB port closes at every reboot, and DiKa loses access to the car control features.\n\nThe app can bring ADB back up through the wireless debugging built into Android. For that:\n\n1. Wi-Fi in the car must be on and connected to a network: your home one, a phone hotspot or any other. Without Wi-Fi, Android does not allow wireless debugging to be enabled, that is a system limitation.\n\n2. After a long stop Android shows the “Allow wireless debugging on this network?” window again. Tick “Always allow on this network” and press ALLOW: car control comes back in 10–30 seconds. Android 12 cannot remember this answer across reboots, there is nothing to change in the settings.\n\n3. Once, while ADB still works, the app grants itself the system permission it needs. If the status line shows “Activation needed”, connect ADB the usual way and restart the app.\n\nIf ADB on your firmware works after a reboot anyway, there is no need to turn this on: the status line will show “Not needed”.</string>
     <string name="settings_adb_restore_status_not_needed">Not needed: ADB already works</string>
     <string name="settings_adb_restore_status_needs_activation">Activation needed: connect ADB once and restart the app</string>
     <string name="settings_adb_restore_status_waiting_wifi">Waiting for Wi-Fi</string>
@@ -98,7 +98,7 @@
     <string name="settings_cloud_wifi_title">BYD cloud over Wi-Fi</string>
     <string name="settings_cloud_wifi_desc">The BYD phone app sees the car while it is on Wi-Fi. Cars on the new BYD servers need a Chinese VPN.</string>
     <string name="settings_cloud_wifi_help_title">How the BYD cloud over Wi-Fi works</string>
-    <string name="settings_cloud_wifi_help_body">Without a link to the BYD cloud there are no over-the-air updates, no NFC key and no control from the BYD phone app.\n\nWith this setting BYDMate connects the car to the cloud over Wi-Fi: your home network, a phone hotspot or any other network with internet.\n\nConditions:\n\n1. Cars on the new BYD servers need a Chinese VPN: the server only lets in connections from a Chinese address. A VPN on the router the car connects to is the most reliable, because it does not depend on the head unit. A VPN app on the head unit itself works only while the head unit is on.\n\n2. If the car already has its own mobile data, nothing changes: the cloud works anyway.\n\nWhen you switch the setting off, the app returns the car\'s previous connection settings.</string>
+    <string name="settings_cloud_wifi_help_body">Without a link to the BYD cloud there are no over-the-air updates, no NFC key and no control from the BYD phone app.\n\nWith this setting DiKa connects the car to the cloud over Wi-Fi: your home network, a phone hotspot or any other network with internet.\n\nConditions:\n\n1. Cars on the new BYD servers need a Chinese VPN: the server only lets in connections from a Chinese address. A VPN on the router the car connects to is the most reliable, because it does not depend on the head unit. A VPN app on the head unit itself works only while the head unit is on.\n\n2. If the car already has its own mobile data, nothing changes: the cloud works anyway.\n\nWhen you switch the setting off, the app returns the car\'s previous connection settings.</string>
     <string name="settings_cloud_wifi_status_connected">Connected to the BYD cloud</string>
     <string name="settings_cloud_wifi_status_own_cellular">The car has its own mobile data, the cloud works anyway</string>
     <string name="settings_cloud_wifi_status_waiting">Waiting for Wi-Fi with internet</string>
@@ -118,33 +118,19 @@
     <string name="adb_verdict_link_more">Details</string>
     <string name="adb_dialog_not_enabled_title">ADB is off</string>
     <string name="adb_dialog_not_enabled_body">Without ADB, live data, car control, split screen, the instrument cluster and the steering wheel button do not work. Trip history is available.</string>
-    <string name="adb_enable_step_1">1. Turn on ADB following the guide: BYDMate on GitHub, section “Enable ADB”</string>
-    <string name="adb_enable_step_2">2. Return to BYDMate and tap “Check”</string>
+    <string name="adb_enable_step_1">1. Turn on ADB following the guide: DiKa on GitHub, section “Enable ADB”</string>
+    <string name="adb_enable_step_2">2. Return to DiKa and tap “Check”</string>
     <string name="adb_dialog_off_after_reboot_title">ADB turned off after reboot</string>
-    <string name="adb_dialog_off_after_reboot_body">On this firmware ADB turns off at every reboot. BYDMate can turn it back on by itself, Wi-Fi is required.</string>
+    <string name="adb_dialog_off_after_reboot_body">On this firmware ADB turns off at every reboot. DiKa can turn it back on by itself, Wi-Fi is required.</string>
     <string name="adb_dialog_off_after_reboot_body_unsupported">On this firmware ADB turns off at every reboot. Turn it on again following the guide on GitHub, section “Enable ADB”.</string>
     <string name="adb_dialog_no_access_title">No ADB access</string>
     <string name="adb_dialog_no_access_body">Confirm the prompt on the screen or reconnect ADB, then tap “Check”.</string>
-    <string name="adb_dialog_helper_down_title">BYDMate helper did not start</string>
+    <string name="adb_dialog_helper_down_title">DiKa helper did not start</string>
     <string name="adb_dialog_helper_down_body">ADB works, but the helper does not respond. Turn on log recording (Settings, “Service &amp; Data”, “Record logs”), wait a minute, stop it and send the file to the developer.</string>
     <string name="adb_dialog_close">Close</string>
     <string name="adb_dialog_check">Check</string>
     <string name="adb_dialog_enable_restore">Enable restore</string>
     <string name="adb_dialog_open_diagnostics">Open diagnostics</string>
-    <string name="welcome_adb_title">Car access via ADB</string>
-    <string name="welcome_adb_intro">Without ADB the app shows only trip history. Turn on ADB once:</string>
-    <string name="welcome_adb_gives">What ADB gives: window and climate control, split screen, instrument cluster, steering wheel button.</string>
-    <string name="welcome_adb_check_title">Check</string>
-    <string name="welcome_adb_state_not_checked">Not checked yet</string>
-    <string name="welcome_adb_state_failed">ADB is off</string>
-    <string name="welcome_adb_state_ok">ADB works</string>
-    <string name="welcome_adb_ok_hint">You can continue.</string>
-    <string name="welcome_adb_check_button">Check</string>
-    <string name="welcome_adb_check_again_button">Check again</string>
-    <string name="welcome_adb_checking">Checking…</string>
-    <string name="welcome_adb_check_hint">The check takes a couple of seconds.</string>
-    <string name="welcome_adb_instruction_title">ADB lost after a reboot?</string>
-    <string name="welcome_adb_instruction_button">How restore works</string>
     <!-- Car system section: BYD head unit settings, not app settings -->
     <string name="settings_car_system_header">Car system</string>
     <string name="settings_car_language_title">Car interface language</string>
@@ -234,7 +220,7 @@
     <string name="settings_model_picker_loading">Loading models...</string>
     <string name="settings_widget_section_header">Floating widget</string>
     <string name="settings_widget_show_soc_label">Show SOC widget</string>
-    <string name="settings_widget_hints">- Long tap the widget - hide until BYDMate is opened next time.\n- Drag to the bin at the bottom - turn off completely.\n- Regular tap - open BYDMate.</string>
+    <string name="settings_widget_hints">- Long tap the widget - hide until DiKa is opened next time.\n- Drag to the bin at the bottom - turn off completely.\n- Regular tap - open DiKa.</string>
     <string name="settings_widget_hide_youtube_label">Hide over YouTube</string>
     <string name="settings_widget_hide_youtube_description">The widget hides while YouTube is on screen</string>
     <string name="settings_widget_home_only_label">Show only on the home screen</string>
@@ -260,20 +246,20 @@
     <string name="orb_agent">Agent:</string>
     <string name="settings_voice_native_assistant_header">Native BYD voice assistant</string>
     <string name="settings_voice_disable_native_label">Disable built-in voice assistant</string>
-    <string name="settings_voice_disable_native_description">Hides the native BYD voice assistant so it does not interrupt. The Shortcuts app (quick commands) disappears with it, it is part of the assistant. Reversible: turn the toggle off and restart the head unit, both come back. Before you uninstall BYDMate, turn this toggle off, or the built-in assistant stays off.</string>
+    <string name="settings_voice_disable_native_description">Hides the native BYD voice assistant so it does not interrupt. The Shortcuts app (quick commands) disappears with it, it is part of the assistant. Reversible: turn the toggle off and restart the head unit, both come back. Before you uninstall DiKa, turn this toggle off, or the built-in assistant stays off.</string>
     <string name="settings_voice_disable_native_confirm_title">Disable the built-in assistant?</string>
-    <string name="settings_voice_disable_native_confirm_body">The built-in BYD assistant will be turned off in the car\'s system. The Shortcuts app (quick commands) disappears with it. Before you uninstall BYDMate, turn this toggle off, or the built-in assistant stays off. If the app is already uninstalled: install BYDMate again, turn the toggle off and restart the head unit.</string>
+    <string name="settings_voice_disable_native_confirm_body">The built-in BYD assistant will be turned off in the car\'s system. The Shortcuts app (quick commands) disappears with it. Before you uninstall DiKa, turn this toggle off, or the built-in assistant stays off. If the app is already uninstalled: install DiKa again, turn the toggle off and restart the head unit.</string>
     <string name="settings_voice_disable_native_confirm_button">Disable</string>
     <string name="settings_voice_native_assistant_reboot_note">Takes effect after restarting the head unit.</string>
     <string name="settings_widget_opacity_label">Opacity</string>
     <string name="settings_widget_scale_label">Size</string>
     <string name="settings_widget_tap_section_header">Widget tap</string>
     <string name="settings_widget_left_tap_zoning_label">Tap zoning</string>
-    <string name="settings_widget_left_tap_zoning_description">Left 1/3 - opens the selected app; the rest - BYDMate.</string>
+    <string name="settings_widget_left_tap_zoning_description">Left 1/3 - opens the selected app; the rest - DiKa.</string>
     <string name="settings_widget_left_tap_label">App for left tap</string>
     <string name="settings_widget_left_tap_description">Default is Yandex Navigator. If the app is removed, the tap will not work.</string>
     <string name="settings_widget_buttons_label">Widget buttons</string>
-    <string name="settings_widget_buttons_description">A single tap slides out 4 buttons, a double tap opens BYDMate. A button runs a rule with the "Button press" trigger.</string>
+    <string name="settings_widget_buttons_description">A single tap slides out 4 buttons, a double tap opens DiKa. A button runs a rule with the "Button press" trigger.</string>
     <string name="settings_app_units_header">Units and currency</string>
     <string name="settings_app_distance_label">Distance</string>
     <string name="settings_app_pressure_unit_label">Tire pressure</string>
@@ -457,7 +443,7 @@
     <string name="automation_trigger_night">Night</string>
     <string name="automation_trigger_dawn">Dawn</string>
     <string name="automation_trigger_dusk">Dusk</string>
-    <string name="automation_trigger_service_start">BYDMate startup</string>
+    <string name="automation_trigger_service_start">DiKa startup</string>
     <string name="automation_trigger_internet">Internet available</string>
     <string name="automation_add_condition_button">+ Add condition</string>
     <string name="automation_trigger_type_param">Parameter</string>
@@ -465,7 +451,7 @@
     <string name="automation_trigger_type_place_empty_hint">Add a place first with the Places button at the top</string>
     <string name="automation_trigger_type_time_of_day">Time of day</string>
     <string name="automation_trigger_type_schedule">Time / schedule</string>
-    <string name="automation_trigger_type_service_start">BYDMate startup</string>
+    <string name="automation_trigger_type_service_start">DiKa startup</string>
     <string name="automation_trigger_type_internet">Internet available</string>
     <string name="automation_trigger_type_button_press">Button press</string>
     <string name="automation_trigger_button_label">Button %1$d</string>
@@ -475,7 +461,7 @@
     <string name="automation_trigger_steering_key_single">single press</string>
     <string name="automation_trigger_steering_key_double">double press</string>
     <string name="automation_steering_key_occupied_projection">This key turns navigation on the instrument cluster on. Free it up in Settings, Display section, or pick another one.</string>
-    <string name="automation_steering_key_occupied_voice">This key calls the BYDMate voice assistant. Change the key in Settings, Assistant section, or pick another one.</string>
+    <string name="automation_steering_key_occupied_voice">This key calls the DiKa voice assistant. Change the key in Settings, Assistant section, or pick another one.</string>
     <string name="automation_steering_key_occupied_knob">The knob press is taken by play/pause. Turn it off in Settings, Display section, or pick another key.</string>
     <string name="automation_steering_key_occupied_split">This key toggles split screen. Free it up in Settings, Split screen section, or pick another one.</string>
     <string name="automation_trigger_type_voice">Voice</string>
@@ -553,7 +539,7 @@
     <string name="automation_speak_text_label">Text to speak</string>
     <string name="automation_agent_prompt_label">Prompt for the voice agent</string>
     <string name="automation_overlay_permission_title">Permission required</string>
-    <string name="automation_overlay_permission_text">Sound notifications are shown as a popup over other apps. Open system settings and enable \"Display over other apps\" for BYDMate.</string>
+    <string name="automation_overlay_permission_text">Sound notifications are shown as a popup over other apps. Open system settings and enable \"Display over other apps\" for DiKa.</string>
     <string name="automation_overlay_open_settings">Open settings</string>
     <string name="automation_overlay_later">Later</string>
     <string name="automation_tap_to_configure">Tap to configure...</string>
@@ -594,34 +580,7 @@
     <string name="place_edit_lon_label">Longitude</string>
     <string name="place_edit_radius_label">Radius, m</string>
     <string name="place_edit_error_min_radius">Minimum radius is 20 m</string>
-    <string name="welcome_step_indicator">Step %1$d of %2$d</string>
-    <string name="welcome_language_title">App language</string>
-    <string name="welcome_next_button">Next</string>
-    <string name="welcome_battery_section_title">Battery</string>
-    <string name="welcome_battery_capacity_hint">Check your car\'s specifications. Leopard 3: 72.9 kWh (BEV) or 31.8 kWh (PHEV)</string>
-    <string name="welcome_tariff_section_title">Tariffs</string>
-    <string name="welcome_tariff_home_label">Home AC charge (%1$s/kWh)</string>
-    <string name="welcome_tariff_dc_label">Fast DC charge (%1$s/kWh)</string>
-    <string name="welcome_autostart_step_title">Autostart on DiLink</string>
-    <string name="welcome_autostart_step_description">To make BYDMate start automatically when the head unit turns on:</string>
-    <string name="welcome_autostart_instruction_1">1. Tap the button on the right</string>
-    <string name="welcome_autostart_instruction_2">2. Find BYDMate in the list</string>
-    <string name="welcome_autostart_instruction_3">3. The switch must be OFF</string>
-    <string name="welcome_autostart_off_note">OFF = autostart ALLOWED. This is a blacklist: apps disabled in it CAN start by themselves.</string>
-    <string name="welcome_autostart_apk_update_warning">Check this setting after updating the APK!</string>
-    <string name="welcome_autostart_dilink_section_title">Alternative: via DiLink+ (Di+)</string>
-    <string name="welcome_autostart_dilink_hint">If autostart did not work, add this in Di+:</string>
-    <string name="welcome_autostart_dilink_instruction">Di+ -> Predefined -> Startup tasks</string>
-    <string name="welcome_autostart_command_copied_toast">Copied!</string>
-    <string name="welcome_autostart_command_explanation">打开应用 = \"open app\" + package name.\nFor two apps separated by semicolon:\n打开应用ru.yandex.yandexnavi;打开应用com.bydmate.app</string>
-    <string name="welcome_system_settings_section_title">System settings</string>
-    <string name="welcome_autostart_open_settings_button">Open autostart settings</string>
-    <string name="welcome_autostart_open_settings_error">Could not open DiLink autostart settings. App settings were opened.</string>
-    <string name="welcome_loading_default">Loading...</string>
-    <string name="welcome_back_button">Back</string>
-    <string name="welcome_saving_settings_status">Saving settings...</string>
-    <string name="welcome_updating_data_status">Updating data...</string>
-    <string name="welcome_importing_trips_status">Importing trips...</string>
+    <string name="common_back_button">Back</string>
     <string name="service_foreground_content_starting">Starting...</string>
     <string name="service_notification_soc_line">range: %1$s%2$s%3$s</string>
     <string name="service_notification_range_suffix"> ~%1$.0f km</string>
@@ -635,7 +594,7 @@
     <string name="widget_trip_km_value">%1$.1f km</string>
     <string name="widget_km_per_percent">%1$.1f</string>
     <string name="widget_voltage_value">%1$.1f V</string>
-    <string name="widget_toast_hidden">Widget hidden. Open BYDMate - it will return.</string>
+    <string name="widget_toast_hidden">Widget hidden. Open DiKa - it will return.</string>
     <string name="widget_button_no_rules">No rules for button %1$d</string>
     <string name="widget_trash_release">release - widget hidden</string>
     <string name="widget_trash_hint">drag here to hide</string>
@@ -696,8 +655,8 @@
     <string name="nav_tab_charges">Charging</string>
     <string name="nav_tab_automation">Automation</string>
     <string name="nav_tab_settings">Settings</string>
-    <string name="nav_autostart_dialog_title">BYDMate updated to v%1$s</string>
-    <string name="nav_autostart_dialog_body">Check that background work is not blocked:\n\nDiLink Settings - General - Disable background Apps - BYDMate - OFF\n\nIf the switch is ON, DiLink may kill the BYDMate service - then trips and GPS will not be recorded.</string>
+    <string name="nav_autostart_dialog_title">DiKa updated to v%1$s</string>
+    <string name="nav_autostart_dialog_body">Check that background work is not blocked:\n\nDiLink Settings - General - Disable background Apps - DiKa - OFF\n\nIf the switch is ON, DiLink may kill the DiKa service - then trips and GPS will not be recorded.</string>
     <string name="nav_autostart_dialog_button">Got it</string>
     <string name="nav_autostart_open_settings_error">Could not open DiLink autostart settings. App settings were opened.</string>
     <string name="applauncher_title">Choose app</string>
@@ -717,7 +676,7 @@
     <string name="battery_health_pumped_value">%1$.0f kWh</string>
     <string name="battery_health_avg_since_charge_label">since last charge</string>
     <string name="battery_health_avg_all_time_label">all time</string>
-    <string name="battery_health_avg_soc_hint" formatted="false">Time-weighted state of charge: the longer the battery sits charged, the higher the value. BYD LFP packs age slower when kept lower: storing at a high charge speeds up calendar aging. Guideline: below 65% is great, 65-85% is fine, above 85% consider charging later or less often. A 100% charge once every 1-2 weeks is still needed for cell balancing. Computed from BYDMate trip and charge history.</string>
+    <string name="battery_health_avg_soc_hint" formatted="false">Time-weighted state of charge: the longer the battery sits charged, the higher the value. BYD LFP packs age slower when kept lower: storing at a high charge speeds up calendar aging. Guideline: below 65% is great, 65-85% is fine, above 85% consider charging later or less often. A 100% charge once every 1-2 weeks is still needed for cell balancing. Computed from DiKa trip and charge history.</string>
     <string name="settings_tariff_trip_custom_chip">Custom</string>
     <string name="settings_unit_km">km</string>
     <string name="settings_unit_miles">miles</string>
@@ -741,7 +700,7 @@
     <string name="update_downloading_done">Downloaded. Installing...</string>
     <string name="update_downloading_paused">Paused...</string>
     <string name="update_download_error">Download error (code %1$d)</string>
-    <string name="update_download_notification_description">BYDMate update</string>
+    <string name="update_download_notification_description">DiKa update</string>
     <string name="update_downloading_start" formatted="false">Downloading: 0%</string>
     <string name="charges_day_today">today (%1$s)</string>
     <string name="charges_day_yesterday">yesterday</string>
@@ -860,7 +819,7 @@
     <string name="settings_tg_backup_disconnect">Disconnect</string>
     <string name="settings_tg_backup_hint">Create a bot in @BotFather, paste its token and tap “Check”. The archive is not encrypted, so the bot and the chat must be yours only.</string>
     <string name="settings_tg_backup_checking">Checking…</string>
-    <string name="settings_tg_backup_greeting">BYDMate is connected. Backups will arrive here.</string>
+    <string name="settings_tg_backup_greeting">DiKa is connected. Backups will arrive here.</string>
     <string name="settings_backup_share">Share</string>
     <string name="settings_backup_close">Close</string>
     <string name="settings_backup_share_hint">The archive holds your keys and trip history, share it only with someone you trust.</string>
@@ -882,7 +841,7 @@
     <string name="settings_backup_part_keys_desc">OpenRouter, ABRP, Telegram bot. Uncheck if you give the file to someone else.</string>
     <string name="settings_backup_part_absent">Not in the archive</string>
     <string name="backup_error_newer_archive">The backup was made by a newer app version (schema %1$d, current %2$d). Update the app before restoring.</string>
-    <string name="backup_error_not_bydmate_db">The database file in the backup is not a BYDMate database</string>
+    <string name="backup_error_not_dika_db">The database file in the backup is not a DiKa database</string>
     <string name="backup_error_merge_integrity">The database failed the integrity check after the merge with the backup</string>
     <string name="backup_error_export_integrity">The database snapshot for export failed the integrity check</string>
     <string name="backup_error_parts_mismatch">The backup file is damaged: its contents do not match its description</string>
@@ -1216,7 +1175,7 @@
     <string name="auto_msg_media_volume_missing">Action #%1$d: volume level not set</string>
     <!-- automation special triggers/actions -->
     <string name="auto_trig_place_enter">Enter «%1$s»</string>
-    <string name="auto_trig_service_start">BYDMate startup</string>
+    <string name="auto_trig_service_start">DiKa startup</string>
     <string name="auto_trig_network_available">Internet available</string>
     <string name="auto_act_media_volume">Media volume: 2</string>
     <string name="auto_trig_time_of_day_night">Night</string>
@@ -1418,19 +1377,19 @@
     <string name="settings_fid_recorder_file">File: %1$s</string>
     <string name="settings_fid_recorder_error">Not recording: %1$s</string>
     <string name="settings_quiet_notification_title">Quiet tracking notification</string>
-    <string name="settings_quiet_notification_desc">The BYDMate notification moves to the collapsed silent list with no status bar icon. It cannot be removed entirely: Android requires a notification for background work</string>
+    <string name="settings_quiet_notification_desc">The DiKa notification moves to the collapsed silent list with no status bar icon. It cannot be removed entirely: Android requires a notification for background work</string>
     <string name="settings_config_restore_desc">Current data will be replaced with the archive contents.</string>
     <string name="settings_autostart_header">Autostart</string>
-    <string name="settings_autostart_desc">BYDMate starts together with the car. If a firmware update broke autostart, re-enable it in the system setting</string>
+    <string name="settings_autostart_desc">DiKa starts together with the car. If a firmware update broke autostart, re-enable it in the system setting</string>
     <string name="settings_places_inline_hint">A point is added from the map or from the car\'s current position</string>
     <string name="settings_agent_debug_row_title">Testing &amp; debugging</string>
     <string name="settings_agent_debug_row_desc">Model test checks the connection, chat shows a text dialog with the agent</string>
 
     <!-- Donation dialog + support card -->
-    <string name="donate_auto_title">Thanks for using BYDMate</string>
-    <string name="donate_auto_body">The project is non-commercial and completely free, built purely out of enthusiasm. If BYDMate has been useful to you and you would like to say thanks, you can support development via Lava.top (worldwide and CIS cards, Apple Pay, PayPal, SBP), USDT on EVM networks, or ЮMoney.</string>
+    <string name="donate_auto_title">Thanks for using DiKa</string>
+    <string name="donate_auto_body">The project is non-commercial and completely free, built purely out of enthusiasm. If DiKa has been useful to you and you would like to say thanks, you can support development via Lava.top (worldwide and CIS cards, Apple Pay, PayPal, SBP), USDT on EVM networks, or ЮMoney.</string>
     <string name="donate_settings_title">Support the project</string>
-    <string name="donate_settings_body">BYDMate is non-commercial and free. If you would like to support development, pay via Lava.top (worldwide and CIS cards, Apple Pay, PayPal, SBP), send USDT on EVM networks, or use ЮMoney below.</string>
+    <string name="donate_settings_body">DiKa is non-commercial and free. If you would like to support development, pay via Lava.top (worldwide and CIS cards, Apple Pay, PayPal, SBP), send USDT on EVM networks, or use ЮMoney below.</string>
     <string name="donate_qr_hint">Point your phone\'s camera at the code</string>
     <string name="donate_address_label">USDT address · EVM networks</string>
     <string name="donate_copy_button">Copy address</string>
@@ -1444,7 +1403,7 @@
     <string name="donate_already_button">Already donated</string>
     <string name="donate_close_button">Close</string>
     <string name="settings_donate_header">Support</string>
-    <string name="settings_donate_card_body">BYDMate is free and non-commercial. If it\'s useful to you, you can support development.</string>
+    <string name="settings_donate_card_body">DiKa is free and non-commercial. If it\'s useful to you, you can support development.</string>
     <string name="settings_donate_button">Support the project</string>
 
     <!-- HUD navigation -->
@@ -1515,7 +1474,7 @@
     <string name="split_picker_title_narrow">Choose an app for the narrow pane (1/3)</string>
     <string name="split_freeform_reboot_hint">Split screen will activate after restarting the car</string>
     <string name="split_freeform_unsupported_hint">Split screen is not available on this car\'s firmware</string>
-    <string name="navigate_maps_shortcut_failed">Maps did not accept the route: add a «Home» or «Work» Place in BYDMate</string>
+    <string name="navigate_maps_shortcut_failed">Maps did not accept the route: add a «Home» or «Work» Place in DiKa</string>
     <string name="split_launch_failed">Failed to launch split screen</string>
     <string name="split_launch_failed_adb">Failed to launch split screen: unlocked ADB is required</string>
     <!-- Automation action: split_screen -->
@@ -1579,10 +1538,10 @@
     <string name="settings_split_howto_body">Pick two apps and how to launch the split in the How to launch block.</string>
 
     <string name="settings_split_mechanism_title">Split mechanism</string>
-    <string name="settings_split_mechanism_freeform">BYDMate windows</string>
+    <string name="settings_split_mechanism_freeform">DiKa windows</string>
     <string name="settings_split_mechanism_native">Native split</string>
     <string name="settings_split_mechanism_native_hint">The split is done by the car\'s firmware. The look depends on the firmware: either two panes at one-third and two-thirds, or half and half with the second app picked on screen.</string>
-    <string name="settings_split_mechanism_platformized_hint">On this firmware the car itself splits the screen: the 1/3 and 2/3 panes, the divider and the swap gesture are native. BYDMate only starts the chosen pair and returns an app to its pane.</string>
+    <string name="settings_split_mechanism_platformized_hint">On this firmware the car itself splits the screen: the 1/3 and 2/3 panes, the divider and the swap gesture are native. DiKa only starts the chosen pair and returns an app to its pane.</string>
     <string name="settings_split_try_native_hint">Try the Native split mode.</string>
     <string name="settings_split_launch_header">How to launch</string>
     <string name="settings_split_key_title">Steering-wheel button</string>
@@ -1706,9 +1665,9 @@
     <string name="post_restore_download_asr">Download %1$d MB</string>
     <string name="post_restore_download">Download</string>
     <string name="post_restore_close">Close</string>
-    <string name="notif_channel_tracking_name">BYDMate Tracking</string>
+    <string name="notif_channel_tracking_name">DiKa Tracking</string>
     <string name="notif_channel_tracking_desc">Trip and charge tracking</string>
-    <string name="notif_channel_tracking_quiet_name">BYDMate Tracking (quiet)</string>
+    <string name="notif_channel_tracking_quiet_name">DiKa Tracking (quiet)</string>
     <string name="notif_channel_tracking_quiet_desc">Trip and charge tracking, collapsed in the shade</string>
     <string name="notif_channel_auto_silent_name">Automation Silent</string>
     <string name="notif_channel_auto_silent_desc">Silent automation notifications</string>
@@ -1732,8 +1691,8 @@
     <string name="automation_rule_limit">You can have at most %1$d automations</string>
     <string name="automation_import_save_failed">Could not add the automation: %1$s</string>
     <string name="automation_import_pick_title">Automation files in Download</string>
-    <string name="automation_import_pick_empty">No bydmate_rule_*.json files in the Download folder</string>
-    <string name="automation_import_invalid">Could not read the file: it is not a BYDMate automation</string>
+    <string name="automation_import_pick_empty">No dika_rule_*.json files in the Download folder</string>
+    <string name="automation_import_invalid">Could not read the file: it is not a DiKa automation</string>
     <string name="automation_import_bad_condition">Condition %1$d in the file is written incorrectly, this automation cannot be added</string>
     <string name="automation_import_bad_action">Action %1$d in the file is written incorrectly, this automation cannot be added</string>
     <string name="automation_import_too_many_actions">The file has more than %1$d actions, this automation cannot be added</string>
@@ -1795,7 +1754,7 @@
     <string name="dispatch_volume_invalid">Invalid volume level: %1$s</string>
     <string name="dispatch_package_missing">packageName not set</string>
     <string name="dispatch_app_not_installed">App not installed: %1$s</string>
-    <string name="dispatch_app_close_self">BYDMate does not close itself</string>
+    <string name="dispatch_app_close_self">DiKa does not close itself</string>
     <string name="dispatch_app_close_failed">Could not close the app: %1$s</string>
     <string name="dispatch_media_no_session">No player is running</string>
     <string name="dispatch_media_key_invalid">Unknown player command</string>
@@ -1854,7 +1813,7 @@
     <string name="tg_report_field_tires">Tire pressure</string>
     <string name="tg_report_field_battery_counter">Battery energy counter</string>
     <string name="tg_report_field_sentry">Sentry mode</string>
-    <string name="tg_report_header_off">BYDMate: car turned off on %1$s at %2$s</string>
+    <string name="tg_report_header_off">DiKa: car turned off on %1$s at %2$s</string>
     <string name="tg_report_map_link">Open on the map</string>
     <string name="tg_report_soc">charge %1$s</string>
     <string name="tg_report_soc_value">%1$d%%</string>
@@ -2128,7 +2087,7 @@
     <string name="tech_dtc_tg_sent">Sent to Telegram</string>
     <string name="tech_dtc_tg_failed">Could not send: %1$s</string>
     <string name="tech_dtc_tg_no_bot">No Telegram bot connected</string>
-    <string name="tech_dtc_tg_title">BYDMate · module faults</string>
+    <string name="tech_dtc_tg_title">DiKa · module faults</string>
     <string name="tech_dtc_tg_now">Present now:</string>
     <string name="tech_dtc_tg_old">Old:</string>
     <string name="tech_dtc_tg_checked">Checked %1$s, %2$s</string>
@@ -2153,7 +2112,7 @@
     <string name="tech_dtc_full_body">Body module 0x%1$X</string>
     <string name="tech_dtc_full_unknown">Module 0x%1$X</string>
     <string name="tech_dtc_no_diag_service">Not available: this car\'s firmware has no diagnostic service</string>
-    <string name="tech_dtc_read_only_firmware">On this firmware, BYDMate can only read codes and sensors; erasing and writing are not allowed</string>
+    <string name="tech_dtc_read_only_firmware">On this firmware, DiKa can only read codes and sensors; erasing and writing are not allowed</string>
     <string name="tech_fw_row_title">Module firmware</string>
     <string name="tech_fw_row_never">not checked</string>
     <string name="tech_fw_row_unchanged">unchanged</string>
@@ -2176,7 +2135,7 @@
     <string name="tech_fw_first">Read for the first time (%1$d)</string>
     <string name="tech_fw_silent">No answer (%1$d)</string>
     <string name="tech_fw_more">… more: %1$d</string>
-    <string name="tech_fw_tg_title">BYDMate · module firmware</string>
+    <string name="tech_fw_tg_title">DiKa · module firmware</string>
     <string name="tech_fw_tg_checked">Checked %1$s</string>
     <string name="tech_fw_tg_previous">Previous check: %1$s</string>
     <string name="tech_dtc_firmware_hint">Update the head unit to firmware 1.6.0 or newer</string>
@@ -2225,7 +2184,7 @@
     <string name="tech_dtc_src_exact">from the BYD manual for this model</string>
     <string name="tech_dtc_src_similar">from similar BYD models</string>
     <string name="tech_dtc_no_desc">No description of this code in the database</string>
-    <string name="tech_dtc_support_text">Diagnostic apps are usually paid, while BYDMate is free and non-commercial. Support helps add new useful features to it.</string>
+    <string name="tech_dtc_support_text">Diagnostic apps are usually paid, while DiKa is free and non-commercial. Support helps add new useful features to it.</string>
     <string name="tech_dtc_support_button">Support</string>
     <plurals name="tech_dtc_codes">
         <item quantity="one">%1$d code</item>
@@ -2480,8 +2439,6 @@
     <string name="setup_test_ok">It works!</string>
     <string name="setup_test_answer_quoted">\"%1$s\"</string>
     <string name="setup_test_failed_generic">Did not work. Press the button and say it again.</string>
-    <string name="welcome_finish_done">Done</string>
-    <string name="welcome_setup_assistant">Set up assistant</string>
 
     <!-- Assistant settings pages & custom currency -->
     <string name="settings_assistant_status_on">Assistant is on</string>
@@ -2540,12 +2497,12 @@
     <string name="settings_lang_ready">Everything is ready for this language</string>
     <string name="settings_agent_locked_desc">For this language the assistant works online only</string>
 
-    <!-- Setup presets (bydmate_setup_*.json) -->
+    <!-- Setup presets (dika_setup_*.json) -->
     <string name="settings_preset_header">Settings preset</string>
     <string name="settings_preset_save_title">Save preset</string>
-    <string name="settings_preset_save_desc">bydmate_setup_*.json file in Downloads: settings only, no keys, places, or trips</string>
+    <string name="settings_preset_save_desc">dika_setup_*.json file in Downloads: settings only, no keys, places, or trips</string>
     <string name="settings_preset_apply_title">Apply preset</string>
-    <string name="settings_preset_apply_desc">Pick a bydmate_setup_*.json file from Downloads and review changes before applying</string>
+    <string name="settings_preset_apply_desc">Pick a dika_setup_*.json file from Downloads and review changes before applying</string>
     <string name="settings_preset_apply_button">Choose file</string>
     <string name="settings_preset_applied">Preset applied: %1$d settings updated</string>
     <string name="settings_preset_name_title">Save preset</string>
@@ -2554,10 +2511,10 @@
     <string name="settings_preset_saved_title">Preset saved</string>
     <string name="settings_preset_saved_file">Saved to Downloads: %1$s</string>
     <string name="settings_preset_pick_title">Choose preset</string>
-    <string name="settings_preset_pick_empty">No bydmate_setup_*.json files found in Downloads</string>
+    <string name="settings_preset_pick_empty">No dika_setup_*.json files found in Downloads</string>
     <string name="settings_preset_error_too_large">File is too large: a settings preset cannot exceed 64 KB</string>
     <string name="settings_preset_error_invalid">Could not read preset: file is corrupted or has an invalid format</string>
-    <string name="settings_preset_error_newer_version">This preset was created in a newer version of BYDMate. Please update the app</string>
+    <string name="settings_preset_error_newer_version">This preset was created in a newer version of DiKa. Please update the app</string>
     <string name="settings_preset_preview_title_fallback">Apply preset</string>
     <string name="settings_preset_preview_summary">Settings to change: %1$d (unchanged: %2$d)</string>
     <string name="settings_preset_preview_nothing">All settings in this preset already match your current configuration or were skipped.</string>
@@ -2619,7 +2576,7 @@
     <string name="settings_hu_cpu_label">CPU</string>
     <string name="settings_hu_temp_label">Temperature</string>
     <string name="settings_hu_ram_label">Memory (RAM)</string>
-    <string name="settings_hu_app_pss_label">BYDMate (PSS)</string>
+    <string name="settings_hu_app_pss_label">DiKa (PSS)</string>
     <string name="settings_hu_ram_value">%1$d / %2$d MB (%3$d%%)</string>
     <string name="settings_hu_mb_value">%1$d MB</string>
     <string name="settings_hu_thermal_none">Normal</string>
@@ -2688,7 +2645,6 @@
     <string name="settings_help_guides_desc">Built-in release notes and the user guide work offline. Quick checks for ADB, autostart, and log recording are in Status &amp; Monitor.</string>
     <string name="settings_help_resets_header">Diagnostic resets</string>
     <string name="settings_about_version_label">App version</string>
-    <string name="welcome_restore_backup_link">Have a backup or preset? Restore ›</string>
     <string name="docs_changelog_title">What\'s new</string>
     <string name="docs_changelog_subtitle">Release history and new features by version</string>
     <string name="docs_guide_title">User guide</string>
@@ -2719,7 +2675,7 @@
     <string name="yir_brand_slogan">The second brain for your BYD</string>
 
     <string name="yir_role_first_miles_title">FIRST MILES</string>
-    <string name="yir_role_first_miles_subtitle">Just joined BYDMate, records ahead</string>
+    <string name="yir_role_first_miles_subtitle">Just joined DiKa, records ahead</string>
     <string name="yir_role_hybrid_trickster_title">HYBRID TRICKSTER</string>
     <string name="yir_role_hybrid_trickster_subtitle">Bought a hybrid, drives it like an EV</string>
     <string name="yir_role_all_range_tank_title">ALL-RANGE TANK</string>
@@ -2834,7 +2790,7 @@
     <string name="yir_badge_cd">Open 2026 Year in Review</string>
     <string name="yir_unlock_badge">Secret holiday gift · 2026</string>
     <string name="yir_unlock_title">2 holiday assistant personas unlocked!</string>
-    <string name="yir_unlock_subtitle">Thank you for spending 2026 with BYDMate! Happy holidays and safe roads. Try the new personas right now:</string>
+    <string name="yir_unlock_subtitle">Thank you for spending 2026 with DiKa! Happy holidays and safe roads. Try the new personas right now:</string>
     <string name="yir_unlock_santa_title">Bad Santa</string>
     <string name="yir_unlock_santa_tag">18+</string>
     <string name="yir_unlock_santa_desc">Grumpy dark humor and rough Bad Santa banter. Executes car commands cleanly and keeps every number honest.</string>

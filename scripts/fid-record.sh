@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Diagnostic fid recorder on the head unit: subscribes the helper daemon to every fid of whole
-# BYD devices and writes each changed value to /sdcard/Download/bydmate_fidrec_<stamp>.txt.
+# BYD devices and writes each changed value to /sdcard/Download/dika_fidrec_<stamp>.txt.
 # logcat gets the summary only. -test builds only (the receiver ignores a public APK).
 # The same recorder is switchable in the app: Настройки -> «Приложение и данные» -> «Регистратор датчиков».
 #
@@ -14,8 +14,8 @@
 set -euo pipefail
 
 ADB_TARGET="${ADB_TARGET:-192.168.2.69:5555}"
-PKG="com.bydmate.app"
-ACTION="com.bydmate.app.FID_RECORD"
+PKG="com.dika.app"
+ACTION="com.dika.app.FID_RECORD"
 
 cmd="${1:-status}"
 devs="${2:-}"
@@ -29,9 +29,9 @@ case "$cmd" in
     adb -s "$ADB_TARGET" logcat -s FidRec
     ;;
   pull)
-    # Newest by name: the file name carries the start stamp (bydmate_fidrec_yyyyMMdd_HHmmss.txt),
+    # Newest by name: the file name carries the start stamp (dika_fidrec_yyyyMMdd_HHmmss.txt),
     # so the last line of a plain sort is the last run — the biggest file is usually an older one.
-    adb -s "$ADB_TARGET" shell ls /sdcard/Download/bydmate_fidrec_'*'.txt | sort | tail -1 | tr -d '\r' | \
+    adb -s "$ADB_TARGET" shell ls /sdcard/Download/dika_fidrec_'*'.txt | sort | tail -1 | tr -d '\r' | \
       xargs -I{} adb -s "$ADB_TARGET" pull {} .
     ;;
   watch)

@@ -1,4 +1,4 @@
-import com.bydmate.docs.GenerateInAppDocsTask
+import com.dika.docs.GenerateInAppDocsTask
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -21,11 +21,11 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.bydmate.app"
+    namespace = "com.dika.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.bydmate.app"
+        applicationId = "com.dika.app"
         minSdk = 29
         // targetSdk 29 matches TripInfo — grants full legacy file access
         // on DiLink Android 12 (requestLegacyExternalStorage works).
@@ -66,7 +66,7 @@ android {
         val variant = this
         variant.outputs.all {
             val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            output.outputFileName = "BYDMate-v${variant.versionName}.apk"
+            output.outputFileName = "DiKa-v${variant.versionName}.apk"
         }
     }
 
@@ -311,7 +311,7 @@ kover {
                     "*BuildConfig*",
                 )
                 // Compose screens are not the coverage target
-                packages("com.bydmate.app.ui")
+                packages("com.dika.app.ui")
             }
         }
     }

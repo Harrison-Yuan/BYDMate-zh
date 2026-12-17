@@ -1,10 +1,10 @@
 # Changelog
 
-All notable changes to BYDMate are listed here.
+All notable changes to DiKa are listed here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
+Full releases with APK builds: <https://github.com/AndyShaman/DiKa/releases>.
 
 ## [Unreleased]
 
@@ -19,9 +19,12 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 
 ### Changed
 - The default README is Chinese now: `README.md` holds the Chinese document, Russian moved to `README.ru.md`, and the language switcher, the docs links and the source of the built-in Russian guide follow the new names.
-- A brand-new install opens in the language of the head unit when BYDMate is translated into it (a Chinese car starts in Chinese, a Polish one in Polish), and in English otherwise. An install that already went through the wizard opens in Chinese: upstream kept Russian there because DiLink units ship zh or en system locales even in cars sold where Russian is spoken, and this build has no Russian installed base to protect. Settings still override either way.
-- User-visible text is maintained in Chinese and English only. The Belarusian, Spanish, Polish and Portuguese folders and the Russian strings this fork inherited are frozen, so anything new reads in English there, and `MissingTranslation` is switched off in the lint config to match; every new key still has to exist in the default `values/` folder. The Russian change log is frozen as upstream history. The rule is written down in `CONTRIBUTING.md`.
+- A brand-new install opens in Simplified Chinese; an English head unit opens in English, and every other system locale — Russian, Polish, anything without a bundled translation — also lands on Chinese instead of on a folder that only holds the older entries. An install that already picked a language keeps it, and Settings overrides either way.
+- User-visible text is maintained in Chinese and English only. The interface language picker offers the two, the Belarusian, Spanish, Polish and Portuguese folders are gone, and `MissingTranslation` stays off in the lint config while every new key still has to exist in the default `values/` folder, whose Russian strings are frozen as upstream history. The assistant's spoken language is untouched: still twelve of them. The rule is written down in `CONTRIBUTING.md`.
 - A fresh install starts on Chinese defaults — renminbi, 0.5464 CNY per kWh at home and 1.60 on public DC, AMap map tiles, AMap for routes, and BYD's own map for the cluster projection and the widget's left button — and the whole set lives in one file (`Region.kt`) instead of four, because a Chinese interface beside a Yandex default navigator makes 导航回家 launch an app the car does not have. Yandex, 2GIS, Waze, OSM tiles, the other currencies and tariffs all stay selectable, and anything already stored wins over a default; the tile picker gained a line saying which to choose in China.
+
+### Removed
+- The first-run wizard — its four steps of language, battery and tariffs, ADB check and autostart — is gone. A fresh install opens on the assistant tab and runs entirely on the `Region.kt` China defaults: the language moves under **Settings → Appearance**, battery capacity and tariffs under **Settings → Car & Tariffs**, the ADB check lives in the ADB status line at the top of Settings (it has its own "Check" button), and the autostart guide is the autostart screen in Settings. The wizard's `welcome_*` strings, `AutostartTrace.TRIGGER_WELCOME` and the two places that gated on `setup_completed` (trip import and the What's New badge) went with it; the flag is still written once on first launch so old stores keep working.
 
 ## [5.0.1] - 2026-12-13
 
@@ -59,7 +62,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Voice assistant: recent trips with hybrid fuel details, TRIP 1 / TRIP 2 counters, active tariff periods, local insight takeaways inside the stats summary, and last run status for each automation rule.
 - Voice assistant: switch app theme (auto, dark, light), check app service status and read-only head-unit load, search the offline User Guide, and answer what changed in app versions on demand.
 - Voice assistant: slotted driver memory and same-day conversation recall, push-to-talk barge-in to interrupt a reply, vehicle passport context, and full 11-language coverage.
-- Thank you to everyone who drove through 2026 with BYDMate! Wishing you happy upcoming holidays, Merry Christmas and a Happy New Year - good luck, good fortune and safe roads ahead. A small holiday gift is hidden inside this update - no spoilers, attentive drivers will spot it themselves, and the most active ones will find one more surprise inside )
+- Thank you to everyone who drove through 2026 with DiKa! Wishing you happy upcoming holidays, Merry Christmas and a Happy New Year - good luck, good fortune and safe roads ahead. A small holiday gift is hidden inside this update - no spoilers, attentive drivers will spot it themselves, and the most active ones will find one more surprise inside )
 
 ### Changed
 - Reduced voice assistant tool schema size by more than half for faster responses and lower token usage.
@@ -94,7 +97,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 ### Added
 - Spanish interface language (PR #500, thanks to `@kolmant`).
 - Offline Spanish support for the voice assistant (PR #499, thanks to `@kolmant`): the local Canary 180M speech recognition model downloads only when Spanish is selected, with a built-in dictionary of vehicle commands and questions, plus Mark and Sofia voices with bundled audio previews.
-- Settings → Service & Data → "Settings preset": save and apply a safe `bydmate_setup_*.json` file from the Download folder. The preset covers 9 areas: appearance and units, battery and consumption thresholds, widget, cluster, HUD, blind-spot camera, split screen, vehicle system and navigator, and assistant behavior. Keys, tokens, places, trips, tariffs, battery capacity, steering-wheel key codes, and auto-backup settings are excluded. Before applying, the app shows a diff summary and warnings (missing apps, permissions, reboot required, or assistant language change).
+- Settings → Service & Data → "Settings preset": save and apply a safe `dika_setup_*.json` file from the Download folder. The preset covers 9 areas: appearance and units, battery and consumption thresholds, widget, cluster, HUD, blind-spot camera, split screen, vehicle system and navigator, and assistant behavior. Keys, tokens, places, trips, tariffs, battery capacity, steering-wheel key codes, and auto-backup settings are excluded. Before applying, the app shows a diff summary and warnings (missing apps, permissions, reboot required, or assistant language change).
 - Telegram report: the Trip, TRIP 1, and TRIP 2 blocks now show the average outside temperature across recorded trips (including the current trip) when data is available (#392).
 - Telegram report: added a "Sentry mode" field showing whether sentry mode is active (when the car exposes this flag; off by default, enabled in report settings and in the rule action).
 
@@ -142,7 +145,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Removed interrupt-by-name: saying the agent's name no longer cuts off its reply, though a leading wake name is still stripped from commands. Press the steering-wheel button again to stop a reply.
 
 ### Fixed
-- Parked cars with sentry mode enabled on Android 12 (DiLink 5.0): when sentry mode wakes the head unit while the car is locked, BYDMate no longer mistakes it for the car starting. Rules using the "BYDMate startup" trigger (such as "Winter start") no longer fire, and the app no longer keeps the head unit awake until the driver returns. The same applies after background head-unit reboots while parked. Genuine starts, including remote preheating, work as before (#493).
+- Parked cars with sentry mode enabled on Android 12 (DiLink 5.0): when sentry mode wakes the head unit while the car is locked, DiKa no longer mistakes it for the car starting. Rules using the "DiKa startup" trigger (such as "Winter start") no longer fire, and the app no longer keeps the head unit awake until the driver returns. The same applies after background head-unit reboots while parked. Genuine starts, including remote preheating, work as before (#493).
 - In online assistant languages, the assistant now filters echo of its own voice reply just like in Russian and English, even when cloud transcription takes longer.
 
 ## [4.5.1] - 2026-11-27
@@ -152,7 +155,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Automation and voice assistant: "Steering wheel heating: level" action. On cars with multi-step heating (3 or 5 levels) it turns heating on and sets the chosen level, and the editor displays the exact number of levels reported by the car. On cars without level selection the app reports that clearly (#408).
 - Automation: "Bluetooth: device connected" and "Bluetooth: device disconnected" triggers. Pick a paired device (such as your phone) and fire a rule when it connects or disconnects. Uses standard Bluetooth permission granted at install time. When sharing a rule, the paired device is stripped so the recipient chooses their own (#486).
 - Automation: "Media: play / pause" toggle action.
-- Automation: steering-wheel button double-press trigger. In the "Steering-wheel button" trigger you can select double-press so one button can drive two rules. Buttons without a double-press rule behave with zero delay as before; when a double-press rule is configured, single-press waits under half a second to detect a second tap. Shared double-press rules require BYDMate 4.5.1 or newer (#451).
+- Automation: steering-wheel button double-press trigger. In the "Steering-wheel button" trigger you can select double-press so one button can drive two rules. Buttons without a double-press rule behave with zero delay as before; when a double-press rule is configured, single-press waits under half a second to detect a second tap. Shared double-press rules require DiKa 4.5.1 or newer (#451).
 - Currencies: Brazilian real (R$) and Indonesian rupiah (Rp) (#485).
 - Tyre pressure on the Car screen and in the Tyre sensors window can now be displayed in psi: Settings → Units and currency → Tyre pressure.
 - Live telemetry webhook: hybrid payload now includes fuel data (tank level, fuel range, litres, electric range, engine and battery mileage, engine RPM). ABRP payload is unchanged (#459).
@@ -161,12 +164,12 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Tyre sensors: ID writing is now enabled for Song L EV 2025 after confirming its tyre module response. Other models keep the same safety check and allow writing only when the module matches Leopard 3.
 
 ### Fixed
-- Parked cars on Android 12 (DiLink 5.0): when the head unit reboots on its own while the car is locked, BYDMate no longer starts while the screen is dark, and shuts down when the screen turns off if it started with the screen lit. Previously the app launched after every silent reboot and kept the head unit awake overnight.
+- Parked cars on Android 12 (DiLink 5.0): when the head unit reboots on its own while the car is locked, DiKa no longer starts while the screen is dark, and shuts down when the screen turns off if it started with the screen lit. Previously the app launched after every silent reboot and kept the head unit awake overnight.
 - Automation: renamed "Auto AC" to "Turn climate on" to match what it actually does; automatic climate mode uses the separate "Climate: auto mode" action (#453).
-- BYDMate helper daemon now restarts automatically as soon as wireless debugging comes back up on its own, eliminating up to 2.5-minute delays (#491).
-- Android 14 (UI7): BYDMate helper now finds the app when installed under a secondary Android user and grants its permissions (#472).
+- DiKa helper daemon now restarts automatically as soon as wireless debugging comes back up on its own, eliminating up to 2.5-minute delays (#491).
+- Android 14 (UI7): DiKa helper now finds the app when installed under a secondary Android user and grants its permissions (#472).
 - Projection to cluster on Android 13: fixed lookup of the required system call so cluster projection works again (#483).
-- Projection to cluster: on cars whose cluster cannot display projected apps, BYDMate now reports this instead of staying silent (#478).
+- Projection to cluster: on cars whose cluster cannot display projected apps, DiKa now reports this instead of staying silent (#478).
 - Car screen on Song Plus EV 2025 and similar models: battery power and current no longer stay at 0; the app now reads the alternate current encoding used by these firmwares (#429).
 - Car screen: if a car has no rear motor, the app remembers this and stops showing bogus rear motor and inverter temperatures on every launch (#403).
 - Automation: consecutive climate commands inside one rule are now spaced 0.15 s apart so the climate module does not drop commands such as temperature changes (#457).
@@ -205,7 +208,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Record logs: captures blind-spot camera frame brightness one second after opening to diagnose black camera windows (#409, #397).
 
 ### Fixed
-- Power-off Telegram report: the first line now includes the date (for example, "BYDMate: car turned off 14.11 at 18:42") so delayed messages still show which day the car stopped (#413).
+- Power-off Telegram report: the first line now includes the date (for example, "DiKa: car turned off 14.11 at 18:42") so delayed messages still show which day the car stopped (#413).
 - Car screen, "Full cycles": the count no longer drops to 1 after the car sleeps; the app retains the last battery energy counter until the car reports a fresh reading. The Charges screen uses the same logic.
 - Voice assistant: now knows how to raise, lower, and enable auto mode for the electric spoiler, and how to put those actions into rules (#383).
 - Offline voice commands: added short phrases to raise, lower, and turn on auto mode for the spoiler (#383).
@@ -233,7 +236,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 ### Added
 - Telegram report: added a "Battery temperature" option showing average battery temperature on its own line, plus min and max when reported (#414).
 - Blind-spot cameras: added a "Hide camera after" slider from 5 to 60 seconds ("no limit" by default). When a turn signal stays on for a long time, the camera and warning frame leave the screen after the timeout and return on the next turn signal.
-- Offline voice commands: "drive home", "route to work", "open navigator", and similar phrases now work without the AI agent. Routes go to the BYDMate "Home" or "Work" place, or fall back to the navigator's saved Home/Work address (#416).
+- Offline voice commands: "drive home", "route to work", "open navigator", and similar phrases now work without the AI agent. Routes go to the DiKa "Home" or "Work" place, or fall back to the navigator's saved Home/Work address (#416).
 - Blind-spot cameras: logs first-frame brightness and firmware camera descriptors on cars where the camera window stays black; unaffected cars behave identically (#409, #397).
 
 ### Fixed
@@ -327,7 +330,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 ### Fixed
 - Car screen → "Battery · history": last full charge and calibration dates now refresh immediately after a charge finishes instead of requiring a screen reopen.
 - Cluster music card (Song L and other non-UI7 cars): returns within a second after switching apps instead of disappearing for up to 10 seconds (#369).
-- Trips resume recording after a head-unit reset or firmware update when BYDMate was restored from backup; reset trip IDs are no longer mistaken for already-imported trips, and deleting a trip hides only that trip (#348).
+- Trips resume recording after a head-unit reset or firmware update when DiKa was restored from backup; reset trip IDs are no longer mistaken for already-imported trips, and deleting a trip hides only that trip (#348).
 - Voice assistant: replies are now clearly audible on cars with an external amplifier; the car ducks music as with the stock assistant and plays replies on the voice volume channel (#353).
 
 ## [4.0.2] - 2026-10-26
@@ -347,10 +350,10 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Voice assistant: replaced generic "No connection to server" errors with clear messages when provider credits are exhausted, the model is not found, or the request is rejected (#363).
 - Voice settings: removed the "Contacts access" item and post-restore check since call-by-name is not supported on DiLink.
 - Driver seat heating level 3 now engages properly on cars using the fallback seat channel (#341).
-- The app service no longer restarts and stays running while parked when BYDMate was open at power-off.
+- The app service no longer restarts and stays running while parked when DiKa was open at power-off.
 - Trips continue saving even if the head-unit clock once jumped ahead into the future; stuck sync recovers automatically, and "Reset trip source detection" re-reads vehicle history (#348).
 - Trip GPS tracks are still recorded when the head unit woke on its own before the drive while the car was off (#361).
-- HUD: on cars where windshield hints froze while Yandex Navigator stayed in the foreground, hints now keep updating whenever BYDMate's accessibility service is active (#325).
+- HUD: on cars where windshield hints froze while Yandex Navigator stayed in the foreground, hints now keep updating whenever DiKa's accessibility service is active (#325).
 
 ## [4.0.1] - 2026-10-14
 
@@ -376,23 +379,23 @@ Full releases with APK builds: <https://github.com/AndyShaman/BYDMate/releases>.
 - Maneuver arrow on HUD and cluster: clears properly after passing a turn and no longer disappears while stopped when the navigator is quiet (#294, #301).
 - Floating widget on cars where the cluster and projection displays run as separate apps (Leopard 8, DiLink 5.1): their background windows are no longer treated as foreground app switches on the center screen (#303).
 
-[Unreleased]: https://github.com/AndyShaman/BYDMate/compare/v5.0.1...HEAD
-[5.0.1]: https://github.com/AndyShaman/BYDMate/compare/v5.0.0...v5.0.1
-[5.0.0]: https://github.com/AndyShaman/BYDMate/compare/v4.7.1...v5.0.0
-[4.7.1]: https://github.com/AndyShaman/BYDMate/compare/v4.7.0...v4.7.1
-[4.7.0]: https://github.com/AndyShaman/BYDMate/compare/v4.6.0...v4.7.0
-[4.6.0]: https://github.com/AndyShaman/BYDMate/compare/v4.5.1...v4.6.0
-[4.5.1]: https://github.com/AndyShaman/BYDMate/compare/v4.5.0...v4.5.1
-[4.5.0]: https://github.com/AndyShaman/BYDMate/compare/v4.4.2...v4.5.0
-[4.4.2]: https://github.com/AndyShaman/BYDMate/compare/v4.4.1...v4.4.2
-[4.4.1]: https://github.com/AndyShaman/BYDMate/compare/v4.4.0...v4.4.1
-[4.4.0]: https://github.com/AndyShaman/BYDMate/compare/v4.3.2...v4.4.0
-[4.3.2]: https://github.com/AndyShaman/BYDMate/compare/v4.3.1...v4.3.2
-[4.3.1]: https://github.com/AndyShaman/BYDMate/compare/v4.3.0...v4.3.1
-[4.3.0]: https://github.com/AndyShaman/BYDMate/compare/v4.2.0...v4.3.0
-[4.2.0]: https://github.com/AndyShaman/BYDMate/compare/v4.1.0...v4.2.0
-[4.1.0]: https://github.com/AndyShaman/BYDMate/compare/v4.0.3...v4.1.0
-[4.0.3]: https://github.com/AndyShaman/BYDMate/compare/v4.0.2...v4.0.3
-[4.0.2]: https://github.com/AndyShaman/BYDMate/compare/v4.0.1...v4.0.2
-[4.0.1]: https://github.com/AndyShaman/BYDMate/compare/v4.0.0...v4.0.1
-[4.0.0]: https://github.com/AndyShaman/BYDMate/compare/v3.20.0...v4.0.0
+[Unreleased]: https://github.com/AndyShaman/DiKa/compare/v5.0.1...HEAD
+[5.0.1]: https://github.com/AndyShaman/DiKa/compare/v5.0.0...v5.0.1
+[5.0.0]: https://github.com/AndyShaman/DiKa/compare/v4.7.1...v5.0.0
+[4.7.1]: https://github.com/AndyShaman/DiKa/compare/v4.7.0...v4.7.1
+[4.7.0]: https://github.com/AndyShaman/DiKa/compare/v4.6.0...v4.7.0
+[4.6.0]: https://github.com/AndyShaman/DiKa/compare/v4.5.1...v4.6.0
+[4.5.1]: https://github.com/AndyShaman/DiKa/compare/v4.5.0...v4.5.1
+[4.5.0]: https://github.com/AndyShaman/DiKa/compare/v4.4.2...v4.5.0
+[4.4.2]: https://github.com/AndyShaman/DiKa/compare/v4.4.1...v4.4.2
+[4.4.1]: https://github.com/AndyShaman/DiKa/compare/v4.4.0...v4.4.1
+[4.4.0]: https://github.com/AndyShaman/DiKa/compare/v4.3.2...v4.4.0
+[4.3.2]: https://github.com/AndyShaman/DiKa/compare/v4.3.1...v4.3.2
+[4.3.1]: https://github.com/AndyShaman/DiKa/compare/v4.3.0...v4.3.1
+[4.3.0]: https://github.com/AndyShaman/DiKa/compare/v4.2.0...v4.3.0
+[4.2.0]: https://github.com/AndyShaman/DiKa/compare/v4.1.0...v4.2.0
+[4.1.0]: https://github.com/AndyShaman/DiKa/compare/v4.0.3...v4.1.0
+[4.0.3]: https://github.com/AndyShaman/DiKa/compare/v4.0.2...v4.0.3
+[4.0.2]: https://github.com/AndyShaman/DiKa/compare/v4.0.1...v4.0.2
+[4.0.1]: https://github.com/AndyShaman/DiKa/compare/v4.0.0...v4.0.1
+[4.0.0]: https://github.com/AndyShaman/DiKa/compare/v3.20.0...v4.0.0

@@ -1,4 +1,4 @@
-# BYDMate built-in voice commands, Spanish (normalized without accents).
+# DiKa built-in voice commands, Spanish (normalized without accents).
 
 # ---- Verbs ---------------------------------------------------------------------------------
 

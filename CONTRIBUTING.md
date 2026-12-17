@@ -1,16 +1,16 @@
 # Как участвовать
 
-BYDMate делает один человек в свободное время. Прочитайте это до того, как писать код, чтобы ваша работа не пропала.
+DiKa делает один человек в свободное время. Прочитайте это до того, как писать код, чтобы ваша работа не пропала.
 
 ## Что берём
 
-BYDMate - спутник машины BYD. В проект идут три вещи:
+DiKa - спутник машины BYD. В проект идут три вещи:
 
 - данные машины: расход, батарея, поездки, зарядки;
 - управление машиной: автоматизация, голос;
 - вывод на штатные экраны: приборка, лобовое стекло, разделение экрана.
 
-Не берём внешние сервисы, свои плееры, встраивание чужих приложений и починку штатных приложений магнитолы. Системные функции магнитолы чиним в двух случаях: без них не работает сам BYDMate (восстановление ADB) или не работают функции самой машины: ключ NFC, управление с телефона, обновления («Облако BYD через Wi-Fi»). Остальное, например точку доступа Wi-Fi, не берём.
+Не берём внешние сервисы, свои плееры, встраивание чужих приложений и починку штатных приложений магнитолы. Системные функции магнитолы чиним в двух случаях: без них не работает сам DiKa (восстановление ADB) или не работают функции самой машины: ключ NFC, управление с телефона, обновления («Облако BYD через Wi-Fi»). Остальное, например точку доступа Wi-Fi, не берём.
 
 Функции под одного человека или одну комплектацию тоже не берём, даже если правка небольшая.
 
@@ -33,23 +33,24 @@ BYDMate - спутник машины BYD. В проект идут три ве�
 
 **中文**
 
-这个 fork 只服务中国车主，所以**用户可见的文案只维护中文和英语**，其余语言不再追补翻译。
+这个 fork 只服务中国车主，所以**用户可见的文案只维护中文和英语**。界面语言在设置里也只有这两项可选，
+`values-be`、`values-es`、`values-pl`、`values-pt` 四个资源目录已经删除。
 
 - 新增界面字符串：写进默认的 `app/src/main/res/values/strings.xml`（用英文写）和 `values-zh/strings.xml`（中文）。
-  `values-be`、`values-es`、`values-pl`、`values-pt` 以及 `values/` 里已有的俄语文案一并冻结：这些语言在设置里仍然可选，
-  只是新条目会退回英文。语音短语表、提示语等同理。
+  `values/` 里已有的俄语文案冻结，只在没被英文或中文覆盖的旧 key 上出现。语音短语表、提示语等同理。
+- 助手的**语音**语言（`VoiceLanguage`，十二种）和界面语言是两套独立设置，不受上面的收缩影响。
 - 为此在 `app/build.gradle.kts` 的 lint 里关掉了 `MissingTranslation`。`MissingDefaultResource` 仍然生效，
   所以**新 key 必须存在于默认 `values/`**，只写 `values-zh` 会让构建失败。
 - 更新日志只写 `CHANGELOG.zh.md` 与 `CHANGELOG.en.md`；`CHANGELOG.md`（俄语）是冻结的上游历史。
 - 三份 README 和内置指南（中 / 英 / 俄）都保留：删除俄语并不会省下什么（语音模型是运行时下载的），
   却会让每次 upstream 合并都变成冲突。同理，Yandex、2GIS、Waze、OSM 瓦片和其余助手语言留在应用里可选，
-  集中在中国区默认值上的改动都写在 `app/src/main/kotlin/com/bydmate/app/Region.kt`。
+  集中在中国区默认值上的改动都写在 `app/src/main/kotlin/com/dika/app/Region.kt`。
 
 **English**
 
-This fork serves owners of Chinese-market BYDs, so user-visible text is maintained in **Chinese and English only**.
-Add a new string to the default `values/strings.xml` (in English) and to `values-zh/strings.xml`; `values-be/es/pl/pt`
-and the inherited Russian texts are frozen, so those locales fall back to English for anything new.
+This fork serves owners of Chinese-market BYDs, so user-visible text is maintained in **Chinese and English only** —
+the interface language picker offers those two, and `values-be/es/pl/pt` were deleted. Add a new string to the default
+`values/strings.xml` (in English) and to `values-zh/strings.xml`; the inherited Russian texts in `values/` are frozen.
 `MissingTranslation` is disabled in `app/build.gradle.kts` for that reason, while `MissingDefaultResource` still
 requires every new key to exist in the default folder. Release notes go to `CHANGELOG.zh.md` and `CHANGELOG.en.md` —
 `CHANGELOG.md` (Russian) is frozen upstream history. The three READMEs and the bundled guides stay, because removing

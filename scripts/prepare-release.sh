@@ -17,7 +17,7 @@ CL="$ROOT/CHANGELOG.md"
 CL_EN="$ROOT/CHANGELOG.en.md"
 GRADLE_FILE="$ROOT/app/build.gradle.kts"
 DATE="$(date +%Y-%m-%d)"
-URL="https://github.com/AndyShaman/BYDMate"
+URL="https://github.com/AndyShaman/DiKa"
 
 # --- guard: both changelogs must exist ---
 if [ ! -f "$CL" ]; then
@@ -38,7 +38,7 @@ fi
 
 # --- guard: the hidden Alice / Smart Home / bridge features stay out of public notes ---
 # (v4.7.0 shipped a "канал Алисы" line into the release and announcements)
-PRIVATE='[Кк]анал[а-я]* [Аа]лис|[Аа]лис[а-я]* [Кк]анал|[Уу]мн[а-я]* [Дд]ом|[Aa]lice [Cc]hannel|[Ss]mart ?[Hh]ome|duckdns|bydmate-alice|bydmate-bridge|bridge\.ai-handler'
+PRIVATE='[Кк]анал[а-я]* [Аа]лис|[Аа]лис[а-я]* [Кк]анал|[Уу]мн[а-я]* [Дд]ом|[Aa]lice [Cc]hannel|[Ss]mart ?[Hh]ome|duckdns|dika-alice|dika-bridge|bridge\.ai-handler'
 
 check_unreleased() {
   local file="$1"
@@ -167,7 +167,7 @@ awk -v ver="$VER" '
 ' "$CL"
 
 # --- APK SHA-256 for the release notes (AC-12) ---
-APK="$ROOT/app/build/outputs/apk/release/BYDMate-v$VER.apk"
+APK="$ROOT/app/build/outputs/apk/release/DiKa-v$VER.apk"
 if [ -f "$APK" ]; then
   echo ""
   echo "SHA-256: $(shasum -a 256 "$APK" | cut -d' ' -f1)"

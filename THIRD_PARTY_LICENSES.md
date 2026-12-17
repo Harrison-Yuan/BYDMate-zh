@@ -2,7 +2,7 @@
 
 ## Bundled Fonts
 
-BYDMate bundles static TTF subsets of **Golos Text** and **Oswald** in `app/src/main/res/font/` for rendering the 2026 Year-in-Review card. Both font families are licensed under the **SIL Open Font License, Version 1.1**. The full license text is also packaged in the APK at `app/src/main/assets/licenses/OFL-1.1-FONTS.txt`.
+DiKa bundles static TTF subsets of **Golos Text** and **Oswald** in `app/src/main/res/font/` for rendering the 2026 Year-in-Review card. Both font families are licensed under the **SIL Open Font License, Version 1.1**. The full license text is also packaged in the APK at `app/src/main/assets/licenses/OFL-1.1-FONTS.txt`.
 
 - **Golos Text** (`yir_golos_medium.ttf`, `yir_golos_semibold.ttf`, `yir_golos_bold.ttf`):
   `Copyright 2019 The Golos Text Project Authors (https://github.com/googlefonts/golos-text)`

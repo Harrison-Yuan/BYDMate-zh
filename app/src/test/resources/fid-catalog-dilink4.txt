@@ -1,4 +1,4 @@
-# .research/fid-dumps/fid-catalog_alimzhan_dilink4_20260911.txt, trimmed to the device table and the symbols BYDMate reads.
+# .research/fid-dumps/fid-catalog_alimzhan_dilink4_20260911.txt, trimmed to the device table and the symbols DiKa reads.
 # Regenerate with scripts/native-stack/fid-symbols.py fixtures.
 Ac.AC_CTRL_MODE=1077936146
 Ac.AC_CTRL_MODE_SET=501219352

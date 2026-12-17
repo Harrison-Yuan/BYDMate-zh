@@ -1,4 +1,4 @@
-# GitHub #303, BYDMate 3.20.0, dump bydmate_logs_20261011_114600.txt lines 699-803 verbatim
+# GitHub #303, DiKa 3.20.0, dump dika_logs_20261011_114600.txt lines 699-803 verbatim
 device: BYD AUTO DiLink5.1
 android: 13 (SDK 33)
 widget_home_only=true home_packages=[com.android.launcher3, com.byd.mycar]

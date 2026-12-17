@@ -1,4 +1,4 @@
-# .research/fid-dumps/fid-catalog_crazyhack_songplus2022_dilink3_20260910.txt, trimmed to the device table and the symbols BYDMate reads.
+# .research/fid-dumps/fid-catalog_crazyhack_songplus2022_dilink3_20260910.txt, trimmed to the device table and the symbols DiKa reads.
 # Regenerate with scripts/native-stack/fid-symbols.py fixtures.
 Ac.AC_CTRL_MODE=330301458
 Ac.AC_CTRL_MODE_SET=501219352

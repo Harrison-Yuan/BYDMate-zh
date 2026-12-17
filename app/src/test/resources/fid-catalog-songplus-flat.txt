@@ -1,4 +1,4 @@
-# Song Plus 2022 DiLink 3.0, flat BYDAutoFeatureIds lines of the same dump as fid-catalog-songplus.txt, trimmed to the names BYDMate wants. Pins flat value == nested value.
+# Song Plus 2022 DiLink 3.0, flat BYDAutoFeatureIds lines of the same dump as fid-catalog-songplus.txt, trimmed to the names DiKa wants. Pins flat value == nested value.
 BYDAutoFeatureIds.AC_CTRL_MODE=330301458
 BYDAutoFeatureIds.AC_CTRL_MODE_SET=501219352
 BYDAutoFeatureIds.AC_CYCLE_MODE=330301460

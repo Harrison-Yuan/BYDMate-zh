@@ -1,0 +1,72 @@
+package com.dika.app.data.backup
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.Settings
+import com.dika.app.camera.BlindSpotPreferences
+import com.dika.app.data.repository.SettingsRepository
+import com.dika.app.data.vehicle.HelperBootstrap
+import com.dika.app.data.vehicle.HelperClient
+import com.dika.app.ui.widget.WidgetController
+import com.dika.app.ui.widget.WidgetPreferences
+import com.dika.app.voice.AsrModels
+import com.dika.app.voice.TtsModelManager
+import com.dika.app.voice.TtsVoiceCatalog
+import com.dika.app.voice.VoiceLanguage
+import com.dika.app.voice.recognitionReadyFor
+import com.dika.app.voice.online.OnlineVoiceCatalog
+import com.dika.app.voice.online.TtsRouter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** [PostRestoreProbes] over the real system: the same sources the features themselves read. */
+class AndroidPostRestoreProbes(
+    private val context: Context,
+    private val settingsRepository: SettingsRepository,
+    private val helperBootstrap: HelperBootstrap,
+    private val helperClient: HelperClient,
+    private val asrModels: AsrModels,
+    private val ttsModelManager: TtsModelManager,
+) : PostRestoreProbes {
+
+    override suspend fun toggles(): RestoredToggles {
+        // Voice/TTS: the "voice" prefs mirror is what VoiceGate and the key service read.
+        val voice = context.getSharedPreferences("voice", Context.MODE_PRIVATE)
+        return RestoredToggles(
+            widget = WidgetPreferences(context).isEnabled(),
+            blindSpot = BlindSpotPreferences(context).enabled,
+            voice = voice.getBoolean(SettingsRepository.KEY_VOICE_ENABLED, false),
+            agent = settingsRepository.isAgentEnabled(),
+            tts = voice.getBoolean(SettingsRepository.KEY_TTS_ENABLED, false),
+            ttsOffline = voice.getString("tts_source", TtsRouter.OFFLINE) !in ONLINE_TTS_SOURCES,
+            ttsVoiceId = voice.getString("tts_voice", TtsModelManager.DEFAULT_VOICE_ID)
+                ?: TtsModelManager.DEFAULT_VOICE_ID,
+            nativeAssistantDisabled =
+                settingsRepository.getString(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, "") == "true",
+        )
+    }
+
+    override fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(context)
+
+    override fun hasPermission(name: String): Boolean =
+        context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
+
+    override fun asrModelReady(): Boolean {
+        val voice = context.getSharedPreferences("voice", Context.MODE_PRIVATE)
+        val lang = VoiceLanguage.fromCode(voice.getString(VoiceLanguage.PREF_KEY, null))
+        return recognitionReadyFor(lang, asrModels)
+    }
+
+    override fun ttsVoiceReady(voiceId: String): Boolean = ttsModelManager.isReady(TtsVoiceCatalog.byId(voiceId))
+
+    override suspend fun grantOverlayViaDaemon(): Boolean =
+        helperBootstrap.ensureRunning() && helperClient.grantOverlayPermission()
+
+    override suspend fun attachWidget() = withContext(Dispatchers.Main) { WidgetController.attach(context, "post_restore") }
+
+    private companion object {
+        // Ids of the online backends wired into TtsRouter in VoiceModule; any other source value
+        // (including a legacy one) speaks through the downloaded offline voice.
+        val ONLINE_TTS_SOURCES = setOf(OnlineVoiceCatalog.GEMINI, OnlineVoiceCatalog.SEED, "minimax")
+    }
+}

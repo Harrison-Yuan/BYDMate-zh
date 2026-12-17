@@ -1,4 +1,4 @@
-# Yandex Navigator maneuver descriptions with the English interface, assembled from Kom-BYDMate's
+# Yandex Navigator maneuver descriptions with the English interface, assembled from Kom-DiKa's
 # examples («Turn right», «Take the 2nd exit») and the English phrases Kom and OpenBYD 2.5 parse.
 # Not captured from a car: no English Navigator log has reached us yet.
 # description	expected code (ours: 1 left, 2 right, 3/4 slight, 7/8 sharp, 9/10 u-turn, 11 straight,

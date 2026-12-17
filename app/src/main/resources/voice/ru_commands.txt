@@ -1,4 +1,4 @@
-# BYDMate built-in voice commands, Russian.
+# DiKa built-in voice commands, Russian.
 #
 # A phrase runs offline only when it equals one phrase of this file, word for word. Anything
 # else goes to the cloud agent (or gets «не понял» without it). "A и B" and "A а также B" run

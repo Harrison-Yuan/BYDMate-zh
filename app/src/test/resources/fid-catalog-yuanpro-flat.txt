@@ -1,4 +1,4 @@
-# Yuan Pro 2022 DiLink 3.0 (QKQ1.200816.002), issue #443: flat BYDAutoFeatureIds only, trimmed to the device table and the names BYDMate wants, plus 3 decoys.
+# Yuan Pro 2022 DiLink 3.0 (QKQ1.200816.002), issue #443: flat BYDAutoFeatureIds only, trimmed to the device table and the names DiKa wants, plus 3 decoys.
 BYDAutoConstants.BYDAUTO_DEVICE_AC=1000
 BYDAutoConstants.BYDAUTO_DEVICE_ADAS=1038
 BYDAutoConstants.BYDAUTO_DEVICE_AUDIO=1002
