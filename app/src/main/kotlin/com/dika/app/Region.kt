@@ -8,9 +8,9 @@ import com.dika.app.navdata.NavPackages
  *
  * The upstream project targets Russian and Belarusian owners; this build is for Chinese owners and
  * does not attempt to serve anyone else. Most values below are a DEFAULT, never a restriction: the
- * Yandex/2GIS/Waze deep links, the OSM tiles and the other assistant languages all stay in the app
- * and stay selected-able, because deleting them buys nothing (the speech models are downloaded at
- * runtime, not bundled) and keeping them is what lets this fork still pull upstream commits.
+ * Yandex/2GIS/Waze deep links and the other assistant languages all stay in the app and stay
+ * selected-able, because deleting them buys nothing (the speech models are downloaded at runtime,
+ * not bundled) and keeping them is what lets this fork still pull upstream commits.
  *
  * The interface language is the exception: only Chinese and English are offered, so the four other
  * upstream translations are gone from the picker rather than merely unfavoured.
@@ -46,10 +46,6 @@ object Region {
      * is used so a first cost figure reads plausible rather than inflated.
      */
     const val DC_TARIFF = "1.60"
-
-    /** OpenStreetMap tiles are unreachable and unmapped enough in China that a fresh install must
-     *  not start on them; AMap's road tiles need no API key and work on the head unit's network. */
-    const val MAP_TILE_SOURCE = "amap"
 
     /** «Навигатор для маршрутов» / 路线导航应用 of a fresh install. Resolved to a real package at
      *  launch by [com.dika.app.navdata.NavigatorRegistry], so BYD's build and AMap Auto both work. */

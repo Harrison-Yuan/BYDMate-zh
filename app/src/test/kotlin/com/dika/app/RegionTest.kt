@@ -23,7 +23,6 @@ class RegionTest {
     @Test fun `an install that never chose anything lands on the region settings`() {
         assertEquals("zh", Region.UI_LANGUAGE)
         assertEquals("CNY", Region.CURRENCY)
-        assertEquals("amap", Region.MAP_TILE_SOURCE)
         assertEquals(RouteNavigatorUris.AMAP, Region.ROUTE_NAVIGATOR)
         assertEquals("com.byd.automap", Region.PROJECTION_TARGET_PACKAGE)
         assertEquals("zh", decideLanguage())
@@ -43,7 +42,6 @@ class RegionTest {
         assertEquals(Region.CURRENCY, SettingsRepository.DEFAULT_CURRENCY)
         assertEquals(Region.HOME_TARIFF, SettingsRepository.DEFAULT_HOME_TARIFF)
         assertEquals(Region.DC_TARIFF, SettingsRepository.DEFAULT_DC_TARIFF)
-        assertEquals(Region.MAP_TILE_SOURCE, SettingsRepository.DEFAULT_MAP_TILE_SOURCE)
         assertEquals(Region.PROJECTION_TARGET_PACKAGE, com.dika.app.cluster.NAVI_PACKAGE)
         assertEquals(Region.WIDGET_LEFT_TAP_PACKAGE, WidgetPreferences.DEFAULT_LEFT_TAP_APP_PKG)
     }

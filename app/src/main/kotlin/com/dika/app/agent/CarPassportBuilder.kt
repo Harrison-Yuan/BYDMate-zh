@@ -28,7 +28,7 @@ data class CarPassportInput(
     val missingOptions: List<String> = emptyList(),
     val distanceUnit: String = "км",
     val pressureUnit: String = "бар",
-    val currency: String = "BYN",
+    val currency: String = "¥",
     val placeNames: List<String> = emptyList(),
     val enabledAutomationNames: List<String> = emptyList(),
 )
@@ -176,9 +176,11 @@ class CarPassportStore @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile private var modelName: String? = null
+    // The observers below overwrite all three on their first emission; until then a passport built for
+    // the first voice turn must not quote a currency this build never uses.
     @Volatile private var distanceUnit: String = "км"
     @Volatile private var pressureUnit: String = "бар"
-    @Volatile private var currency: String = "BYN"
+    @Volatile private var currency: String = "¥"
     @Volatile private var placeNames: List<String> = emptyList()
     @Volatile private var enabledRuleNames: List<String> = emptyList()
     @Volatile private var stickyMotorCount: Int? = null

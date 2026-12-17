@@ -46,7 +46,6 @@ fun PlacesInlineContent(viewModel: PlacesViewModel = hiltViewModel()) {
     val colors = BydTheme.colors
     val places by viewModel.places.collectAsStateWithLifecycle()
     val usageCounts by viewModel.usageCounts.collectAsStateWithLifecycle()
-    val tileSource by viewModel.mapTileSource.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
 
@@ -70,7 +69,6 @@ fun PlacesInlineContent(viewModel: PlacesViewModel = hiltViewModel()) {
     if (editing != null) {
         PlaceEditDialog(
             initial = editing,
-            tileSource = tileSource,
             onDismiss = { editing = null },
             onSave = { id, name, lat, lon, r ->
                 viewModel.save(id, name, lat, lon, r)
@@ -80,7 +78,6 @@ fun PlacesInlineContent(viewModel: PlacesViewModel = hiltViewModel()) {
     } else if (showAddDialog) {
         PlaceEditDialog(
             initial = null,
-            tileSource = tileSource,
             onDismiss = { showAddDialog = false },
             onSave = { id, name, lat, lon, r ->
                 viewModel.save(id, name, lat, lon, r)

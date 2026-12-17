@@ -106,8 +106,6 @@ class SetupPresetApplier(
         }
         (changes[SetupField.APP_CURRENCY_CUSTOM] as? SetupValue.Str)
             ?.let { room[SettingsRepository.KEY_CURRENCY_CUSTOM] = it.value }
-        (changes[SetupField.APP_MAP_TILE_SOURCE] as? SetupValue.Str)
-            ?.let { room[SettingsRepository.KEY_MAP_TILE_SOURCE] = it.value }
         (changes[SetupField.BATTERY_CHARGE_CONNECTOR] as? SetupValue.Str)
             ?.let { room[SettingsRepository.KEY_CHARGE_CONNECTOR] = it.value }
         (changes[SetupField.BATTERY_CONSUMPTION_GOOD] as? SetupValue.FloatVal)

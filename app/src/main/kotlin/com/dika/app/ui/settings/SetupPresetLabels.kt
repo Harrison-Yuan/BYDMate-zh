@@ -37,14 +37,13 @@ object SetupPresetLabels {
     )
 
     private val FIELD_TITLES: Map<SetupField, Int> = mapOf(
-        // App (9)
+        // App (8)
         SetupField.APP_LANGUAGE to R.string.settings_language_title,
         SetupField.APP_FONT_SCALE to R.string.settings_font_scale_title,
         SetupField.APP_UNITS to R.string.settings_app_distance_label,
         SetupField.APP_PRESSURE_UNIT to R.string.settings_app_pressure_unit_label,
         SetupField.APP_CURRENCY to R.string.settings_app_currency_label,
         SetupField.APP_CURRENCY_CUSTOM to R.string.settings_currency_custom_title,
-        SetupField.APP_MAP_TILE_SOURCE to R.string.settings_map_tile_source_label,
         SetupField.APP_AUTO_CHECK_UPDATES to R.string.settings_update_check_toggle_label,
         SetupField.APP_QUIET_NOTIFICATION to R.string.settings_quiet_notification_title,
         // Battery (4)
@@ -256,11 +255,6 @@ object SetupPresetLabels {
         return when (field) {
             SetupField.APP_LANGUAGE -> APP_LANGUAGES.firstOrNull { it.first == value }?.second ?: value
             SetupField.APP_CURRENCY -> formatCurrencyValue(context, value)
-            SetupField.APP_MAP_TILE_SOURCE -> when (value) {
-                "osm" -> "OpenStreetMap"
-                "amap" -> "Amap"
-                else -> value
-            }
             SetupField.BATTERY_CHARGE_CONNECTOR -> ChargeConnector.fromKey(value).label
             SetupField.ASSISTANT_VOICE_LANGUAGE -> VoiceLanguage.fromCode(value).nativeName
             else -> value

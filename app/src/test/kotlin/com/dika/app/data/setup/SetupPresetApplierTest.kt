@@ -172,7 +172,6 @@ class SetupPresetApplierTest {
                 SetupField.APP_LANGUAGE to SetupValue.Str("ru"),
                 SetupField.APP_UNITS to SetupValue.Str("km"),
                 SetupField.APP_PRESSURE_UNIT to SetupValue.Str("bar"),
-                SetupField.APP_MAP_TILE_SOURCE to SetupValue.Str("osm"),
                 SetupField.BATTERY_CHARGE_CONNECTOR to SetupValue.Str("gbt"),
             ),
         )
@@ -183,7 +182,6 @@ class SetupPresetApplierTest {
                 SetupField.APP_LANGUAGE to SetupValue.Str("zh"),
                 SetupField.APP_UNITS to SetupValue.Str("miles"),
                 SetupField.APP_PRESSURE_UNIT to SetupValue.Str("psi"),
-                SetupField.APP_MAP_TILE_SOURCE to SetupValue.Str("amap"),
                 SetupField.BATTERY_CHARGE_CONNECTOR to SetupValue.Str("ccs2"),
             ),
         )
@@ -191,12 +189,11 @@ class SetupPresetApplierTest {
         val preview = applier.preview(preset)
         val applied = applier.apply(preview)
 
-        assertEquals(5, applied)
+        assertEquals(4, applied)
         assertEquals(1, runtime.roomSettingsCalls.size)
         val room = runtime.roomSettingsCalls.single()
         assertEquals("miles", room[SettingsRepository.KEY_UNITS])
         assertEquals("psi", room[SettingsRepository.KEY_PRESSURE_UNIT])
-        assertEquals("amap", room[SettingsRepository.KEY_MAP_TILE_SOURCE])
         assertEquals("ccs2", room[SettingsRepository.KEY_CHARGE_CONNECTOR])
         assertFalse(SettingsRepository.KEY_CURRENCY in room)
         assertFalse(SettingsRepository.KEY_CURRENCY_CUSTOM in room)

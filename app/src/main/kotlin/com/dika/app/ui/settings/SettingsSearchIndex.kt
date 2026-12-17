@@ -171,8 +171,8 @@ object SettingsSearchIndex {
         SettingsSearchEntry(
             id = "appearance_units_currency",
             destination = SettingsDestination(SettingsSection.APPEARANCE),
-            titleRu = "Единицы измерения, валюта и карта",
-            titleEn = "Units, currency & map tiles",
+            titleRu = "Единицы измерения и валюта",
+            titleEn = "Units & currency",
             keywords = listOf(
                 "единицы",
                 "км",
@@ -181,13 +181,9 @@ object SettingsSearchIndex {
                 "psi",
                 "давление",
                 "валюта",
-                "карта",
-                "osm",
-                "amap",
                 "units",
                 "currency",
                 "pressure",
-                "map",
             ),
         ),
 

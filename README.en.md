@@ -93,7 +93,7 @@ The limits are the same for automation, the voice agent and quick voice commands
 | **Bat** | Battery health and "Car" | Card: SoH (Leopard 3, DiLink 3.0), temperature, 12V, cell balance, insulation. The "Car" tab (a tap on the card opens it too) with live battery, motor, climate, and tire parameters, including the front/rear power split in percent |
 | **DTC** | Module faults | "Diagnostics" card on the "Car" screen: fault codes from the car's modules with descriptions from BYD manuals, cluster warnings, time until the next service. Scanning only in P and only on a press, it changes nothing in the car. You can erase the codes by hand, this cannot be undone |
 | **DM-i** | Hybrids | The app detects a hybrid from the car's own counters. Battery and fuel range from the car, a «Fuel» card (tank, range, rpm, engine and battery mileage), litres and engine kilometres per trip from the car's counter, litre price per tariff period. Nothing changes on EVs |
-| **Map** | Route map | osmdroid (OpenStreetMap) in trip details |
+| **Map** | Route map | osmdroid with AMap tiles in trip details |
 | **Rules** | Automation | WHEN→THEN rules: parameter triggers → vehicle control commands |
 | **Cluster** | Projection to cluster | Mirrors the chosen app onto the instrument cluster with a steering-wheel button (right star by default) |
 | **HUD** | Windshield projection | Maneuvers, distance, and the speed limit sign from Yandex Navigator on the factory head-up display |
@@ -1178,10 +1178,10 @@ autoservice (command writes) ←  AutomationEngine   ←  Rules (Room DB)
 | Voice agent (LLM) | OpenRouter / Google / your own server | command text, vehicle state (SOC, climate, etc.), GPS coordinates for navigation requests | only after setting up a provider |
 | Agent web search | Exa / OpenRouter | search query text | a key is entered and the agent called the tool |
 | Weather (agent) | Open-Meteo | GPS coordinates or a place name (geocoding) | the agent called the tool |
-| Charging stations (agent) | Overpass (overpass-api.de, overpass.openstreetmap.fr); for Belarus also beta.by and Malanka | GPS coordinates go to Overpass; from beta.by and Malanka the common station list is downloaded, coordinates do not go there | the agent called the tool |
+| Charging stations (agent) | Overpass (overpass-api.de, overpass.openstreetmap.fr) | GPS coordinates go to Overpass | the agent called the tool |
 | "Where am I" (agent) | Overpass; if it does not answer, Nominatim (nominatim.openstreetmap.org) | GPS coordinates | the agent called the tool |
 | Online TTS voices | MiniMax / fal.ai / Replicate / OpenRouter | text of the spoken reply | only if an online voice is chosen |
-| Map in trip details | OpenStreetMap tile servers (or Amap, if chosen in Settings) | coordinates of the visible map area | when the trip map or the places editor is opened |
+| Map in trip details | AMap tile servers | coordinates of the visible map area | when the trip map or the places editor is opened |
 | Update check | GitHub API | nothing about you or the car: a request for the release list, versions are compared on the device. The update file is downloaded from GitHub only with the "Download and install" button | when the app is opened, at most once every 10 minutes; turned off with the "Check for updates" toggle in Settings → Help & About |
 | Internet check | Yandex and Quad9 DNS servers (77.88.8.8, 77.88.8.1, 9.9.9.9, port 53) | nothing, only a connection attempt | when the car gets a network; needed for the "internet available" automation trigger and for Telegram reports that waited for the network |
 | ABRP live telemetry | api.iternio.com (the ABRP server) | SOC, power, speed, temperatures, odometer, tire pressure, charging status, battery capacity, SoH, kWh of the current charging session, car model (coordinates only with a separate toggle, for following the car from a phone) | only after entering a token |
@@ -1257,7 +1257,6 @@ In **Settings** you can change:
 - **Consumption thresholds**: the bounds for color coding (green/yellow/red)
 - **Charging connector** (Settings → Car & Tariffs): the voice agent looks for chargers with this connector.
 - **Units and currency** (Settings → Appearance): "Distance" in kilometers or miles, and "Currency".
-- **Map tile source** (Settings → Appearance): OpenStreetMap or Amap for the map in the trip window.
 - **Updates** (Settings → Help & About): the "Check for updates" toggle and the "Check for updates now" button. The app offers a new version, but downloads and installs it only with your "Download and install" button.
 - **Language** and **Text size** (Settings → Appearance).
 - **Autostart** (Settings → Status & Monitor): DiKa starts together with the car. If autostart stopped working after a firmware update, the "Autostart setting" button opens the system setting where you turn it on.
@@ -1454,7 +1453,7 @@ cd DiKa
 
 - **Kotlin** 2.1 + **Jetpack Compose** + Material 3
 - **Room** (SQLite) + **Hilt** (DI) + **OkHttp**
-- **osmdroid** (OpenStreetMap) + **Coroutines/Flow**
+- **osmdroid** (AMap tiles) + **Coroutines/Flow**
 - Min SDK 29 / Target SDK 29 / Compile SDK 34
 
 ---

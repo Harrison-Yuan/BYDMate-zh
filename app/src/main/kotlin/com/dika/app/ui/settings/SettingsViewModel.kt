@@ -142,7 +142,9 @@ data class SettingsUiState(
     val units: String = SettingsRepository.DEFAULT_UNITS,
     val pressureUnit: String = SettingsRepository.DEFAULT_PRESSURE_UNIT,
     val currency: String = SettingsRepository.DEFAULT_CURRENCY,
-    val currencySymbol: String = "BYN",
+    // Taken from the list rather than written again, so the symbol shown before the first load cannot
+    // drift from the currency the loader resolves DEFAULT_CURRENCY to.
+    val currencySymbol: String = SettingsRepository.CURRENCIES.first().symbol,
     val chargeConnector: ChargeConnector = ChargeConnector.GBT,
     val appVersion: String = "0.0.0",
     val updateDialogState: UpdateState = UpdateState.Idle,
@@ -233,7 +235,6 @@ data class SettingsUiState(
     val tgLogAutoSendEnabled: Boolean = false,
     /** Status of the last fid-catalog dump. Null = idle. Red if starts with error prefix. */
     val fidDumpStatus: String? = null,
-    val mapTileSource: String = SettingsRepository.DEFAULT_MAP_TILE_SOURCE,
     // Voice settings
     val voiceEnabled: Boolean = false,
     val voiceKeycode: Int = 0,
@@ -543,7 +544,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val webhookUrl = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_URL, "")
             val webhookSecret = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_SECRET, "")
             val webhookSendLocation = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_SEND_LOCATION, "false") == "true"
-            val mapTileSource = settingsRepository.getMapTileSource()
             // Never chosen here (a reinstall after an uninstall with the toggle on): show what the
             // system has, so switching the toggle off brings the assistant back. The service's
             // reconcile still leaves the packages alone until the driver chooses.
@@ -631,7 +631,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     webhookUrl = webhookUrl,
                     webhookSecret = webhookSecret,
                     webhookSendLocation = webhookSendLocation,
-                    mapTileSource = mapTileSource,
                     disableNativeAssistant = disableNativeAssistant,
                     voiceEnabled = voiceEnabled,
                     voiceKeycode = voiceKeycode,
@@ -1222,13 +1221,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             }
             delay(2000)
             _uiState.update { it.copy(webhookSaveStatus = null) }
-        }
-    }
-
-    fun saveMapTileSource(source: String) {
-        _uiState.update { it.copy(mapTileSource = source) }
-        viewModelScope.launch {
-            settingsRepository.setMapTileSource(source)
         }
     }
 

@@ -7,7 +7,6 @@ import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.QueueDispatcher
 import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
@@ -20,28 +19,17 @@ import org.junit.Test
 class ChargerSearchClientTest {
 
     private lateinit var server: MockWebServer
-    private lateinit var beta: MockWebServer
-    private lateinit var gateway: MockWebServer
     private lateinit var client: ChargerSearchClient
 
     @Before fun setUp() {
         server = MockWebServer(); server.start()
-        // Nothing queued on the Belarus sources = they are down; chain tests queue answers.
-        beta = MockWebServer().apply { dispatcher = failFast(); start() }
-        gateway = MockWebServer().apply { dispatcher = failFast(); start() }
         client = ChargerSearchClient(OkHttpClient())
         client.endpoints = listOf(server.url("/api/interpreter").toString())
-        client.beta.url = beta.url("/map").toString()
-        client.gateway.baseUrl = gateway.url("/central-system/api/v1/").toString()
     }
 
     @After fun tearDown() {
         server.shutdown()
-        beta.shutdown()
-        gateway.shutdown()
     }
-
-    private fun failFast() = QueueDispatcher().apply { setFailFast(MockResponse().setResponseCode(503)) }
 
     // Field 28.09, measured from the head unit: overpass.openstreetmap.fr answered 4 of 4 small
     // queries in 0.5-1.4 s, overpass-api.de gave a 504 after 7.5 s and a 200 after 17.9 s. The
@@ -174,111 +162,30 @@ class ChargerSearchClientTest {
         assertEquals(null, s.connectors)
     }
 
-    // --- source chain: BETA -> Malanka gateway -> Overpass inside Belarus, Overpass elsewhere ---
+    // --- find(): Overpass is the only source, so it also carries the source label ---
 
-    private val betaFixture = requireNotNull(javaClass.classLoader?.getResource("beta/map-rsc-national-library.txt")).readText()
     private val osmOne = """{"elements":[{"type":"node","lat":54.5,"lon":30.4,"tags":{"name":"ЭЗС"}}]}"""
-    private val evika = """[{"id":"NDMw","name":"Минск, ул. Пулихова, 5","address":"Минск","latitude":53.89911,"longitude":27.575947,"status":"FULLY_USED"}]"""
 
-    // National Library, Minsk: the fixture's landmark.
-    private val libLat = 53.9313
-    private val libLon = 27.6461
-
-    @Test fun inside_belarus_the_beta_map_answers_first() = runTest {
-        beta.dispatcher = QueueDispatcher()
-        beta.enqueue(MockResponse().setBody(betaFixture))
-        val found = client.find(libLat, libLon, 30_000, ChargeConnector.GBT).getOrThrow()
-        assertEquals(ChargerSource.BETA, found.source)
-        assertEquals(8, found.stations.size)
-        assertEquals(0, gateway.requestCount)
-        assertEquals(0, server.requestCount)
-        val request = beta.takeRequest()
-        assertEquals("/map", request.path)
-        assertTrue(request.path!!.startsWith("/api/").not())
-    }
-
-    @Test fun the_radius_cuts_the_country_wide_list() = runTest {
-        beta.dispatcher = QueueDispatcher()
-        beta.enqueue(MockResponse().setBody(betaFixture))
-        val found = client.find(libLat, libLon, 1_000, ChargeConnector.GBT).getOrThrow()
-        assertEquals(7, found.stations.size)
-        assertTrue(found.stations.none { it.name.startsWith("ул. Навуковая") })
-    }
-
-    @Test fun beta_server_error_falls_back_to_the_gateway() = runTest {
-        // The three networks are asked in parallel: answer by path, not by arrival order.
-        gateway.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse =
-                if (request.path!!.contains("/evika/")) MockResponse().setBody(evika)
-                else MockResponse().setResponseCode(502)
-        }
-        val found = client.find(libLat, libLon, 30_000, ChargeConnector.GBT).getOrThrow()
-        assertEquals(ChargerSource.GATEWAY, found.source)
-        assertEquals(listOf("Evika"), found.stations.map { it.operator })
-        assertEquals(1, beta.requestCount)
-        assertEquals(0, server.requestCount)
-    }
-
-    @Test fun gateway_down_too_falls_back_to_overpass() = runTest {
+    @Test fun find_labels_the_answer_openstreetmap() = runTest {
         server.enqueue(MockResponse().setBody(osmOne))
-        val found = client.find(libLat, libLon, 30_000, ChargeConnector.GBT).getOrThrow()
+        val found = client.find(54.5, 30.4, 30_000, ChargeConnector.GBT).getOrThrow()
         assertEquals(ChargerSource.OSM, found.source)
-        assertEquals(1, beta.requestCount)
-        assertEquals(3, gateway.requestCount)
+        assertEquals("ЭЗС", found.stations.single().name)
     }
 
-    @Test fun outside_belarus_the_beta_map_is_never_asked() = runTest {
-        server.enqueue(MockResponse().setBody(osmOne))
-        val found = client.find(55.7558, 37.6173, 30_000, ChargeConnector.GBT).getOrThrow()
-        assertEquals(ChargerSource.OSM, found.source)
-        assertEquals(0, beta.requestCount)
-        assertEquals(0, gateway.requestCount)
-    }
-
-    // Vilnius lies inside the Belarus bounding box: BETA has nothing near it, so the chain goes on.
-    @Test fun beta_with_nothing_in_the_radius_falls_through() = runTest {
-        beta.dispatcher = QueueDispatcher()
-        beta.enqueue(MockResponse().setBody(betaFixture))
-        server.enqueue(MockResponse().setBody(osmOne))
-        val found = client.find(54.6872, 25.2797, 10_000, ChargeConnector.GBT).getOrThrow()
-        assertEquals(ChargerSource.OSM, found.source)
-        assertEquals(1, beta.requestCount)
-    }
-
-    // BETA answered "nothing here" and Overpass is down: that is still an answer, not an outage.
-    @Test fun an_empty_beta_answer_survives_an_overpass_outage() = runTest {
-        beta.dispatcher = QueueDispatcher()
-        beta.enqueue(MockResponse().setBody(betaFixture))
+    @Test fun overpass_down_is_a_failure() = runTest {
         server.enqueue(MockResponse().setResponseCode(504))
-        val found = client.find(52.1, 23.7, 5_000, ChargeConnector.GBT).getOrThrow()
-        assertEquals(ChargerSource.BETA, found.source)
-        assertTrue(found.stations.isEmpty())
-    }
-
-    @Test fun every_source_down_is_a_failure() = runTest {
-        server.enqueue(MockResponse().setResponseCode(504))
-        assertTrue(client.find(libLat, libLon, 30_000, ChargeConnector.GBT).isFailure)
+        assertTrue(client.find(54.5, 30.4, 30_000, ChargeConnector.GBT).isFailure)
     }
 
     @Test fun a_hanging_source_cannot_outlast_the_total_budget() = runBlocking {
         client.totalTimeoutMs = 500L
-        beta.dispatcher = QueueDispatcher()
-        beta.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val t0 = System.nanoTime()
-        val result = client.find(libLat, libLon, 30_000, ChargeConnector.GBT)
+        val result = client.find(54.5, 30.4, 30_000, ChargeConnector.GBT)
         val elapsedMs = (System.nanoTime() - t0) / 1_000_000
         assertTrue(result.isFailure)
         assertTrue("took ${elapsedMs}ms", elapsedMs < 3_000)
-    }
-
-    // A follow-up question and the route request right after it reuse the downloaded map.
-    @Test fun a_second_search_within_minutes_reuses_the_beta_map() = runTest {
-        beta.dispatcher = QueueDispatcher()
-        beta.enqueue(MockResponse().setBody(betaFixture))
-        client.find(libLat, libLon, 30_000, ChargeConnector.GBT).getOrThrow()
-        val again = client.find(libLat, libLon, 5_000, ChargeConnector.CCS2).getOrThrow()
-        assertEquals(ChargerSource.BETA, again.source)
-        assertEquals(1, beta.requestCount)
     }
 }
 

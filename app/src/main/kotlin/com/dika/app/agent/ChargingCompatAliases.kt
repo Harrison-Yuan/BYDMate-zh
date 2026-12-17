@@ -9,8 +9,6 @@ typealias StationStatus = com.dika.app.data.charging.StationStatus
 typealias StationConnector = com.dika.app.data.charging.StationConnector
 typealias ChargerConnector = com.dika.app.data.charging.ChargerConnector
 typealias ChargerStation = com.dika.app.data.charging.ChargerStation
-typealias BetaMapClient = com.dika.app.data.charging.BetaMapClient
-typealias MalankaGatewayClient = com.dika.app.data.charging.MalankaGatewayClient
 typealias ChargerSearchClient = com.dika.app.data.charging.ChargerSearchClient
 
 internal typealias LatLon = com.dika.app.data.charging.LatLon
@@ -21,5 +19,4 @@ internal typealias ConnectorSummary = com.dika.app.data.charging.ConnectorSummar
 internal typealias ChargerPick = com.dika.app.data.charging.ChargerPick
 internal typealias ChargerChoice = com.dika.app.data.charging.ChargerChoice
 internal typealias ChargerSelection = com.dika.app.data.charging.ChargerSelection
-internal typealias BetaMapParser = com.dika.app.data.charging.BetaMapParser
 internal typealias MapBadAnswer = com.dika.app.data.charging.MapBadAnswer

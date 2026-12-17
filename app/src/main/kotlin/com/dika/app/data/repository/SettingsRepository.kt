@@ -120,7 +120,6 @@ open class SettingsRepository @Inject constructor(
         /** "true" = a finished log recording goes to the bot by itself (#324). */
         const val KEY_TG_LOG_AUTO_SEND = "tg_log_auto_send"
         const val KEY_DATA_SOURCE = "data_source"
-        const val KEY_MAP_TILE_SOURCE = "map_tile_source"
         /** "true" hides the native BYD voice assistant (pm disable-user); default "false". */
         const val KEY_DISABLE_NATIVE_ASSISTANT = "disable_native_assistant"
         /** Confirmed car type (VehicleKindMonitor): "EV" or "HYBRID"; absent until confirmed. */
@@ -178,7 +177,6 @@ open class SettingsRepository @Inject constructor(
         const val DEFAULT_CURRENCY = Region.CURRENCY
         const val DEFAULT_CONSUMPTION_GOOD = "20"
         const val DEFAULT_CONSUMPTION_BAD = "30"
-        const val DEFAULT_MAP_TILE_SOURCE = Region.MAP_TILE_SOURCE // "osm" or "amap"
         const val RANGE_CALC_AUTO = "auto"
         const val RANGE_CALC_MANUAL = "manual"
         const val DEFAULT_RANGE_CALC_METHOD = RANGE_CALC_AUTO
@@ -257,8 +255,9 @@ open class SettingsRepository @Inject constructor(
     suspend fun getBatteryCapacity(): Double =
         getString(KEY_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY).parseNumericSetting() ?: 72.9
 
-    // A stored value that will not parse falls back to the region default, not to a literal: the
-    // two used to disagree (0.20/0.73 here against the BYN pair above) on a corrupted setting.
+    // An unparsable stored value falls back to the region default, and the default is read from
+    // Region once instead of being repeated as a literal here: the two used to disagree on a
+    // corrupted setting and quote tariffs in a currency this build does not use.
     suspend fun getHomeTariff(): Double =
         getString(KEY_HOME_TARIFF, DEFAULT_HOME_TARIFF).parseNumericSetting() ?: DEFAULT_HOME_TARIFF.toDouble()
 
@@ -402,12 +401,6 @@ open class SettingsRepository @Inject constructor(
 
     suspend fun setNativeKwhSanityDone() =
         setString(KEY_NATIVE_KWH_SANITY_DONE, "true")
-
-    suspend fun getMapTileSource(): String =
-        getString(KEY_MAP_TILE_SOURCE, DEFAULT_MAP_TILE_SOURCE)
-
-    suspend fun setMapTileSource(source: String) =
-        setString(KEY_MAP_TILE_SOURCE, source)
 
     suspend fun isIdleDrainV2CleanupDone(): Boolean =
         getString(KEY_IDLE_DRAIN_V2_CLEANUP, "false") == "true"

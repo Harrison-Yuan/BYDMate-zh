@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.dika.app.data.local.entity.PlaceEntity
 import com.dika.app.data.local.entity.TriggerDef
 import com.dika.app.data.repository.PlaceRepository
-import com.dika.app.data.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +22,6 @@ import javax.inject.Inject
 @HiltViewModel
 class PlacesViewModel @Inject constructor(
     private val placeRepository: PlaceRepository,
-    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     val places: StateFlow<List<PlaceEntity>> =
@@ -42,13 +40,7 @@ class PlacesViewModel @Inject constructor(
     private val _deleteBlocked = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     val deleteBlocked = _deleteBlocked.asSharedFlow()
 
-    private val _mapTileSource = MutableStateFlow(SettingsRepository.DEFAULT_MAP_TILE_SOURCE)
-    val mapTileSource: StateFlow<String> = _mapTileSource.asStateFlow()
-
     init {
-        viewModelScope.launch {
-            _mapTileSource.value = settingsRepository.getMapTileSource()
-        }
         // Refresh usage counts whenever the places list or the place references of the rules
         // change: the dialog outlives a rule edit, so counts taken when it first opened would go
         // stale. A rule firing (lastTriggeredAt, triggerCount) changes no reference and recounts

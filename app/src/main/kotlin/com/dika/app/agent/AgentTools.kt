@@ -31,7 +31,6 @@ import com.dika.app.data.charging.ChargerChoice
 import com.dika.app.data.charging.ChargerPick
 import com.dika.app.data.charging.ChargerSearchClient
 import com.dika.app.data.charging.ChargerSelection
-import com.dika.app.data.charging.ChargerSource
 import com.dika.app.data.charging.ChargerWhere
 import com.dika.app.data.charging.LatLon
 import com.dika.app.data.autoservice.AdbVerdictMonitor
@@ -1714,9 +1713,11 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         radiusKm: Int,
         trip: TripContext,
     ): String {
-        val connectorKnown = found.source == ChargerSource.BETA
-        // Gateway: a whole-station status for some networks only, so known when any pick has one,
-        // and it is the station's as a whole, not the car's connector's.
+        // Known from the answer, never from the name of the server: Overpass lists stations without
+        // reporting the car's connectors, so both flags stay false and the model says so.
+        val connectorKnown = choice.picks.any { it.summary != null }
+        // A source that reports the station as a whole but not the car's connector: the status is the
+        // station's, not the connector's.
         val stationScope = !connectorKnown && choice.picks.any { it.station.status != null }
         val where = if (choice.ahead == AheadOutcome.NO_COURSE || choice.ahead == AheadOutcome.NOT_ASKED) {
             ChargerWhere.AROUND

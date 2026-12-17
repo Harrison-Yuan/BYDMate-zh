@@ -119,6 +119,10 @@ object BackupParts {
         // read, but it was a secret once listed under KEYS, so it belongs here to keep an old
         // archive's dead key out of the shareable settings part instead of exporting it.
         "exa_api_key",
+        // The map-tile picker: AMap is the only source this build ships, so the stored choice is
+        // dead. Listed here so an archive from a build that offered OpenStreetMap cannot carry a
+        // selection nothing reads any more.
+        "map_tile_source",
     )
 
     fun tablesOf(part: BackupPart): List<String> = when (part) {

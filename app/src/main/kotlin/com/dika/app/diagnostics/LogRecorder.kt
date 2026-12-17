@@ -578,9 +578,8 @@ class LogRecorder internal constructor(
             // Power-off report in the helper daemon: arm, power off/on, send attempts, outcome.
             "OffReport:*",
             // Agent tools (where_am_i steps, failed weather requests) and the two Overpass
-            // clients behind where_am_i and find_chargers (per-server failures and answers),
-            // plus the two Belarus charger sources ahead of Overpass.
-            "AgentTools:*", "SettlementSearch:*", "ChargerSearchClient:*", "BetaMapClient:*", "MalankaGateway:*",
+            // clients behind where_am_i and find_chargers (per-server failures and answers).
+            "AgentTools:*", "SettlementSearch:*", "ChargerSearchClient:*",
             // Log audit 2026-10-06: tags that wrote only to logcat - the second guidance layout,
             // Amap broadcast failures, the cluster frame and probe, the split engines, the
             // HUD text transliterator, the knob, steering heat, the network edge monitor, the

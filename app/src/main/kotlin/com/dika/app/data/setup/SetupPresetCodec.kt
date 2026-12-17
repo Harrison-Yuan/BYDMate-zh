@@ -621,7 +621,6 @@ private object SetupFieldValidators {
             SetupField.APP_PRESSURE_UNIT to strIn(setOf("bar", "psi")),
             SetupField.APP_CURRENCY to strIn(currencies),
             SetupField.APP_CURRENCY_CUSTOM to customCurrency,
-            SetupField.APP_MAP_TILE_SOURCE to strIn(setOf("osm", "amap")),
             SetupField.APP_AUTO_CHECK_UPDATES to boolParser,
             SetupField.APP_QUIET_NOTIFICATION to boolParser,
             SetupField.BATTERY_CHARGE_CONNECTOR to strIn(connectors),

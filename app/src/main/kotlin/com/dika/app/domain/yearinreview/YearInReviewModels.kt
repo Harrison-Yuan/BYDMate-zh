@@ -105,7 +105,7 @@ data class YearInReviewInput(
     val batteryCapacityKwh: Double = 72.9,
     val customGoodThreshold: Double? = null,
     val customBadThreshold: Double? = null,
-    val currencySymbol: String = "BYN",
+    val currencySymbol: String = "¥",
     val activeRulesCount: Int = 0,
     val nowMs: Long = YearInReviewWindow.endCapMs(ZoneId.systemDefault()),
     val zone: ZoneId = ZoneId.systemDefault(),

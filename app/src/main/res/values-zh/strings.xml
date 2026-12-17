@@ -184,8 +184,6 @@
     <string name="settings_app_currency_label">货币</string>
     <string name="settings_charge_connector_label">充电接口</string>
     <string name="settings_charge_connector_desc">语音助手按此接口查找充电站</string>
-    <string name="settings_map_tile_source_label">地图源</string>
-    <string name="settings_map_tile_source_hint">行程地图和保存地点用哪家的地图瓦片。中国大陆请选高德。</string>
     <string name="settings_app_data_header">数据</string>
     <string name="settings_log_recording_start_button">录制日志</string>
     <string name="settings_log_recording_stop_button">停止录制</string>
@@ -1443,11 +1441,8 @@
     <string name="settings_error_dns">服务器不可达：车机网络无法解析该地址 (DNS)</string>
     <string name="settings_error_timeout">服务器未在规定时间内响应</string>
     <string name="settings_preset_hint_cloudflare">将地址中的 ACCOUNT_ID 替换为 Cloudflare 控制台中的账户 ID。免费约每天 450 次请求（glm-4.7-flash）。</string>
-    <string name="settings_preset_hint_vercel">每月 5$ 额度，无需银行卡。免费套餐部分模型可能返回 403 错误。</string>
     <string name="settings_preset_hint_kimi">每天 1000 次免费请求。</string>
-    <string name="settings_preset_hint_nanogpt">每月 8$ 订阅，加密货币支付。</string>
-    <string name="settings_preset_hint_deepseek">按量付费，莫斯科时间夜间五折。</string>
-    <string name="settings_preset_hint_mistral">免费，需手机验证。</string>
+    <string name="settings_preset_hint_deepseek">按量付费，北京时间 00:30–08:30 五折。</string>
     <string name="settings_model_primary">主模型</string>
     <string name="settings_model_fallback">备用模型</string>
     <string name="settings_model_none">无</string>

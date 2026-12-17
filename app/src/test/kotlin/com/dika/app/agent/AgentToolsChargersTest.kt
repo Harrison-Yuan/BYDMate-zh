@@ -22,18 +22,14 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
-import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.StringReader
 import java.time.Instant
 import kotlin.math.cos
 
@@ -186,71 +182,34 @@ class AgentToolsChargersTest {
         coVerify(exactly = 0) { dispatcher.dispatch(any(), any()) }
     }
 
-    // --- the answer the model reads, from the real BETA fixture (National Library, Minsk) ---
+    // --- the answer the model reads: the generic contract, from an OpenStreetMap list ---
 
-    private val betaFixture = requireNotNull(javaClass.classLoader?.getResource("beta/map-rsc-national-library.txt")).readText()
-    private val betaStations = BetaMapParser.parse(StringReader(betaFixture))
-
-    private suspend fun betaAnswer(args: String = "{}"): JSONObject {
+    // The shape of a charger entry: what every station carries, whatever the source reported.
+    @Test fun answer_contract_for_the_model() = runTest {
         tools.locationProvider = { 53.9313 to 27.6461 }
-        coEvery { chargerSearchClient.find(any(), any(), any(), any()) } returns
-            Result.success(ChargerSearchClient.Found(ChargerSource.BETA, betaStations))
-        return findChargers(args)
-    }
-
-    @Test fun beta_answer_contract_for_the_model() = runTest {
-        val out = betaAnswer()
-        assertEquals("beta.by", out.getString("status_source"))
+        coEvery { chargerSearchClient.find(any(), any(), any(), any()) } returns osm(
+            ChargerStation(
+                "Пр-т Независимости, 116",
+                address = "Минск, Пр-т Независимости, 116",
+                operator = "Beloruskafttrans",
+                lat = 53.930607,
+                lon = 27.647039,
+            ))
+        val out = findChargers()
         assertEquals("GB/T", out.getString("connector"))
-        assertTrue(out.getBoolean("connector_known"))
-        assertTrue(out.getBoolean("status_known"))
         assertEquals("around", out.getString("where"))
         assertEquals(30, out.getInt("radius_km"))
         val first = out.getJSONArray("chargers").getJSONObject(0)
-        assertEquals("Пр-т Независимости, 116 (TZone)", first.getString("name"))
+        assertEquals("Пр-т Независимости, 116", first.getString("name"))
         assertEquals("Минск, Пр-т Независимости, 116", first.getString("address"))
-        assertEquals("Malanka", first.getString("operator"))
+        assertEquals("Beloruskafttrans", first.getString("operator"))
         assertEquals(0.1, first.getDouble("distance_km"), 0.0)
         assertEquals("юго-восток", first.getString("direction_from_car"))
         assertEquals(53.930607, first.getDouble("lat"), 1e-9)
         assertEquals(27.647039, first.getDouble("lon"), 1e-9)
-        assertEquals("free", first.getString("status"))
-        assertEquals(1, first.getInt("connectors_total"))
-        assertEquals(1, first.getInt("connectors_free"))
-        assertEquals(50, first.getInt("max_power_kw"))
-        assertEquals(0.73, first.getDouble("price_per_kwh"), 1e-9)
-        assertEquals("BYN", first.getString("currency"))
-        assertEquals(10, first.getInt("status_age_min"))
-        assertFalse(first.has("status_stale"))
-        assertFalse(first.has("connectors_unknown"))
-        assertEquals("connector", out.getString("status_scope"))
         val note = out.getString("note")
         assertTrue(note, note.contains("по прямой"))
         assertTrue(note, note.contains("navigate_to"))
-    }
-
-    // Type2-only №46 is left out for a GB/T car; busy and broken GB/T stations stay, marked.
-    @Test fun beta_answer_keeps_busy_and_broken_gbt_stations_and_drops_other_types() = runTest {
-        val out = betaAnswer()
-        val names = out.chargerNames()
-        assertEquals(7, names.size)
-        assertTrue(names.none { it.startsWith("№46") })
-        val chargers = out.getJSONArray("chargers")
-        val byName = (0 until chargers.length()).map { chargers.getJSONObject(it) }.associateBy { it.getString("name") }
-        val busy = byName.getValue("Петра Мстиславца 22а, Минск")
-        assertEquals("busy", busy.getString("status"))
-        assertEquals(0, busy.getInt("connectors_free"))
-        assertEquals(4, busy.getInt("connectors_total"))
-        assertEquals("unavailable", byName.getValue("ТД Азербайджан (forEVo,7)").getString("status"))
-    }
-
-    // Occupancy imported hours or months ago is not "free now".
-    @Test fun old_status_is_flagged_stale() = runTest {
-        val chargers = betaAnswer().getJSONArray("chargers")
-        val stale = (0 until chargers.length()).map { chargers.getJSONObject(it) }
-            .single { it.getString("name").startsWith("№48") }
-        assertTrue(stale.getBoolean("status_stale"))
-        assertTrue(stale.getInt("status_age_min") > 60 * 24 * 40)
     }
 
     // «Разъём для зарядки» in Settings reaches the search and the answer.
@@ -258,71 +217,20 @@ class AgentToolsChargersTest {
         coEvery { settingsRepository.getChargeConnector() } returns ChargeConnector.CCS2
         tools.locationProvider = { 53.9313 to 27.6461 }
         coEvery { chargerSearchClient.find(any(), any(), any(), ChargeConnector.CCS2) } returns
-            Result.success(ChargerSearchClient.Found(ChargerSource.BETA, betaStations))
+            osm(station("Мстиславца 6", 53.93, 27.65))
         val out = findChargers()
         assertEquals("CCS2", out.getString("connector"))
-        assertTrue(out.chargerNames().contains("№48 - 40 кВт - Мстиславца 6"))
-        assertTrue(out.chargerNames().none { it.startsWith("Петра Мстиславца") })
+        assertEquals(listOf("Мстиславца 6"), out.chargerNames())
+        coVerify { chargerSearchClient.find(any(), any(), any(), ChargeConnector.CCS2) }
     }
 
     @Test fun connector_asked_by_voice_overrides_the_setting() = runTest {
-        val out = betaAnswer("""{"connector":"Type2"}""")
-        assertEquals("Type2", out.getString("connector"))
-        assertTrue(out.chargerNames().any { it.startsWith("№46") })
-        coVerify { chargerSearchClient.find(any(), any(), any(), ChargeConnector.TYPE2) }
-    }
-
-    @Test fun no_station_with_the_cars_connector_says_so() = runTest {
         tools.locationProvider = { 53.9313 to 27.6461 }
-        coEvery { chargerSearchClient.find(any(), any(), any(), any()) } returns Result.success(
-            ChargerSearchClient.Found(ChargerSource.BETA, betaStations.filter { it.name.startsWith("№46") }))
-        val out = findChargers()
-        assertEquals(listOf("№46 - 2×22 кВт (Type 2-Type 2) - Мстиславца 6 Минск"), out.chargerNames())
-        val station = out.getJSONArray("chargers").getJSONObject(0)
-        assertEquals(JSONArray().put("Type2").toString(), station.getJSONArray("connector_types").toString())
-        assertFalse(station.has("connectors_total"))
-        assertTrue(out.getString("note").contains("GB/T"))
-    }
-
-    // Gateway: stations and a whole-station status for some networks, no connectors.
-    @Test fun gateway_answer_says_connectors_are_unknown() = runTest {
-        tools.locationProvider = { 53.9 to 27.56 }
-        coEvery { chargerSearchClient.find(any(), any(), any(), any()) } returns Result.success(
-            ChargerSearchClient.Found(ChargerSource.GATEWAY, listOf(
-                station("Пулихова", 53.899, 27.576).copy(operator = "Evika", status = StationStatus.BUSY),
-                station("TZone", 53.884, 27.427).copy(operator = "Malanka"),
-            )))
-        val out = findChargers()
-        assertEquals("malanka_gateway", out.getString("status_source"))
-        assertFalse(out.getBoolean("connector_known"))
-        assertTrue(out.getBoolean("status_known"))
-        // The status is the whole station's, not the car's connector's.
-        assertEquals("station", out.getString("status_scope"))
-        assertTrue(out.getString("note").contains("занятость по станции целиком, про разъём машины неизвестно"))
-        val first = out.getJSONArray("chargers").getJSONObject(0)
-        assertEquals("busy", first.getString("status"))
-        assertFalse(first.has("connectors_total"))
-        assertFalse(out.getJSONArray("chargers").getJSONObject(1).has("status"))
-    }
-
-    // A connector BETA sends without a status is unknown, not busy: the station gets no status.
-    @Test fun unknown_connector_status_is_not_reported_as_busy() = runTest {
-        tools.locationProvider = { 53.9 to 27.56 }
-        fun gbt(status: String?) = StationConnector("GBT_DC", 60.0, status, 0.73, "BYN")
-        coEvery { chargerSearchClient.find(any(), any(), any(), any()) } returns Result.success(
-            ChargerSearchClient.Found(ChargerSource.BETA, listOf(
-                station("Один неизвестен", 53.91, 27.56).copy(connectors = listOf(gbt(null), gbt("charging"))),
-                station("Оба неизвестны", 53.92, 27.56).copy(connectors = listOf(gbt(null), gbt(null))),
-            )))
-        val out = findChargers()
-        val chargers = out.getJSONArray("chargers")
-        for ((i, unknown) in listOf(1, 2).withIndex()) {
-            val s = chargers.getJSONObject(i)
-            assertFalse(s.toString(), s.has("status"))
-            assertEquals(0, s.getInt("connectors_free"))
-            assertEquals(unknown, s.getInt("connectors_unknown"))
-        }
-        assertTrue(out.getString("note").contains("нет данных о занятости"))
+        coEvery { chargerSearchClient.find(any(), any(), any(), ChargeConnector.TYPE2) } returns
+            osm(station("Мстиславца 6", 53.93, 27.65))
+        val out = findChargers("""{"connector":"Type2"}""")
+        assertEquals("Type2", out.getString("connector"))
+        coVerify { chargerSearchClient.find(any(), any(), any(), ChargeConnector.TYPE2) }
     }
 
     @Test fun openstreetmap_answer_says_connectors_and_status_are_unknown() = runTest {
@@ -336,33 +244,24 @@ class AgentToolsChargersTest {
         assertFalse(out.getJSONArray("chargers").getJSONObject(0).has("status"))
     }
 
-    // End to end with the real clients: BETA answers 503, the gateway takes over.
-    @Test fun beta_down_answer_comes_from_the_gateway_with_connectors_unknown() = runTest {
-        val beta = MockWebServer().apply { start() }
-        val gateway = MockWebServer().apply { start() }
+    // End to end with the real client: Overpass answers, and the tool reports it as openstreetmap.
+    @Test fun real_client_answer_reaches_the_tool_end_to_end() = runTest {
+        val overpass = MockWebServer().apply { start() }
         try {
-            beta.enqueue(MockResponse().setResponseCode(503))
-            gateway.dispatcher = object : Dispatcher() {
-                override fun dispatch(request: RecordedRequest): MockResponse =
-                    if (request.path!!.contains("/evika/")) MockResponse().setBody(
-                        """[{"id":"1","name":"Минск, ул. Пулихова, 5","address":"Минск","latitude":53.89911,"longitude":27.575947,"status":"AVAILABLE"}]""")
-                    else MockResponse().setResponseCode(502)
-            }
-            val real = ChargerSearchClient(OkHttpClient()).also {
-                it.beta.url = beta.url("/map").toString()
-                it.gateway.baseUrl = gateway.url("/central-system/api/v1/").toString()
-                it.endpoints = listOf(beta.url("/overpass-never").toString())
+            overpass.enqueue(MockResponse().setBody(
+                """{"elements":[{"type":"node","lat":53.89911,"lon":27.575947,""" +
+                    """"tags":{"name":"Зарядка","operator":"Beloruskafttrans"}}]}"""))
+            val real = ChargerSearchClient(OkHttpClient()).apply {
+                endpoints = listOf(overpass.url("/api/interpreter").toString())
             }
             val t = newTools(real)
             t.locationProvider = { 53.9 to 27.56 }
             val out = JSONObject(t.execute(call("find_chargers", "{}")))
-            assertEquals("malanka_gateway", out.getString("status_source"))
-            assertFalse(out.getBoolean("connector_known"))
-            assertEquals("free", out.getJSONArray("chargers").getJSONObject(0).getString("status"))
-            assertEquals("/map", beta.takeRequest().path)
+            assertEquals("openstreetmap", out.getString("status_source"))
+            assertEquals(listOf("Зарядка"), out.chargerNames())
+            assertEquals("Beloruskafttrans", out.getJSONArray("chargers").getJSONObject(0).getString("operator"))
         } finally {
-            beta.shutdown()
-            gateway.shutdown()
+            overpass.shutdown()
         }
     }
 

@@ -16,21 +16,20 @@ enum class SetupSection(val jsonKey: String) {
 }
 
 /**
- * Every share-safe setting carried by a setup preset (strictly 63 fields — zero secrets,
+ * Every share-safe setting carried by a setup preset (strictly 62 fields — zero secrets,
  * keys, tokens, personal addresses, tariffs, or hardware-bound positions/keycodes).
  */
 enum class SetupField(
     val section: SetupSection,
     val jsonKey: String,
 ) {
-    // App (9)
+    // App (8)
     APP_LANGUAGE(SetupSection.APP, "language"),
     APP_FONT_SCALE(SetupSection.APP, "font_scale"),
     APP_UNITS(SetupSection.APP, "units"),
     APP_PRESSURE_UNIT(SetupSection.APP, "pressure_unit"),
     APP_CURRENCY(SetupSection.APP, "currency"),
     APP_CURRENCY_CUSTOM(SetupSection.APP, "currency_custom"),
-    APP_MAP_TILE_SOURCE(SetupSection.APP, "map_tile_source"),
     APP_AUTO_CHECK_UPDATES(SetupSection.APP, "auto_check_updates"),
     APP_QUIET_NOTIFICATION(SetupSection.APP, "quiet_notification"),
 

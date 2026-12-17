@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,7 +49,6 @@ import com.dika.app.ui.theme.BydTheme
 import com.dika.app.DiKaApp
 import com.dika.app.util.Gcj02Converter
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -69,7 +67,6 @@ internal fun parseCoordinate(text: String): Double? = text.parseNumericSetting()
 @Composable
 fun PlaceEditDialog(
     initial: PlaceEntity?,
-    tileSource: String = "osm",
     onDismiss: () -> Unit,
     onSave: (id: Long?, name: String, lat: Double, lon: Double, radiusM: Int) -> Unit
 ) {
@@ -109,9 +106,9 @@ fun PlaceEditDialog(
 
     // Seed text fields once when location becomes available
     val loc = currentLocation.value
-    val isAmap = tileSource == "amap"
-    val fbLat = loc?.first  ?: if (isAmap) 22.5431 else 55.7539   // 深圳 / 莫斯科
-    val fbLon = loc?.second ?: if (isAmap) 114.0579 else 37.6208
+    // 深圳: the map always draws AMap tiles here, so this is the only fallback that reads right.
+    val fbLat = loc?.first ?: 22.5431
+    val fbLon = loc?.second ?: 114.0579
     LaunchedEffect(loc) {
         if (initial == null && latText.isEmpty() && lonText.isEmpty() && loc != null) {
             latText = "%.6f".format(loc.first)
@@ -188,7 +185,6 @@ fun PlaceEditDialog(
                             lat = effLat,
                             lon = effLon,
                             radiusM = effR,
-                            tileSource = tileSource,
                             onPick = { lat, lon ->
                                 latText = "%.6f".format(lat)
                                 lonText = "%.6f".format(lon)
@@ -280,7 +276,6 @@ private fun PlacePickerMap(
     lat: Double,
     lon: Double,
     radiusM: Int,
-    tileSource: String,
     onPick: (Double, Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -288,16 +283,13 @@ private fun PlacePickerMap(
     val geofenceFillArgb = colors.accentGreen.copy(alpha = 0.24f).toArgb()
     val geofenceOutlineArgb = colors.accentGreen.copy(alpha = 0.72f).toArgb()
     val context = LocalContext.current
-    val isAmap = tileSource == "amap"
 
-    // Convert WGS-84 to display coords for Amap alignment
-    val (displayLat, displayLon) = if (isAmap) Gcj02Converter.wgs84ToGcj02(lat, lon) else lat to lon
+    // The tiles are always AMap's, so the stored WGS-84 point must be shifted to GCJ-02 to line up.
+    val (displayLat, displayLon) = Gcj02Converter.wgs84ToGcj02(lat, lon)
 
-    val mapView = remember(tileSource) {
+    val mapView = remember {
         MapView(context).apply {
-            setTileSource(
-                if (isAmap) DiKaApp.AmapTileSource else TileSourceFactory.MAPNIK
-            )
+            setTileSource(DiKaApp.AmapTileSource)
             setMultiTouchControls(true)
             zoomController.setVisibility(
                 org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER
@@ -314,7 +306,6 @@ private fun PlacePickerMap(
         }
     }
 
-    key(tileSource) {
     AndroidView(
         factory = { mapView },
         modifier = modifier,
@@ -327,8 +318,7 @@ private fun PlacePickerMap(
             // coordinate system, so for Amap we must reverse-convert back to WGS-84.
             val receiver = object : MapEventsReceiver {
                 override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
-                    val (wgsLat, wgsLon) = if (isAmap) Gcj02Converter.gcj02ToWgs84(p.latitude, p.longitude)
-                    else p.latitude to p.longitude
+                    val (wgsLat, wgsLon) = Gcj02Converter.gcj02ToWgs84(p.latitude, p.longitude)
                     onPick(wgsLat, wgsLon)
                     return true
                 }
@@ -362,5 +352,4 @@ private fun PlacePickerMap(
             map.invalidate()
         }
     )
-    } // key(tileSource)
 }

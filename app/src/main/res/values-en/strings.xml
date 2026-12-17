@@ -256,8 +256,6 @@
     <string name="settings_app_currency_label">Currency</string>
     <string name="settings_charge_connector_label">Charging connector</string>
     <string name="settings_charge_connector_desc">The assistant looks for chargers with this connector</string>
-    <string name="settings_map_tile_source_label">Map tile source</string>
-    <string name="settings_map_tile_source_hint">Which tiles the trip route map and saved places draw. Pick Amap for China.</string>
     <string name="settings_app_data_header">Data</string>
     <string name="settings_log_recording_start_button">Record logs</string>
     <string name="settings_log_recording_stop_button">Stop recording</string>
@@ -1335,11 +1333,8 @@
     <string name="settings_error_dns">Server unreachable: the car\'s internet cannot resolve this address (DNS)</string>
     <string name="settings_error_timeout">Server did not respond in time</string>
     <string name="settings_preset_hint_cloudflare">Replace ACCOUNT_ID in the URL with your account ID from the Cloudflare dashboard. Free tier is about 450 requests per day (glm-4.7-flash).</string>
-    <string name="settings_preset_hint_vercel">5$ monthly credit, no card required. Some models on the free tier may return a 403 error.</string>
     <string name="settings_preset_hint_kimi">1000 free requests per day.</string>
-    <string name="settings_preset_hint_nanogpt">8$ monthly subscription, paid in crypto.</string>
-    <string name="settings_preset_hint_deepseek" formatted="false">Pay as you go, 50% off at night (Moscow time).</string>
-    <string name="settings_preset_hint_mistral">Free with phone verification.</string>
+    <string name="settings_preset_hint_deepseek" formatted="false">Pay as you go, 50% off from 00:30 to 08:30 Beijing time.</string>
     <string name="settings_model_primary">Primary model</string>
     <string name="settings_model_fallback">Fallback model</string>
     <string name="settings_model_none">None</string>

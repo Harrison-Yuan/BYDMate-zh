@@ -334,7 +334,6 @@ class AndroidSetupPresetRuntime(
         if (currency.code == SettingsRepository.CUSTOM_CURRENCY_CODE) {
             out[SetupField.APP_CURRENCY_CUSTOM] = SetupValue.Str(currency.symbol)
         }
-        out[SetupField.APP_MAP_TILE_SOURCE] = SetupValue.Str(settingsRepository.getMapTileSource())
         out[SetupField.APP_AUTO_CHECK_UPDATES] = SetupValue.Bool(UpdateChecker.isAutoCheckEnabled(appContext))
         out[SetupField.APP_QUIET_NOTIFICATION] = SetupValue.Bool(
             clusterPrefs.getBoolean(TrackingService.KEY_QUIET_NOTIFICATION, false),
