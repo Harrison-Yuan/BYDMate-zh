@@ -182,7 +182,7 @@
     <string name="settings_log_recording_start_button">录制日志</string>
     <string name="settings_log_recording_stop_button">停止录制</string>
     <string name="settings_about_header">关于</string>
-    <string name="settings_copyright">© 2026 AndyShaman</string>
+    <string name="settings_copyright">© 2026 Harrison Yuan</string>
     <string name="settings_weather_attribution">天气数据来自 Open-Meteo.com</string>
     <string name="settings_autostart_recorded">自启动：%1$s</string>
     <string name="settings_autostart_not_recorded">自启动：未记录</string>

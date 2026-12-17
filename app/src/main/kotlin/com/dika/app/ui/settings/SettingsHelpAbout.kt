@@ -166,13 +166,13 @@ internal fun HelpAboutSection(
                     .heightIn(min = 48.dp)
                     .clickable {
                         context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/AndyShaman/DiKa")),
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Harrison-Yuan/DiKa")),
                         )
                     },
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    text = "github.com/AndyShaman/DiKa",
+                    text = "github.com/Harrison-Yuan/DiKa",
                     color = colors.accentBlue,
                     fontSize = 14.sp,
                     textDecoration = TextDecoration.Underline,

@@ -16,7 +16,7 @@ import kotlin.coroutines.resumeWithException
 /** overpass-api.de answers 406 to OkHttp's default User-Agent (`okhttp/x.y.z`) and serves a
  *  client that names itself; Nominatim's usage policy asks for the same. Shared by every map
  *  and charging-station client. */
-internal const val MAP_USER_AGENT = "DiKa/${BuildConfig.VERSION_NAME} (+https://github.com/AndyShaman/DiKa)"
+internal const val MAP_USER_AGENT = "DiKa/${BuildConfig.VERSION_NAME} (+https://github.com/Harrison-Yuan/DiKa)"
 
 /** A server answered, but with nothing usable. The message is a fixed reason code ("HTTP 503",
  *  "bad JSON"), safe for a user-shared log: never a URL, coordinates or a place name. */

@@ -25,7 +25,10 @@ class UpdateChecker @Inject constructor(
     private val appStrings: AppStrings,
 ) {
     companion object {
-        private const val GITHUB_API = "https://api.github.com/repos/AndyShaman/DiKa/releases/latest"
+        // This fork's own releases, not upstream's: pointing here at AndyShaman/DiKa offered Chinese
+        // owners an APK built for a Russian market, with a different signing key. Until this repo
+        // publishes a release the check simply reports "already current".
+        private const val GITHUB_API = "https://api.github.com/repos/Harrison-Yuan/DiKa/releases/latest"
         private const val PREFS_NAME = "update_prefs"
         private const val KEY_LAST_CHECK = "last_check"
         private const val KEY_AUTO_CHECK = "auto_check_enabled"

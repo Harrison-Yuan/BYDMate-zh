@@ -254,7 +254,7 @@
     <string name="settings_log_recording_start_button">Record logs</string>
     <string name="settings_log_recording_stop_button">Stop recording</string>
     <string name="settings_about_header">About</string>
-    <string name="settings_copyright">© 2026 AndyShaman</string>
+    <string name="settings_copyright">© 2026 Harrison Yuan</string>
     <string name="settings_weather_attribution">Weather data by Open-Meteo.com</string>
     <string name="settings_autostart_recorded">Autostart: %1$s</string>
     <string name="settings_autostart_not_recorded">Autostart: not recorded</string>
