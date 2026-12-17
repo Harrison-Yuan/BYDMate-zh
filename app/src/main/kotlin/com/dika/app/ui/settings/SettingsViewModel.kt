@@ -170,8 +170,6 @@ data class SettingsUiState(
     val lastBootInfo: String? = null,
     val openRouterApiKey: String = "",
     val openRouterModel: String = "",
-    /** Exa (api.exa.ai) BYOK for the web_search tool. Empty = openrouter:web_search fallback. */
-    val exaApiKey: String = "",
     val openRouterModelName: String = "",
     val showModelPicker: Boolean = false,
     val availableModels: List<OpenRouterModel> = emptyList(),
@@ -255,7 +253,6 @@ data class SettingsUiState(
     val ttsSource: String = TtsRouter.OFFLINE,
     /** Selected voice id keyed by [OnlineVoiceCatalog.prefKey] for Gemini and Seed x male/female. */
     val onlineVoiceSelection: Map<String, String> = emptyMap(),
-    val minimaxProvider: String = "official",
     /** Never expose the raw MiniMax key in state -- only whether one is saved. */
     val minimaxKeySet: Boolean = false,
     // GigaAM ASR and shared silero VAD download state
@@ -596,8 +593,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     }
                 }
             }
-            val minimaxProvider = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, "official")
-
             val agentName = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getString("agent_name", "") ?: ""
             val agentPersona = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
@@ -647,7 +642,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     ttsLiveliness = ttsLiveliness,
                     ttsSource = ttsSource,
                     onlineVoiceSelection = onlineVoiceSelection,
-                    minimaxProvider = minimaxProvider,
                     agentName = agentName,
                     agentPersona = agentPersona,
                     seasonalPersonasUnlocked = seasonalPersonasUnlocked,
@@ -672,7 +666,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         val openRouterApiKey: String,
         val openRouterModel: String,
         val openRouterModelName: String,
-        val exaApiKey: String,
         val minimaxKeySet: Boolean,
         val customName: String,
         val customBaseUrl: String,
@@ -692,7 +685,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     private suspend fun readConnectionSettings(): ConnectionSettingsSnapshot {
         val openRouterApiKey = settingsRepository.getString(SettingsRepository.KEY_OPENROUTER_API_KEY, "")
         val openRouterModel = settingsRepository.getString(SettingsRepository.KEY_OPENROUTER_MODEL, "")
-        val exaApiKey = settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "")
         val minimaxKeySet = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_KEY, "").isNotBlank()
         val customName = settingsRepository.getString(SettingsRepository.KEY_CUSTOM_NAME, "")
         val customBaseUrl = settingsRepository.getString(SettingsRepository.KEY_CUSTOM_BASE_URL, "")
@@ -706,7 +698,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             openRouterApiKey = openRouterApiKey,
             openRouterModel = openRouterModel,
             openRouterModelName = openRouterModel.substringAfterLast("/").substringBefore(":"),
-            exaApiKey = exaApiKey,
             minimaxKeySet = minimaxKeySet,
             customName = customName,
             customBaseUrl = customBaseUrl,
@@ -723,7 +714,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         openRouterApiKey = c.openRouterApiKey,
         openRouterModel = c.openRouterModel,
         openRouterModelName = c.openRouterModelName,
-        exaApiKey = c.exaApiKey,
         minimaxKeySet = c.minimaxKeySet,
         customName = c.customName,
         customBaseUrl = c.customBaseUrl,
@@ -999,13 +989,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     settingsRepository.setString(SettingsRepository.KEY_OPENROUTER_MODEL, DEFAULT_OPENROUTER_MODEL)
                 }
             }
-        }
-    }
-
-    fun saveExaApiKey(value: String) {
-        _uiState.update { it.copy(exaApiKey = value) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_EXA_API_KEY, value)
         }
     }
 
@@ -1543,14 +1526,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         _uiState.update { it.copy(ttsSource = source) }
         appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
             .edit().putString("tts_source", source).apply()
-    }
-
-    /** Persists the MiniMax transport ("official"/"fal"/"replicate") read by MiniMaxTtsBackend. */
-    fun setMinimaxProvider(provider: String) {
-        _uiState.update { it.copy(minimaxProvider = provider) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, provider)
-        }
     }
 
     /**

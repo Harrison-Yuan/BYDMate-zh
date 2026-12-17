@@ -29,7 +29,6 @@ class IntegrationKeySlotsTest {
             KeySlot.OPENROUTER,
             KeySlot.CUSTOM,
             KeySlot.MINIMAX,
-            KeySlot.EXA,
             KeySlot.TELEGRAM_BOT,
             KeySlot.WEBHOOK_URL,
         )

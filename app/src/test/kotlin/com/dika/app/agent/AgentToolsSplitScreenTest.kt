@@ -46,7 +46,6 @@ class AgentToolsSplitScreenTest {
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
     private val weather = mockk<WeatherClient>()
-    private val exa = mockk<ExaSearchClient>()
     private val openRouterClient = mockk<OpenRouterClient>()
     private val settingsRepository = mockk<SettingsRepository>()
     private val context = mockk<Context>(relaxed = true)
@@ -84,7 +83,6 @@ class AgentToolsSplitScreenTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,

@@ -1,7 +1,6 @@
 package com.dika.app.agent
 
 import com.dika.app.data.local.dao.RuleDao
-import com.dika.app.data.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -36,9 +35,6 @@ class AgentEvalOfflineTest {
         ruleDao = mockk<RuleDao>().also {
             coEvery { it.getEnabled() } returns emptyList()
             every { it.getAll() } returns MutableStateFlow(emptyList())
-        },
-        settingsRepository = mockk<SettingsRepository>().also {
-            coEvery { it.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key"
         },
     ).also { it.ruleWatchScope = CoroutineScope(Dispatchers.Unconfined) }
 

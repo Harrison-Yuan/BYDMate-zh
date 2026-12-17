@@ -35,7 +35,6 @@ class AgentToolsOriginFilterTest {
         automationEngine = mockk<AutomationEngine>(),
         placeRepository = mockk<PlaceRepository>(),
         weatherClient = mockk<WeatherClient>(),
-        exaSearchClient = mockk<ExaSearchClient>(),
         openRouterClient = mockk<OpenRouterClient>(),
     )
 

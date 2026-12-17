@@ -35,7 +35,6 @@ class AgentToolsSearchTest {
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
     private val weather = mockk<WeatherClient>()
-    private val exa = mockk<ExaSearchClient>()
     private val openRouterClient = mockk<OpenRouterClient>()
     private val settingsRepository = mockk<SettingsRepository>()
     private val llmConnections = mockk<LlmConnectionResolver>()
@@ -53,7 +52,6 @@ class AgentToolsSearchTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
@@ -68,10 +66,13 @@ class AgentToolsSearchTest {
         return names
     }
 
-    // (a) empty Exa key -> web_search declared as a function tool, no server-tool object.
-    @Test fun schemas_without_exa_key_declares_web_search_function_tool() = runTest {
-        coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
+    private fun openRouterConn() = LlmConnection(
+        LlmConnectionResolver.ID_OPENROUTER, "OpenRouter", LlmConnectionResolver.OPENROUTER_BASE_URL, "or-key", "m",
+    )
+
+    // web_search is declared unconditionally as a function tool; the openrouter:web_search
+    // server tool exists only inside the one-shot search request, never in the model's schema.
+    @Test fun schemas_declare_web_search_as_a_function_tool_not_a_server_tool() = runTest {
         val arr = tools().schemas()
         assertTrue(toolNames(arr).contains("web_search"))
         for (i in 0 until arr.length()) {
@@ -79,37 +80,18 @@ class AgentToolsSearchTest {
         }
     }
 
-    // (b) Exa key present -> same unconditional web_search, no server-tool either.
-    @Test fun schemas_with_exa_key_declares_same_web_search_function_tool() = runTest {
-        coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key-123"
-        val arr = tools().schemas()
-        assertTrue(toolNames(arr).contains("web_search"))
-        for (i in 0 until arr.length()) {
-            assertFalse(arr.getJSONObject(i).optString("type") == "openrouter:web_search")
-        }
-    }
-
-    // (1) Exa key present, Exa succeeds -> Exa result, openrouter never called.
-    @Test fun execute_web_search_exa_success_short_circuits_native_fallback() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key-123"
-        coEvery { exa.search("exa-key-123", "погода в Москве") } returns Result.success("""{"results":[]}""")
-        val out = JSONObject(tools().execute(
-            AgentToolCall("1", "web_search", """{"query":"погода в Москве"}""")))
-        assertTrue(out.has("results"))
-        coVerify(exactly = 1) { exa.search("exa-key-123", "погода в Москве") }
+    // A blank query never reaches a connection: it is answered from the args alone.
+    @Test fun execute_web_search_blank_query_reports_missing_query() = runTest {
+        val out = JSONObject(tools().execute(AgentToolCall("1", "web_search", """{"query":"  "}""")))
+        assertEquals("не указан запрос", out.getString("error"))
+        coVerify(exactly = 0) { llmConnections.primary() }
         coVerify(exactly = 0) { openRouterClient.chatRaw(any(), any(), any(), any(), any(), any()) }
     }
 
-    // (2) Exa key present, Exa fails -> falls back to the primary connection's native search,
-    // not straight to the fixed error.
-    @Test fun execute_web_search_exa_failure_falls_back_to_native_primary() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key-123"
-        coEvery { exa.search(any(), any()) } returns Result.failure(RuntimeException("HTTP 401"))
-        val conn = LlmConnection(
-            LlmConnectionResolver.ID_OPENROUTER, "OpenRouter", LlmConnectionResolver.OPENROUTER_BASE_URL, "or-key", "m",
-        )
-        coEvery { llmConnections.primary() } returns conn
+    // Primary = openrouter -> one-shot completion carrying the openrouter:web_search server tool;
+    // the assistant message content is the tool result.
+    @Test fun execute_web_search_primary_openrouter_uses_the_native_server_tool() = runTest {
+        coEvery { llmConnections.primary() } returns openRouterConn()
         coEvery {
             openRouterClient.chatRaw(
                 LlmConnectionResolver.OPENROUTER_BASE_URL, "or-key", "m", any(),
@@ -118,62 +100,43 @@ class AgentToolsSearchTest {
                 },
                 any(),
             )
-        } returns Result.success(JSONObject().put("content", "найдено"))
-        val out = tools().execute(AgentToolCall("1", "web_search", """{"query":"x"}"""))
-        assertEquals("найдено", out)
-    }
-
-    // (3) Exa key set, primary = custom -> Exa result returned.
-    @Test fun execute_web_search_with_exa_primary_custom_returns_exa_result() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key-123"
-        val conn = LlmConnection(
-            LlmConnectionResolver.ID_CUSTOM, "Своё", "https://example.com/v1", "ck", "custom-model",
-        )
-        coEvery { llmConnections.primary() } returns conn
-        coEvery { exa.search("exa-key-123", "погода в Минске") } returns Result.success("""{"results":[]}""")
-        val out = JSONObject(
-            tools().execute(AgentToolCall("1", "web_search", """{"query":"погода в Минске"}""")),
-        )
-        assertTrue(out.has("results"))
-        coVerify(exactly = 1) { exa.search("exa-key-123", "погода в Минске") }
-    }
-
-    // (4) No Exa key, primary = openrouter -> chatRaw called with the openrouter:web_search
-    // server tool; result is the response content.
-    @Test fun execute_web_search_without_exa_primary_openrouter_uses_server_tool() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
-        val conn = LlmConnection(
-            LlmConnectionResolver.ID_OPENROUTER, "OpenRouter", LlmConnectionResolver.OPENROUTER_BASE_URL, "or-key", "m",
-        )
-        coEvery { llmConnections.primary() } returns conn
-        val message = JSONObject().put("content", "в Москве +20")
-        coEvery {
-            openRouterClient.chatRaw(
-                LlmConnectionResolver.OPENROUTER_BASE_URL, "or-key", "m", any(),
-                match<JSONArray> { toolsArg ->
-                    toolsArg.length() == 1 && toolsArg.getJSONObject(0).getString("type") == "openrouter:web_search"
-                },
-                any(),
-            )
-        } returns Result.success(message)
+        } returns Result.success(JSONObject().put("content", "в Москве +20"))
         val out = tools().execute(AgentToolCall("1", "web_search", """{"query":"погода в Москве"}"""))
         assertEquals("в Москве +20", out)
     }
 
-    // (5) No Exa key, primary = custom -> fixed error (custom connections have no native search).
-    @Test fun execute_web_search_without_exa_primary_custom_reports_fixed_error() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
-        val conn = LlmConnection(LlmConnectionResolver.ID_CUSTOM, "Своё", "https://example.com/v1", "ck", "custom-model")
-        coEvery { llmConnections.primary() } returns conn
+    // Custom connections have no native search: fixed Russian error, no request is made.
+    @Test fun execute_web_search_primary_custom_reports_fixed_error() = runTest {
+        coEvery { llmConnections.primary() } returns LlmConnection(
+            LlmConnectionResolver.ID_CUSTOM, "Своё", "https://example.com/v1", "ck", "custom-model",
+        )
         val out = JSONObject(tools().execute(AgentToolCall("1", "web_search", """{"query":"x"}""")))
         assertEquals("поиск недоступен", out.getString("error"))
         coVerify(exactly = 0) { openRouterClient.chatRaw(any(), any(), any(), any(), any(), any()) }
     }
 
-    // (6) No Exa key, primary not configured -> fixed error.
-    @Test fun execute_web_search_without_exa_no_primary_reports_fixed_error() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
+    // No configured connection at all -> same fixed error.
+    @Test fun execute_web_search_without_primary_reports_fixed_error() = runTest {
         coEvery { llmConnections.primary() } returns null
+        val out = JSONObject(tools().execute(AgentToolCall("1", "web_search", """{"query":"x"}""")))
+        assertEquals("поиск недоступен", out.getString("error"))
+    }
+
+    // The search chain collapsing must not leak the engine's English exception text to the LLM;
+    // an empty or absent content maps to the same fixed error.
+    @Test fun execute_web_search_search_failure_hides_the_raw_exception_message() = runTest {
+        coEvery { llmConnections.primary() } returns openRouterConn()
+        coEvery { openRouterClient.chatRaw(any(), any(), any(), any(), any(), any()) } returns
+            Result.failure(RuntimeException("HTTP 401 Unauthorized: invalid key"))
+        val out = tools().execute(AgentToolCall("1", "web_search", """{"query":"x"}"""))
+        assertEquals("""{"error":"поиск недоступен"}""", out)
+        assertFalse(out.contains("401"))
+    }
+
+    @Test fun execute_web_search_openrouter_blank_content_reports_fixed_error() = runTest {
+        coEvery { llmConnections.primary() } returns openRouterConn()
+        coEvery { openRouterClient.chatRaw(any(), any(), any(), any(), any(), any()) } returns
+            Result.success(JSONObject().put("content", "   "))
         val out = JSONObject(tools().execute(AgentToolCall("1", "web_search", """{"query":"x"}""")))
         assertEquals("поиск недоступен", out.getString("error"))
     }

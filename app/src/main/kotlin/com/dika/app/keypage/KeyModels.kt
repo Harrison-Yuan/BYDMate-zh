@@ -5,7 +5,6 @@ enum class KeySlot {
     OPENROUTER,
     CUSTOM,
     MINIMAX,
-    EXA,
     TELEGRAM_BOT,
     WEBHOOK_URL,
 }

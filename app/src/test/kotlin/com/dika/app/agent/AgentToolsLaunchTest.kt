@@ -45,7 +45,6 @@ class AgentToolsLaunchTest {
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
     private val weather = mockk<WeatherClient>()
-    private val exa = mockk<ExaSearchClient>()
     private val openRouterClient = mockk<OpenRouterClient>()
     private val settingsRepository = mockk<SettingsRepository>()
     private val context = mockk<Context>(relaxed = true)
@@ -63,7 +62,6 @@ class AgentToolsLaunchTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
@@ -144,7 +142,6 @@ class AgentToolsLaunchTest {
 
     @Test fun schemas_contain_headunit_back_and_automation_guide_lists_go_back() = runTest {
         coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
         val t = tools()
         val schemas = t.schemas()
         val functions = (0 until schemas.length()).map { schemas.getJSONObject(it).getJSONObject("function") }
@@ -158,7 +155,6 @@ class AgentToolsLaunchTest {
     // end_conversation only reports ok: the voice session closes itself.
     @Test fun end_conversation_returns_ok_and_dispatches_nothing() = runTest {
         coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
         val schemas = tools().schemas()
         val names = (0 until schemas.length())
             .map { schemas.getJSONObject(it).getJSONObject("function").getString("name") }

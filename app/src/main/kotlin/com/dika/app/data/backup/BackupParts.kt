@@ -67,7 +67,6 @@ object BackupParts {
     /** Secrets and the addresses they are sent to. */
     val KEYS_SETTINGS_KEYS: Set<String> = setOf(
         SettingsRepository.KEY_OPENROUTER_API_KEY,
-        SettingsRepository.KEY_EXA_API_KEY,
         SettingsRepository.KEY_ZAI_API_KEY,
         SettingsRepository.KEY_CUSTOM_API_KEY,
         SettingsRepository.KEY_WEBHOOK_SECRET,
@@ -116,6 +115,10 @@ object BackupParts {
         "alice_api_key",
         "alice_endpoint",
         "alice_enabled",
+        // The retired Exa (api.exa.ai) BYOK web-search slot: unreachable from China and no longer
+        // read, but it was a secret once listed under KEYS, so it belongs here to keep an old
+        // archive's dead key out of the shareable settings part instead of exporting it.
+        "exa_api_key",
     )
 
     fun tablesOf(part: BackupPart): List<String> = when (part) {

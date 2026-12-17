@@ -344,7 +344,6 @@ internal fun AssistantVoicePage(
             state = state,
             keyPanelOpen = minimaxKeyOpen,
             keyEntryVm = keyEntryVm,
-            onSelectProvider = viewModel::setMinimaxProvider,
             onToggleKeyPanel = {
                 minimaxKeyOpen = !minimaxKeyOpen
                 Trace.event(TraceArea.USER, "settings_key_panel", "slot" to KeySlot.MINIMAX.name, "open" to minimaxKeyOpen)
@@ -409,7 +408,6 @@ private fun MiniMaxSettingsCard(
     state: SettingsUiState,
     keyPanelOpen: Boolean,
     keyEntryVm: KeyEntryViewModel,
-    onSelectProvider: (String) -> Unit,
     onToggleKeyPanel: () -> Unit,
     onDeleteKey: () -> Unit,
     onStored: () -> Unit,
@@ -426,17 +424,6 @@ private fun MiniMaxSettingsCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("MiniMax", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            val providerIds = listOf("official", "fal", "replicate")
-            SettingChipRow(
-                title = stringResource(R.string.settings_minimax_provider_label),
-                options = listOf(
-                    stringResource(R.string.settings_minimax_provider_official),
-                    stringResource(R.string.settings_minimax_provider_fal),
-                    stringResource(R.string.settings_minimax_provider_replicate),
-                ),
-                selectedIndex = providerIds.indexOf(state.minimaxProvider).coerceAtLeast(0),
-                onSelect = { onSelectProvider(providerIds[it]) },
-            )
             SettingHint(stringResource(R.string.settings_minimax_price_hint))
             SettingDivider()
             Row(

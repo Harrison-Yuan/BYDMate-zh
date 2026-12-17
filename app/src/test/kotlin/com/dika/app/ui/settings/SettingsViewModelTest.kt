@@ -1069,17 +1069,6 @@ class SettingsViewModelTest {
         )
     }
 
-    @Test fun `setMinimaxProvider persists via SettingsRepository`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        vm.setMinimaxProvider("fal")
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals("fal", vm.uiState.value.minimaxProvider)
-        assertEquals("fal", settingsDao.map[SettingsRepository.KEY_MINIMAX_TTS_PROVIDER])
-    }
-
     @Test fun `setMinimaxKey persists via SettingsRepository and flips minimaxKeySet`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()

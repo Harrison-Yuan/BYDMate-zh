@@ -963,7 +963,6 @@ class CodexR2PolishTest {
             automationEngine = mockk(relaxed = true),
             placeRepository = mockk(relaxed = true),
             weatherClient = mockk(relaxed = true),
-            exaSearchClient = mockk(relaxed = true),
             openRouterClient = mockk(relaxed = true),
             settingsRepository = settings,
             context = app,

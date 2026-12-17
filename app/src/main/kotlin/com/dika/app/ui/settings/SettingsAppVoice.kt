@@ -53,12 +53,8 @@ internal data class CustomPreset(val name: String, val baseUrl: String, val mode
 internal val CUSTOM_PRESETS = listOf(
     CustomPreset("Cloudflare", "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1",
         "@cf/zai-org/glm-4.7-flash", R.string.settings_preset_hint_cloudflare),
-    CustomPreset("Vercel", "https://ai-gateway.vercel.sh/v1",
-        "openai/gpt-oss-120b", R.string.settings_preset_hint_vercel),
-    CustomPreset("Kimi", "https://api.moonshot.ai/v1", "", R.string.settings_preset_hint_kimi),
-    CustomPreset("NanoGPT", "https://nano-gpt.com/api/subscription/v1", "", R.string.settings_preset_hint_nanogpt),
+    CustomPreset("Kimi", "https://api.moonshot.cn/v1", "", R.string.settings_preset_hint_kimi),
     CustomPreset("DeepSeek", "https://api.deepseek.com/v1", "deepseek-flash", R.string.settings_preset_hint_deepseek),
-    CustomPreset("Mistral", "https://api.mistral.ai/v1", "", R.string.settings_preset_hint_mistral),
 )
 
 @Composable
@@ -179,12 +175,8 @@ internal fun SearchStatusCard(state: SettingsUiState) {
     val colors = BydTheme.colors
     val nativeSearchOk = state.primaryConn.ifBlank { LlmConnectionResolver.ID_OPENROUTER } ==
         LlmConnectionResolver.ID_OPENROUTER && state.agentConnConfigured
-    val searchOk = state.exaApiKey.isNotBlank() || nativeSearchOk
-    val source = when {
-        state.exaApiKey.isNotBlank() -> stringResource(R.string.settings_search_source_exa)
-        nativeSearchOk -> stringResource(R.string.settings_search_source_native)
-        else -> stringResource(R.string.settings_search_source_none)
-    }
+    val source = if (nativeSearchOk) stringResource(R.string.settings_search_source_native)
+        else stringResource(R.string.settings_search_source_none)
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
@@ -194,7 +186,7 @@ internal fun SearchStatusCard(state: SettingsUiState) {
             SettingStatusRow(
                 title = stringResource(R.string.settings_search_status_title),
                 description = source,
-                ok = searchOk,
+                ok = nativeSearchOk,
             )
             SettingHint(stringResource(R.string.settings_search_status_hint))
         }

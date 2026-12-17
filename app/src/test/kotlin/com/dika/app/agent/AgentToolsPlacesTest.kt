@@ -37,7 +37,6 @@ class AgentToolsPlacesTest {
     private val engine = mockk<AutomationEngine>(relaxed = true)
     private val places = mockk<PlaceRepository>()
     private val weather = mockk<WeatherClient>(relaxed = true)
-    private val exa = mockk<ExaSearchClient>(relaxed = true)
     private val openRouterClient = mockk<OpenRouterClient>(relaxed = true)
     private val settingsRepository = mockk<SettingsRepository>(relaxed = true)
 
@@ -54,7 +53,6 @@ class AgentToolsPlacesTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
@@ -237,7 +235,6 @@ class AgentToolsPlacesTest {
 
     @Test fun schemas_expose_places_tools() = runTest {
         coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
         val arr = tools().schemas()
         val names = (0 until arr.length()).mapNotNull {
             arr.getJSONObject(it).optJSONObject("function")?.getString("name")

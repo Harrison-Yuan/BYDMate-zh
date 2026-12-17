@@ -47,7 +47,6 @@ class AgentSchemaPrefixTest {
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
     private val weather = mockk<WeatherClient>()
-    private val exa = mockk<ExaSearchClient>()
     private val openRouterClient = mockk<OpenRouterClient>()
     private val settingsRepository = mockk<SettingsRepository>()
     private val context = mockk<Context>(relaxed = true)
@@ -63,7 +62,6 @@ class AgentSchemaPrefixTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
@@ -76,7 +74,6 @@ class AgentSchemaPrefixTest {
     @Test fun command_catalog_is_serialized_once() = runTest {
         coEvery { ruleDao.getEnabled() } returns emptyList()
         every { ruleDao.getAll() } returns MutableStateFlow(emptyList())
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key"
         val t = tools()
         val schemas = t.schemas()
         assertTrue("schemas len ${schemas.toString().length} > 15000", schemas.toString().length <= 15_000)
@@ -104,7 +101,6 @@ class AgentSchemaPrefixTest {
         ))
         coEvery { ruleDao.getEnabled() } returns rules.value
         every { ruleDao.getAll() } returns rules
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key"
 
         val t = tools()
         val first = t.schemas().toString()
@@ -126,7 +122,6 @@ class AgentSchemaPrefixTest {
         ))
         coEvery { ruleDao.getEnabled() } returns rules.value.filter { it.enabled }
         every { ruleDao.getAll() } returns rules
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key"
 
         val t = tools()
         val initial = t.schemas().toString()

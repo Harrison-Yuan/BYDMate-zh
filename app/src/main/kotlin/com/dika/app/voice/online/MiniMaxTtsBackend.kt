@@ -23,19 +23,14 @@ import org.json.JSONObject
 import java.io.IOException
 
 /**
- * MiniMax speech-2.8-turbo TTS, reachable through three interchangeable transports selected by
- * the `minimax_tts_provider` setting: MiniMax's own API ("official"), or the same model proxied
- * through fal.ai / Replicate for accounts without direct MiniMax access. fal and Replicate both
- * hand back a URL to the rendered audio rather than the bytes themselves and share a
- * fetch-and-decode step; only WAV downloads are supported there (mp3 decoding is out of scope).
+ * MiniMax speech-2.8-turbo TTS over MiniMax's own API (`api.minimax.io`, reached directly).
+ * The old fal.ai / Replicate proxy transports went with them being unreachable from China;
+ * official renders raw PCM at a fixed sample rate and streams it as SSE.
  */
-@Suppress("TooManyFunctions") // three transports plus the official SSE stream and their small helpers
 class MiniMaxTtsBackend(
     private val http: OkHttpClient,
     private val settingsRepository: SettingsRepository,
     private val officialBaseUrl: String = "https://api.minimax.io",
-    private val falBaseUrl: String = "https://fal.run",
-    private val replicateBaseUrl: String = "https://api.replicate.com",
 ) : OnlineTtsBackend {
 
     override val id: String = "minimax"
@@ -45,40 +40,24 @@ class MiniMaxTtsBackend(
 
     override suspend fun prewarm() {
         if (!configured()) return
-        val base = when (settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, PROVIDER_OFFICIAL)) {
-            PROVIDER_FAL -> falBaseUrl
-            PROVIDER_REPLICATE -> replicateBaseUrl
-            else -> officialBaseUrl
-        }
-        HttpPrewarm.fire(http, base)
+        HttpPrewarm.fire(http, officialBaseUrl)
     }
 
-    // Official renders raw PCM at a fixed rate, fal/Replicate a WAV each: the transport is part
-    // of the identity. language_boost depends only on the text, which the cache key carries.
-    override suspend fun voiceIdentity(gender: TtsGender): String {
-        val provider = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, PROVIDER_OFFICIAL)
-        val format = if (provider == PROVIDER_FAL || provider == PROVIDER_REPLICATE) "wav" else "pcm$OFFICIAL_SAMPLE_RATE"
-        return "$provider|$MODEL|${if (gender == TtsGender.MALE) MALE_VOICE else FEMALE_VOICE}|$format"
-    }
+    // Official renders raw PCM at a fixed rate, so the format is part of the identity.
+    // language_boost depends only on the text, which the cache key carries.
+    override suspend fun voiceIdentity(gender: TtsGender): String =
+        "official|$MODEL|${if (gender == TtsGender.MALE) MALE_VOICE else FEMALE_VOICE}|pcm$OFFICIAL_SAMPLE_RATE"
 
     override suspend fun synthesize(text: String, gender: TtsGender): TtsPcm =
         withContext(Dispatchers.IO) {
             val key = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_KEY, "")
             if (key.isBlank()) throw IOException("MiniMax TTS: connection not configured")
             val voice = if (gender == TtsGender.MALE) MALE_VOICE else FEMALE_VOICE
-            val provider = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, PROVIDER_OFFICIAL)
-            when (provider) {
-                PROVIDER_FAL -> synthesizeFal(key, text, voice)
-                PROVIDER_REPLICATE -> synthesizeReplicate(key, text, voice)
-                else -> synthesizeOfficial(key, text, voice)
-            }
+            synthesizeOfficial(key, text, voice)
         }
 
-    override suspend fun streamSampleRate(): Int? =
-        when (settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, PROVIDER_OFFICIAL)) {
-            PROVIDER_FAL, PROVIDER_REPLICATE -> null
-            else -> OFFICIAL_SAMPLE_RATE
-        }
+    override suspend fun streamSampleRate(): Int? = OFFICIAL_SAMPLE_RATE
+
 
     /** Official transport with `stream: true`: the response is SSE, one `data: {json}` event per
      *  hex PCM chunk, so the first chunk can play while the rest is still being synthesized. */
@@ -233,60 +212,6 @@ class MiniMaxTtsBackend(
         }
     }
 
-    private fun synthesizeFal(key: String, text: String, voice: String): TtsPcm {
-        val payload = JSONObject().apply {
-            put("text", text)
-            put("voice_setting", JSONObject().put("voice_id", voice))
-            put("output_format", "wav")
-        }
-        val request = Request.Builder()
-            .url("$falBaseUrl/fal-ai/minimax/speech-2.8-turbo")
-            .addHeader("Authorization", "Key $key")
-            .post(payload.toString().toRequestBody(JSON_MEDIA))
-            .build()
-        val audioUrl = postForAudioUrl(request) { JSONObject(it).getJSONObject("audio").getString("url") }
-        return downloadWav(audioUrl)
-    }
-
-    private fun synthesizeReplicate(key: String, text: String, voice: String): TtsPcm {
-        val payload = JSONObject().apply {
-            put(
-                "input",
-                JSONObject().apply {
-                    put("text", text)
-                    put("voice_id", voice)
-                },
-            )
-        }
-        val request = Request.Builder()
-            .url("$replicateBaseUrl/v1/models/minimax/speech-2.8-turbo/predictions")
-            .addHeader("Authorization", "Bearer $key")
-            .addHeader("Prefer", "wait")
-            .post(payload.toString().toRequestBody(JSON_MEDIA))
-            .build()
-        val audioUrl = postForAudioUrl(request) { JSONObject(it).getString("output") }
-        return downloadWav(audioUrl)
-    }
-
-    private fun postForAudioUrl(request: Request, audioUrlOf: (String) -> String): String =
-        http.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("MiniMax TTS HTTP ${resp.code}")
-            val body = resp.body?.string() ?: throw IOException("MiniMax TTS: empty body")
-            audioUrlOf(body)
-        }
-
-    private fun downloadWav(url: String): TtsPcm {
-        val request = Request.Builder().url(url).get().build()
-        return http.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("MiniMax TTS HTTP ${resp.code}")
-            val bytes = resp.body?.bytes() ?: throw IOException("MiniMax TTS: empty body")
-            if (bytes.size < 4 || String(bytes, 0, 4, Charsets.US_ASCII) != "RIFF") {
-                throw IOException("MiniMax TTS: unsupported format (expected WAV)")
-            }
-            WavCodec.decodeWav(bytes)
-        }
-    }
-
     private fun hexToBytes(hex: String): ByteArray {
         if (hex.length % 2 != 0) {
             throw IOException("MiniMax TTS: audio hex has odd length (${hex.length})")
@@ -307,10 +232,6 @@ class MiniMaxTtsBackend(
         private const val OFFICIAL_SAMPLE_RATE = 24_000
         private const val STREAM_STATUS_DONE = 2
         private const val NON_RUSSIAN_CYRILLIC = "іўїєґІЎЇЄҐ"
-
-        private const val PROVIDER_OFFICIAL = "official"
-        private const val PROVIDER_FAL = "fal"
-        private const val PROVIDER_REPLICATE = "replicate"
 
         // MiniMax speech-2.8-turbo voice/model ids -- verify against provider docs on first on-car smoke.
         const val MALE_VOICE = "Russian_ReliableMan"

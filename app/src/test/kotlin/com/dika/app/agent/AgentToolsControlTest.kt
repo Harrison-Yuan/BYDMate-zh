@@ -42,7 +42,6 @@ class AgentToolsControlTest {
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
     private val weather = mockk<WeatherClient>()
-    private val exa = mockk<ExaSearchClient>()
     private val openRouterClient = mockk<OpenRouterClient>()
     private val settingsRepository = mockk<SettingsRepository>()
 
@@ -59,7 +58,6 @@ class AgentToolsControlTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
@@ -137,7 +135,6 @@ class AgentToolsControlTest {
 
     @Test fun vehicle_control_schema_has_readable_enum_no_chinese() = runTest {
         coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key"
         val arr = tools().schemas()
         var found = false
         for (i in 0 until arr.length()) {
@@ -293,7 +290,6 @@ class AgentToolsControlTest {
     // never be a tool that answers "неизвестный инструмент". Replaces the per-tool schema-listing tests.
     @Test fun every_schema_tool_is_known_to_execute() = runTest {
         coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key"
         val tools = tools()
         val schemas = tools.schemas()
         val names = (0 until schemas.length())

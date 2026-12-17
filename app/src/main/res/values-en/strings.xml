@@ -205,8 +205,6 @@
     <string name="settings_openrouter_model_title">OpenRouter model</string>
     <string name="settings_model_caption_fast">fast, default</string>
     <string name="settings_model_caption_smart">smarter</string>
-    <string name="settings_exa_section_header">Exa</string>
-    <string name="settings_exa_search_hint">For internet search by the voice agent. Without a key, search goes through OpenRouter</string>
     <string name="settings_model_picker_title">Choose model</string>
     <string name="settings_model_picker_search_label">Search</string>
     <string name="settings_model_picker_loading">Loading models...</string>
@@ -1264,10 +1262,6 @@
 
     <!-- TTS: keys for online voices (Wave N) -->
     <string name="settings_tts_keys_openrouter_hint">Online Gemini and Seed voices need an OpenRouter key. Set it on the Connection page.</string>
-    <string name="settings_minimax_provider_label">Provider</string>
-    <string name="settings_minimax_provider_official">Official</string>
-    <string name="settings_minimax_provider_fal">fal.ai</string>
-    <string name="settings_minimax_provider_replicate">Replicate</string>
     <string name="settings_minimax_price_hint">$0.06 per 1000 characters · official is the fastest to start</string>
 
     <!-- Voice tuning: speed/liveliness sliders + preview (local voices only) -->
@@ -1320,7 +1314,6 @@
     <string name="agent_test_model_running">Testing model...</string>
     <string name="agent_test_model_result">%1$s: answered in %2$.1f s - \"%3$s\"</string>
     <string name="agent_test_model_disabled">Set a key on the Connection page first.</string>
-    <string name="agent_exa_api_key_label">Exa API Key (web search)</string>
 
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
     <string name="settings_conn_not_configured">Connection not configured</string>
@@ -1352,7 +1345,6 @@
     <string name="settings_model_none">None</string>
     <string name="settings_models_hint">The fallback model kicks in automatically when the primary does not respond (after one retry). Only configured connections are listed.</string>
     <string name="settings_search_status_title">Web search</string>
-    <string name="settings_search_source_exa">Exa</string>
     <string name="settings_search_source_native">connection built-in search</string>
     <string name="settings_search_source_none">unavailable</string>
     <string name="settings_search_status_hint">Without an Exa key the agent uses the current connection\'s built-in search. If that is unavailable too, the agent will honestly say search is not working.</string>

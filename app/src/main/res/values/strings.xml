@@ -214,8 +214,6 @@
     <string name="settings_openrouter_model_title">Модель OpenRouter</string>
     <string name="settings_model_caption_fast">быстрый, по умолчанию</string>
     <string name="settings_model_caption_smart">поумнее</string>
-    <string name="settings_exa_section_header">Exa</string>
-    <string name="settings_exa_search_hint">Для поиска в интернете голосовым агентом. Без ключа поиск идёт через OpenRouter</string>
 
     <!-- Settings: Model picker dialog -->
     <string name="settings_model_picker_title">Выбор модели</string>
@@ -1410,10 +1408,6 @@
 
     <!-- TTS: keys for online voices (Wave N) -->
     <string name="settings_tts_keys_openrouter_hint">Для онлайн-голосов Gemini и Seed нужен ключ OpenRouter. Задайте его на странице «Подключение».</string>
-    <string name="settings_minimax_provider_label">Провайдер</string>
-    <string name="settings_minimax_provider_official">Официальный</string>
-    <string name="settings_minimax_provider_fal">fal.ai</string>
-    <string name="settings_minimax_provider_replicate">Replicate</string>
     <string name="settings_minimax_price_hint">$0.06 за 1000 знаков · официальный - самый быстрый старт</string>
 
     <!-- Voice tuning: speed/liveliness sliders + preview (local voices only) -->
@@ -1466,7 +1460,6 @@
     <string name="agent_test_model_running">Проверка модели...</string>
     <string name="agent_test_model_result">%1$s: ответ за %2$.1f с - \"%3$s\"</string>
     <string name="agent_test_model_disabled">Сначала задайте ключ на странице «Подключение».</string>
-    <string name="agent_exa_api_key_label">Exa API Key (веб-поиск)</string>
 
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
     <string name="settings_conn_not_configured">Подключение не настроено</string>
@@ -1499,7 +1492,6 @@
     <string name="settings_model_none">Нет</string>
     <string name="settings_models_hint">Резервная модель включается сама, если основная не отвечает (после повторной попытки). В списке только настроенные подключения.</string>
     <string name="settings_search_status_title">Поиск в интернете</string>
-    <string name="settings_search_source_exa">Exa</string>
     <string name="settings_search_source_native">встроенный поиск подключения</string>
     <string name="settings_search_source_none">недоступен</string>
     <string name="settings_search_status_hint">Без ключа Exa агент использует встроенный поиск текущего подключения. Если и он недоступен, агент честно скажет, что поиск не работает.</string>

@@ -22,19 +22,16 @@ import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
-import okio.Buffer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -46,57 +43,24 @@ import kotlin.concurrent.thread
 class MiniMaxTtsBackendTest {
 
     private lateinit var official: MockWebServer
-    private lateinit var fal: MockWebServer
-    private lateinit var replicate: MockWebServer
     private val settingsRepository = mockk<SettingsRepository>()
     private lateinit var backend: MiniMaxTtsBackend
 
     @Before fun setUp() {
         official = MockWebServer(); official.start()
-        fal = MockWebServer(); fal.start()
-        replicate = MockWebServer(); replicate.start()
         backend = MiniMaxTtsBackend(
             http = OkHttpClient(),
             settingsRepository = settingsRepository,
             officialBaseUrl = official.url("/").toString().trimEnd('/'),
-            falBaseUrl = fal.url("/").toString().trimEnd('/'),
-            replicateBaseUrl = replicate.url("/").toString().trimEnd('/'),
         )
     }
 
     @After fun tearDown() {
-        official.shutdown(); fal.shutdown(); replicate.shutdown()
+        official.shutdown()
     }
 
-    private fun stubSettings(key: String = "mm-test-key", provider: String = "official") {
+    private fun stubSettings(key: String = "mm-test-key") {
         coEvery { settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_KEY, "") } returns key
-        coEvery {
-            settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, "official")
-        } returns provider
-    }
-
-    private fun leInt(v: Int) = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(v).array()
-    private fun leShort(v: Int) = ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN).putShort(v.toShort()).array()
-
-    /** Minimal valid mono PCM16 WAV (16kHz, 2 samples) -- just enough for WavCodec.decodeWav. */
-    private fun minimalWav(): ByteArray {
-        val data = minimalPcm()
-        val out = ByteArrayOutputStream()
-        out.write("RIFF".toByteArray(Charsets.US_ASCII))
-        out.write(leInt(4 + (8 + 16) + (8 + data.size)))
-        out.write("WAVE".toByteArray(Charsets.US_ASCII))
-        out.write("fmt ".toByteArray(Charsets.US_ASCII))
-        out.write(leInt(16))
-        out.write(leShort(1)) // PCM
-        out.write(leShort(1)) // mono
-        out.write(leInt(16_000))
-        out.write(leInt(16_000 * 2))
-        out.write(leShort(2))
-        out.write(leShort(16))
-        out.write("data".toByteArray(Charsets.US_ASCII))
-        out.write(leInt(data.size))
-        out.write(data)
-        return out.toByteArray()
     }
 
     /** Two PCM16LE samples (1000, -1000) -- the headerless payload MiniMax's official transport hex-encodes. */
@@ -128,7 +92,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `official transport posts model, voice and pcm audio_setting to t2a_v2, decodes hex pcm`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(MockResponse().setBody(officialSuccessBody()))
 
         val pcm = backend.synthesize("привет", TtsGender.MALE)
@@ -151,7 +115,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `official transport boosts Russian for Cyrillic text and leaves other text as before`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(MockResponse().setBody(officialSuccessBody()))
         official.enqueue(MockResponse().setBody(officialSuccessBody()))
 
@@ -164,7 +128,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `official transport sends no language_boost for Belarusian or Ukrainian Cyrillic`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(MockResponse().setBody(officialSuccessBody()))
         official.enqueue(MockResponse().setBody(officialSuccessBody()))
 
@@ -177,7 +141,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `official transport uses the female voice for FEMALE gender`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(MockResponse().setBody(officialSuccessBody()))
         backend.synthesize("привет", TtsGender.FEMALE)
         val sent = JSONObject(official.takeRequest().body.readUtf8())
@@ -186,7 +150,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `official transport throws with status_msg when status_code is non-zero`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         val body = JSONObject().apply {
             put("base_resp", JSONObject().apply {
                 put("status_code", 1002)
@@ -204,7 +168,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `official transport throws IOException when audio hex has odd length`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(MockResponse().setBody(officialSuccessBody(audioHex = "abc")))
         try {
             backend.synthesize("привет", TtsGender.MALE)
@@ -216,7 +180,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `official transport throws IOException when audio hex contains non-hex characters`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(MockResponse().setBody(officialSuccessBody(audioHex = "zzzz")))
         try {
             backend.synthesize("привет", TtsGender.MALE)
@@ -224,132 +188,6 @@ class MiniMaxTtsBackendTest {
         } catch (e: IOException) {
             assertTrue(e.message!!.contains("invalid character"))
         }
-    }
-
-    // --- fal transport ---
-
-    @Test
-    fun `fal transport posts voice_setting and wav output_format, follows audio-url, decodes wav`() = runTest {
-        stubSettings(provider = "fal")
-        fal.enqueue(
-            MockResponse().setBody(
-                JSONObject().put("audio", JSONObject().put("url", fal.url("/files/out.wav").toString())).toString(),
-            ),
-        )
-        fal.enqueue(MockResponse().setBody(Buffer().write(minimalWav())))
-
-        val pcm = backend.synthesize("привет", TtsGender.MALE)
-
-        val postReq = fal.takeRequest()
-        assertEquals("/fal-ai/minimax/speech-2.8-turbo", postReq.path)
-        assertEquals("Key mm-test-key", postReq.getHeader("Authorization"))
-        val sent = JSONObject(postReq.body.readUtf8())
-        assertEquals("привет", sent.getString("text"))
-        assertEquals("Russian_ReliableMan", sent.getJSONObject("voice_setting").getString("voice_id"))
-        assertEquals("wav", sent.getString("output_format"))
-
-        val audioReq = fal.takeRequest()
-        assertEquals("/files/out.wav", audioReq.path)
-
-        assertEquals(16_000, pcm.sampleRate)
-    }
-
-    @Test
-    fun `fal transport throws unsupported format when downloaded bytes are not RIFF`() = runTest {
-        stubSettings(provider = "fal")
-        fal.enqueue(
-            MockResponse().setBody(
-                JSONObject().put("audio", JSONObject().put("url", fal.url("/files/out.mp3").toString())).toString(),
-            ),
-        )
-        fal.enqueue(MockResponse().setBody(Buffer().write(byteArrayOf(0x49, 0x44, 0x33)))) // "ID3" mp3 tag
-
-        try {
-            backend.synthesize("привет", TtsGender.MALE)
-            fail("expected synthesize to throw")
-        } catch (e: IOException) {
-            assertTrue(e.message!!.contains("unsupported format"))
-        }
-    }
-
-    // --- replicate transport ---
-
-    @Test
-    fun `replicate transport posts input text-voice_id with Prefer wait, follows output url, decodes wav`() = runTest {
-        stubSettings(provider = "replicate")
-        replicate.enqueue(
-            MockResponse().setBody(
-                JSONObject().put("output", replicate.url("/files/out.wav").toString()).toString(),
-            ),
-        )
-        replicate.enqueue(MockResponse().setBody(Buffer().write(minimalWav())))
-
-        val pcm = backend.synthesize("привет", TtsGender.FEMALE)
-
-        val postReq = replicate.takeRequest()
-        assertEquals("/v1/models/minimax/speech-2.8-turbo/predictions", postReq.path)
-        assertEquals("Bearer mm-test-key", postReq.getHeader("Authorization"))
-        assertEquals("wait", postReq.getHeader("Prefer"))
-        val sent = JSONObject(postReq.body.readUtf8())
-        val input = sent.getJSONObject("input")
-        assertEquals("привет", input.getString("text"))
-        assertEquals("Russian_BrightHeroine", input.getString("voice_id"))
-
-        val audioReq = replicate.takeRequest()
-        assertEquals("/files/out.wav", audioReq.path)
-
-        assertEquals(16_000, pcm.sampleRate)
-    }
-
-    @Test
-    fun `replicate transport throws unsupported format when downloaded bytes are not RIFF`() = runTest {
-        stubSettings(provider = "replicate")
-        replicate.enqueue(
-            MockResponse().setBody(
-                JSONObject().put("output", replicate.url("/files/out.mp3").toString()).toString(),
-            ),
-        )
-        replicate.enqueue(MockResponse().setBody(Buffer().write(byteArrayOf(0x49, 0x44, 0x33))))
-
-        try {
-            backend.synthesize("привет", TtsGender.MALE)
-            fail("expected synthesize to throw")
-        } catch (e: IOException) {
-            assertTrue(e.message!!.contains("unsupported format"))
-        }
-    }
-
-    // --- transport selection by pref ---
-
-    @Test
-    fun `defaults to the official transport when the provider pref is unset`() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_KEY, "") } returns "mm-test-key"
-        coEvery {
-            settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, any())
-        } answers { secondArg() }
-        official.enqueue(MockResponse().setBody(officialSuccessBody()))
-
-        backend.synthesize("привет", TtsGender.MALE)
-
-        assertEquals("/v1/t2a_v2", official.takeRequest().path)
-        assertEquals(0, fal.requestCount)
-        assertEquals(0, replicate.requestCount)
-    }
-
-    @Test
-    fun `provider pref fal routes to the fal transport only`() = runTest {
-        stubSettings(provider = "fal")
-        fal.enqueue(
-            MockResponse().setBody(
-                JSONObject().put("audio", JSONObject().put("url", fal.url("/files/out.wav").toString())).toString(),
-            ),
-        )
-        fal.enqueue(MockResponse().setBody(Buffer().write(minimalWav())))
-
-        backend.synthesize("привет", TtsGender.MALE)
-
-        assertEquals(0, official.requestCount)
-        assertEquals(0, replicate.requestCount)
     }
 
     // --- official streaming (SSE) ---
@@ -375,7 +213,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `stream request carries stream, exclude_aggregated_audio and language_boost`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(sse(sseEvent(hex(pcm16(1000))), sseEvent("", status = 2)))
 
         collectStream("Заряд 80 процентов")
@@ -393,7 +231,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `stream delivers decoded chunks in order and never the final aggregated audio`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(
             sse(
                 sseEvent(hex(pcm16(1000, -1000))),
@@ -411,7 +249,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `stream carries an odd trailing byte over so a split sample decodes intact`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         val bytes = pcm16(1000, -1000, 3000)
         official.enqueue(
             sse(
@@ -428,7 +266,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `stream throws on a base_resp error event`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(sse(sseEvent("", statusCode = 1002, statusMsg = "rate limited")))
         try {
             collectStream()
@@ -440,7 +278,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `stream throws on a plain JSON error body`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         val body = JSONObject().put(
             "base_resp",
             JSONObject().put("status_code", 1004).put("status_msg", "authorization failed"),
@@ -456,7 +294,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `stream throws when it ends without a single chunk`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(sse(sseEvent(hex(pcm16(1000, 2000)), status = 2)))
         try {
             collectStream()
@@ -468,7 +306,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `stream closed after audio without a status 2 event is a failure`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         official.enqueue(sse(sseEvent(hex(pcm16(1000, -1000)))))
         val chunks = mutableListOf<FloatArray>()
         try {
@@ -482,7 +320,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `an odd trailing byte at the end is dropped with a warning and the sentence still succeeds`() = runTest {
-        stubSettings(provider = "official")
+        stubSettings()
         val bytes = pcm16(1000, -1000)
         official.enqueue(sse(sseEvent(hex(bytes + byteArrayOf(0x11))), sseEvent("", status = 2)))
         mockkStatic(Log::class)
@@ -498,7 +336,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `a cancellation landing before the watcher is dispatched still cancels the blocking call`() {
-        stubSettings(provider = "official")
+        stubSettings()
         // The job is cancelled while synthesizeStream is already inside its IO block, before the
         // watcher is launched; the server never answers, so only call.cancel() can unblock execute().
         coEvery { settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_KEY, "") } coAnswers {
@@ -521,7 +359,7 @@ class MiniMaxTtsBackendTest {
 
     @Test
     fun `cancelling the whole-sentence synthesize after the request lands surfaces as a cancellation`() {
-        stubSettings(provider = "official")
+        stubSettings()
         // Unlike the streaming test above, the job is cancelled only once MockWebServer confirms
         // the request went out, so execute() is genuinely blocked on the watcher's normal path --
         // this is what actually happens on barge-in or a router timeout mid-call, and it's the
@@ -554,18 +392,8 @@ class MiniMaxTtsBackendTest {
     }
 
     @Test
-    fun `streamSampleRate is 24000 for official, unset and unknown providers, null for fal and replicate`() = runTest {
-        stubSettings(provider = "official")
-        assertEquals(24_000, backend.streamSampleRate())
-        stubSettings(provider = "something-new")
-        assertEquals(24_000, backend.streamSampleRate())
-        stubSettings(provider = "fal")
-        assertNull(backend.streamSampleRate())
-        stubSettings(provider = "replicate")
-        assertNull(backend.streamSampleRate())
-        coEvery {
-            settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, any())
-        } answers { secondArg() }
+    fun `streamSampleRate is the fixed official pcm sample rate`() = runTest {
+        stubSettings()
         assertEquals(24_000, backend.streamSampleRate())
     }
 }

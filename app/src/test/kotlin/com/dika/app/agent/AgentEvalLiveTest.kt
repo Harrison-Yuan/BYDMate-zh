@@ -61,11 +61,9 @@ class AgentEvalLiveTest {
             every { it.getAll() } returns MutableStateFlow(emptyList())
         },
         mockk<AutomationEngine>(relaxed = true), mockk<PlaceRepository>(relaxed = true),
-        mockk<WeatherClient>(relaxed = true), mockk<ExaSearchClient>(relaxed = true),
+        mockk<WeatherClient>(relaxed = true),
         mockk<OpenRouterClient>(relaxed = true),
-        mockk<SettingsRepository>().also {
-            coEvery { it.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key"
-        },
+        mockk<SettingsRepository>(relaxed = true),
         mockk<Context>(relaxed = true),
         mockk<ClusterVoiceControl>(relaxed = true), mockk<ChargerSearchClient>(relaxed = true),
         mockk<InsightsManager>(relaxed = true),

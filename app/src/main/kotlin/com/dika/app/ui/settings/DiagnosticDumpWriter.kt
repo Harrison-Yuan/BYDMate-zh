@@ -503,7 +503,6 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
             try {
                 val voicePrefs = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 val source = voicePrefs.getString("tts_source", TtsRouter.OFFLINE) ?: TtsRouter.OFFLINE
-                val minimaxProvider = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, "official")
                 val voice = voicePrefs.getString("tts_voice", TtsModelManager.DEFAULT_VOICE_ID)
                 val gender = voicePrefs.getString("agent_gender", "m")
                 val onlineVoicePart = if (source in OnlineVoiceCatalog.SELECTABLE_SOURCES) {
@@ -511,7 +510,7 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                     val stored = voicePrefs.getString(OnlineVoiceCatalog.prefKey(source, ttsGender), null)
                     " online_voice=${OnlineVoiceCatalog.resolve(source, ttsGender, stored).id}"
                 } else ""
-                appendLine("tts: source=$source minimax_provider=$minimaxProvider offline_voice=$voice gender=$gender$onlineVoicePart")
+                appendLine("tts: source=$source offline_voice=$voice gender=$gender$onlineVoicePart")
             } catch (e: Exception) {
                 appendLine("(failed to gather tts source: ${e.message})")
             }

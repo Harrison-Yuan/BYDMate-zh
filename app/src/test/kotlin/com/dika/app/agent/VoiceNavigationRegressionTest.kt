@@ -352,7 +352,6 @@ class VoiceNavigationRegressionTest {
         automationEngine = mockk<AutomationEngine>(relaxed = true),
         placeRepository = mockk<PlaceRepository>(relaxed = true),
         weatherClient = mockk<WeatherClient>(relaxed = true),
-        exaSearchClient = mockk<ExaSearchClient>(relaxed = true),
         openRouterClient = mockk<OpenRouterClient>(relaxed = true),
         settingsRepository = mockk<SettingsRepository>(relaxed = true),
         context = ApplicationProvider.getApplicationContext(),

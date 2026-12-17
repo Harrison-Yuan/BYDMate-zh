@@ -45,7 +45,6 @@ class AgentToolsWeatherLogTest {
         automationEngine = mockk<AutomationEngine>(),
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = mockk<ExaSearchClient>(),
         openRouterClient = mockk<OpenRouterClient>(),
         settingsRepository = mockk<SettingsRepository>(),
     )

@@ -137,7 +137,6 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
     private val automationEngine: AutomationEngine,
     private val placeRepository: PlaceRepository,
     private val weatherClient: WeatherClient,
-    private val exaSearchClient: ExaSearchClient,
     private val openRouterClient: OpenRouterClient,
     private val settingsRepository: SettingsRepository,
     @ApplicationContext private val context: Context,
@@ -838,19 +837,12 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
 
     // --- web_search ---
 
-    // Exa failure falls through to the primary connection's native search; only when the
-    // whole chain fails does it collapse to the fixed Russian string: raw Throwable
-    // messages from search engines are English and must never reach the LLM.
+    // Search is the primary connection's own server-side feature; only when the whole chain
+    // fails does it collapse to the fixed Russian string: raw Throwable messages from search
+    // engines are English and must never reach the LLM.
     private suspend fun webSearch(args: JSONObject): String {
         val query = args.optString("query").trim()
         if (query.isEmpty()) return """{"error":"не указан запрос"}"""
-        val exaKey = runCatchingCancellable {
-            settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "")
-        }.getOrDefault("")
-        if (exaKey.isNotBlank()) {
-            exaSearchClient.search(exaKey, query).onSuccess { return it }
-            // Exa failed: fall through to the primary connection's native search.
-        }
         return nativeSearch(query)
     }
 

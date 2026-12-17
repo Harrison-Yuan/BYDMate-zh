@@ -50,7 +50,6 @@ fun agentTools(
     automationEngine: AutomationEngine = mockk(relaxed = true),
     placeRepository: PlaceRepository = mockk(relaxed = true),
     weatherClient: WeatherClient = mockk(relaxed = true),
-    exaSearchClient: ExaSearchClient = mockk(relaxed = true),
     openRouterClient: OpenRouterClient = mockk(relaxed = true),
     settingsRepository: SettingsRepository = mockk(relaxed = true),
     context: Context = russianVoiceContext(),
@@ -60,7 +59,7 @@ fun agentTools(
     llmConnections: LlmConnectionResolver = mockk(relaxed = true),
 ): AgentTools = AgentTools(
     gate, batteryStateRepository, rangeCalculator, tripDao, chargeDao, actionDispatcher, ruleDao,
-    automationEngine, placeRepository, weatherClient, exaSearchClient, openRouterClient,
+    automationEngine, placeRepository, weatherClient, openRouterClient,
     settingsRepository, context, clusterVoiceControl, chargerSearchClient,
     insightsManager, llmConnections,
 )

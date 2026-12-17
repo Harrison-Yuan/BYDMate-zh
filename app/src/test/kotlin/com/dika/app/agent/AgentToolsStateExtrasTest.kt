@@ -43,7 +43,6 @@ class AgentToolsStateExtrasTest {
         automationEngine = mockk<AutomationEngine>(),
         placeRepository = mockk<PlaceRepository>(),
         weatherClient = mockk<WeatherClient>(),
-        exaSearchClient = mockk<ExaSearchClient>(),
         openRouterClient = mockk<OpenRouterClient>(),
         settingsRepository = mockk<SettingsRepository>(),
         context = context,

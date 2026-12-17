@@ -44,7 +44,6 @@ class AgentToolsDegradationTest {
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
     private val weather = mockk<WeatherClient>()
-    private val exa = mockk<ExaSearchClient>()
     private val openRouterClient = mockk<OpenRouterClient>()
     private val settingsRepository = mockk<SettingsRepository>()
 
@@ -61,7 +60,6 @@ class AgentToolsDegradationTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
@@ -79,15 +77,6 @@ class AgentToolsDegradationTest {
         coEvery { weather.geocode("Атлантида") } returns Result.failure(RuntimeException("HTTP 500"))
         val out = JSONObject(t.execute(call("get_weather", """{"city":"Атлантида"}""")))
         assertEquals("погода недоступна", out.getString("error"))
-    }
-
-    // --- (a) web_search: SettingsRepository throwing must not escape execute() ---
-
-    @Test fun web_search_settings_failure_reports_fixed_russian_error() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } throws
-            RuntimeException("prefs corrupt")
-        val out = JSONObject(tools().execute(call("web_search", """{"query":"x"}""")))
-        assertEquals("поиск недоступен", out.getString("error"))
     }
 
     // --- (a) create_automation: RuleDao throwing on both read paths ---
@@ -112,16 +101,6 @@ class AgentToolsDegradationTest {
 
     @Test fun schemas_survives_ruleDao_getEnabled_failure() = runTest {
         coEvery { ruleDao.getEnabled() } throws RuntimeException("db locked")
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
-        val arr = tools().schemas()
-        assertTrue(arr.length() > 0)
-        assertToolNamesParseable(arr)
-    }
-
-    @Test fun schemas_survives_settingsRepository_getString_failure() = runTest {
-        coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } throws
-            RuntimeException("prefs corrupt")
         val arr = tools().schemas()
         assertTrue(arr.length() > 0)
         assertToolNamesParseable(arr)
@@ -131,7 +110,6 @@ class AgentToolsDegradationTest {
 
     @Test fun schemas_empty_state_is_valid_and_every_entry_parseable() = runTest {
         coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
         val arr = tools().schemas()
         assertTrue(arr.length() > 0)
         assertToolNamesParseable(arr)

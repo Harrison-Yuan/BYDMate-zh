@@ -40,7 +40,6 @@ class AgentToolsAutomationTest {
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
     private val weather = mockk<WeatherClient>()
-    private val exa = mockk<ExaSearchClient>()
     private val openRouterClient = mockk<OpenRouterClient>()
     private val settingsRepository = mockk<SettingsRepository>()
 
@@ -57,7 +56,6 @@ class AgentToolsAutomationTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
@@ -643,7 +641,6 @@ class AgentToolsAutomationTest {
 
     @Test fun create_automation_schema_time_of_day_value_has_enum() = runTest {
         coEvery { ruleDao.getEnabled() } returns emptyList()
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key"
 
         val arr = tools().schemas()
         var found = false

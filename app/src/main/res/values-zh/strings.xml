@@ -127,8 +127,6 @@
     <string name="settings_openrouter_model_title">OpenRouter 模型</string>
     <string name="settings_model_caption_fast">快速，默认</string>
     <string name="settings_model_caption_smart">更聪明</string>
-    <string name="settings_exa_section_header">Exa</string>
-    <string name="settings_exa_search_hint">供语音智能体进行网络搜索。没有密钥时，搜索通过 OpenRouter 进行</string>
 
     <!-- Settings: Model picker dialog -->
     <string name="settings_model_picker_title">选择模型</string>
@@ -1372,10 +1370,6 @@
 
     <!-- TTS: keys for online voices (Wave N) -->
     <string name="settings_tts_keys_openrouter_hint">在线 Gemini 和 Seed 语音需要 OpenRouter 密钥，请在「连接」页面设置。</string>
-    <string name="settings_minimax_provider_label">提供方</string>
-    <string name="settings_minimax_provider_official">官方</string>
-    <string name="settings_minimax_provider_fal">fal.ai</string>
-    <string name="settings_minimax_provider_replicate">Replicate</string>
     <string name="settings_minimax_price_hint">每1000字符 $0.06 · 官方启动最快</string>
 
     <!-- Voice tuning: speed/liveliness sliders + preview (local voices only) -->
@@ -1428,7 +1422,6 @@
     <string name="agent_test_model_running">正在测试模型...</string>
     <string name="agent_test_model_result">%1$s：%2$.1f 秒后回复 - \"%3$s\"</string>
     <string name="agent_test_model_disabled">请先在「连接」页面中设置密钥。</string>
-    <string name="agent_exa_api_key_label">Exa API Key（网络搜索）</string>
 
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
     <string name="settings_conn_not_configured">连接未配置</string>
@@ -1460,7 +1453,6 @@
     <string name="settings_model_none">无</string>
     <string name="settings_models_hint">主模型无响应时（重试一次后）会自动切换到备用模型。列表中仅显示已配置的连接。</string>
     <string name="settings_search_status_title">网络搜索</string>
-    <string name="settings_search_source_exa">Exa</string>
     <string name="settings_search_source_native">连接自带搜索</string>
     <string name="settings_search_source_none">不可用</string>
     <string name="settings_search_status_hint">未配置 Exa 密钥时，代理使用当前连接的自带搜索。如果它也不可用，代理会如实告知搜索无法使用。</string>

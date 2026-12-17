@@ -76,7 +76,6 @@ class Wave5BSchemaAndPassportTest {
     private val engine = mockk<AutomationEngine>(relaxed = true)
     private val places = mockk<PlaceRepository>(relaxed = true)
     private val weather = mockk<WeatherClient>(relaxed = true)
-    private val exa = mockk<ExaSearchClient>(relaxed = true)
     private val openRouterClient = mockk<OpenRouterClient>(relaxed = true)
     private val settingsRepository = mockk<SettingsRepository>(relaxed = true)
     private val clusterVoiceControl = mockk<ClusterVoiceControl>(relaxed = true)
@@ -94,7 +93,6 @@ class Wave5BSchemaAndPassportTest {
         automationEngine = engine,
         placeRepository = places,
         weatherClient = weather,
-        exaSearchClient = exa,
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
@@ -371,7 +369,7 @@ class Wave5BSchemaAndPassportTest {
             gate = gate, batteryStateRepository = battery, rangeCalculator = range,
             tripDao = tripDao, chargeDao = chargeDao, actionDispatcher = dispatcher,
             ruleDao = ruleDao, automationEngine = engine, placeRepository = places,
-            weatherClient = weather, exaSearchClient = exa, openRouterClient = openRouterClient,
+            weatherClient = weather, openRouterClient = openRouterClient,
             settingsRepository = settingsRepository, context = context,
         )
         assertEquals(150L, fresh.naviVerifyIntervalMs)
@@ -399,7 +397,6 @@ class Wave5BSchemaAndPassportTest {
 
     @Test
     fun `openRouterWebSearch passes providerExtras to chatRaw`() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
         val conn = LlmConnection(
             LlmConnectionResolver.ID_OPENROUTER, "OpenRouter",
             LlmConnectionResolver.OPENROUTER_BASE_URL, "or-key", "m",

@@ -69,9 +69,6 @@ open class SettingsRepository @Inject constructor(
         const val KEY_POWERSTATE_RULE_MIGRATION = "powerstate_rule_migration_v1"
         const val KEY_OPENROUTER_API_KEY = "openrouter_api_key"
         const val KEY_OPENROUTER_MODEL = "openrouter_model"
-        /** Exa (api.exa.ai) BYOK for the web_search tool. Blank = openrouter:web_search server tool
-         *  (billed from OpenRouter credits); non-blank = Exa. */
-        const val KEY_EXA_API_KEY = "exa_api_key"
         // Wave J: multi-provider LLM connections for the voice agent
         /** Legacy key kept only so old backups restore it and LlmConnectionMigration can move it. */
         const val KEY_ZAI_API_KEY = "zai_api_key"
@@ -171,7 +168,6 @@ open class SettingsRepository @Inject constructor(
         /** Offline TTS for agent replies; also mirrored into SharedPreferences("voice") for VoiceGate. */
         const val KEY_TTS_ENABLED = "tts_enabled"
         // Wave N: online TTS backends (provider selection is wired in a later task)
-        const val KEY_MINIMAX_TTS_PROVIDER = "minimax_tts_provider" // "official" | "fal" | "replicate", default "official"
         const val KEY_MINIMAX_TTS_KEY = "minimax_tts_key"
 
         const val DEFAULT_BATTERY_CAPACITY = "72.9"

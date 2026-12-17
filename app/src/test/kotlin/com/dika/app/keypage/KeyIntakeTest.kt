@@ -169,14 +169,14 @@ class KeyIntakeTest {
     }
 
     @Test
-    fun `exa and minimax save key directly without calling chatRaw`() = runTest {
-        val exaOutcome = intake.submit(KeySlot.EXA, KeySubmission(key = "exa-key"))
-        assertEquals(KeyOutcome.Saved, exaOutcome)
-        assertEquals("exa-key", dao.map[SettingsRepository.KEY_EXA_API_KEY])
-
+    fun `minimax and webhook save key directly without calling chatRaw`() = runTest {
         val minimaxOutcome = intake.submit(KeySlot.MINIMAX, KeySubmission(key = "mm-key"))
         assertEquals(KeyOutcome.Saved, minimaxOutcome)
         assertEquals("mm-key", dao.map[SettingsRepository.KEY_MINIMAX_TTS_KEY])
+
+        val webhookOutcome = intake.submit(KeySlot.WEBHOOK_URL, KeySubmission(key = "https://x/hook"))
+        assertEquals(KeyOutcome.Saved, webhookOutcome)
+        assertEquals("https://x/hook", dao.map[SettingsRepository.KEY_WEBHOOK_URL])
 
         coVerify(exactly = 0) { client.chatRaw(any(), any(), any(), any(), any(), any()) }
     }

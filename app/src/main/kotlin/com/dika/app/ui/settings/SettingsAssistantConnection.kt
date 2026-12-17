@@ -24,8 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -65,7 +63,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 
-private enum class ConnectionPanel { NONE, OPENROUTER_KEY, CUSTOM_FORM, EXA_KEY }
+private enum class ConnectionPanel { NONE, OPENROUTER_KEY, CUSTOM_FORM }
 
 @Composable
 internal fun AssistantConnectionPage(
@@ -165,7 +163,7 @@ internal fun AssistantConnectionPage(
                 promoteOnStore = null
             },
         )
-        ConnectionPanel.NONE, ConnectionPanel.EXA_KEY -> Unit
+        ConnectionPanel.NONE -> Unit
     }
 
     SectionHeader(text = stringResource(R.string.settings_conn_model_section))
@@ -173,19 +171,6 @@ internal fun AssistantConnectionPage(
 
     SectionHeader(text = stringResource(R.string.settings_search_status_title))
     SearchStatusCard(state = state)
-    ExaKeyCard(
-        state = state,
-        panelOpen = openPanel == ConnectionPanel.EXA_KEY,
-        keyEntryVm = keyEntryVm,
-        onTogglePanel = { togglePanel(ConnectionPanel.EXA_KEY) },
-        onDeleteKey = {
-            Trace.event(TraceArea.USER, "settings_conn_delete_key", "slot" to KeySlot.EXA.name)
-            if (openPanel == ConnectionPanel.EXA_KEY) openPanel = ConnectionPanel.NONE
-            viewModel.saveExaApiKey("")
-        },
-        onStored = { viewModel.reloadConnections() },
-        onClosePanel = { openPanel = ConnectionPanel.NONE },
-    )
 
     if (state.showModelPicker) {
         ModelPickerDialog(
@@ -623,79 +608,3 @@ private fun CustomConnectionFormCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ExaKeyCard(
-    state: SettingsUiState,
-    panelOpen: Boolean,
-    keyEntryVm: KeyEntryViewModel,
-    onTogglePanel: () -> Unit,
-    onDeleteKey: () -> Unit,
-    onStored: () -> Unit,
-    onClosePanel: () -> Unit,
-) {
-    val colors = BydTheme.colors
-    val hasKey = state.exaApiKey.isNotBlank()
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_exa_section_header),
-                        color = colors.textPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(
-                        text = if (hasKey) maskApiKey(state.exaApiKey)
-                        else stringResource(R.string.settings_exa_search_hint),
-                        color = colors.textSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                    )
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SetupSecondaryButton(
-                        text = stringResource(
-                            if (hasKey) R.string.settings_conn_from_phone else R.string.settings_conn_enter_key,
-                        ),
-                        icon = Icons.Outlined.QrCode2,
-                        onClick = onTogglePanel,
-                    )
-                    if (hasKey) {
-                        SetupGhostButton(
-                            text = stringResource(R.string.settings_conn_delete_key),
-                            onClick = onDeleteKey,
-                        )
-                    }
-                }
-            }
-            if (panelOpen) {
-                ExpandableKeyPanelCard(
-                    title = stringResource(R.string.agent_exa_api_key_label),
-                    slot = KeySlot.EXA,
-                    keyEntryVm = keyEntryVm,
-                    savedKey = state.exaApiKey,
-                    isConfigured = hasKey,
-                    savedModelLabel = null,
-                    onStored = onStored,
-                    onClose = onClosePanel,
-                )
-            }
-        }
-    }
-}
