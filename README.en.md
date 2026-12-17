@@ -4,7 +4,7 @@
 
 # BYDMate
 
-### Trip Logger & Energy Analytics & Touch of Magic for BYD DiLink
+### Voice AI Agent for BYD DiLink
 
 [![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
@@ -16,13 +16,13 @@
 
 [中文](README.md) | **English** | [Русский](README.ru.md)
 
-**Real consumption, GPS routes, automation, local AI analytics.**
+**A voice AI agent you can talk to and that controls your car — with real consumption, GPS routes, automation and local analytics.**
 
-Split screen 1/3 and 2/3, navigation on the instrument cluster, Yandex Navigator guidance on the windshield, turn-signal blind-spot cameras, a voice assistant in twelve languages, Light/Dark Day/Night theme, ABRP telemetry.
+A voice assistant in twelve languages (offline in Chinese, English, Russian and Spanish): on-device speech recognition, an AI agent with over 30 tools, neural TTS. Also split screen 1/3 and 2/3, navigation on the instrument cluster, Yandex Navigator guidance on the windshield, turn-signal blind-spot cameras, ABRP telemetry.
 
 Tested on Leopard 3 (Fangchengbao Tai 3), with support for Sea Lion 07, Song, Atto 3, Seal, Han and the DM-i and DM-o hybrids (Song Pro DM-i, Leopard 5, Leopard 8, Sealion 06). DiLink 3.0, 4.0, 5.0, 5.1, and firmware with the new UI7 interface (OTA V1.6).
 
-[Safety](#safety-do-no-harm) | [Features](#features) | [Screenshots](#screenshots) | [Automation](#automation) | [Projection to cluster](#projection-to-cluster) | [HUD](#hud) | [Split screen](#split-screen) | [Voice AI Agent](#voice-ai-agent) | [Car](#the-car-screen) | [Diagnostics](#diagnostics-module-faults) | [Firmware](#ecu-firmware) | [Tyre sensors](#tyre-sensors) | [AI Insights](#ai-insights) | [ABRP](#abrp-live-telemetry) | [Install](#install) | [Build](#build-from-source) | [What's new](CHANGELOG.en.md) | [Releases](https://github.com/AndyShaman/BYDMate/releases) | [Sponsor](SUPPORT.md)
+[Voice AI Agent](#voice-ai-agent) | [Features](#features) | [Safety](#safety-do-no-harm) | [Screenshots](#screenshots) | [Automation](#automation) | [Projection to cluster](#projection-to-cluster) | [HUD](#hud) | [Split screen](#split-screen) | [Car](#the-car-screen) | [Diagnostics](#diagnostics-module-faults) | [Firmware](#ecu-firmware) | [Tyre sensors](#tyre-sensors) | [AI Insights](#ai-insights) | [ABRP](#abrp-live-telemetry) | [Install](#install) | [Build](#build-from-source) | [What's new](CHANGELOG.en.md) | [Releases](https://github.com/AndyShaman/BYDMate/releases) | [Sponsor](SUPPORT.md)
 
 </div>
 
@@ -30,9 +30,11 @@ Tested on Leopard 3 (Fangchengbao Tai 3), with support for Sea Lion 07, Song, At
 
 ## Why This Matters
 
-The stock BYD onboard computer **underestimates consumption by 10-30%**. BYDMate reads data straight from the BMS (energydata) and shows the real consumption. Plus data the stock system does not have at all: idle drain, cell balance, trip cost, AI analytics.
+BYDMate turns the DiLink head unit into a voice AI agent that understands you and acts on your car: press the steering-wheel button and say what you need, and it can read live vehicle status, control windows, climate and seats, plan navigation routes, play music, run automations, or answer any question about your trips, charging and car.
 
-All core features (trips, charges, automations, local insights, offline voice agent) run locally on DiLink and need no internet. Cloud features are off by default and turn on only when you enter a key by hand. What exactly leaves the device and when is described in the [Data & Network](#data--network) section.
+Vehicle data still comes from real readings. The stock BYD onboard computer **underestimates consumption by 10-30%**. BYDMate reads data straight from the BMS (energydata) and shows the real consumption. Plus data the stock system does not have at all: idle drain, cell balance, trip cost, AI analytics.
+
+All core features run locally on DiLink: speech recognition, common vehicle commands, trips, charges, automations and local insights need no internet. The agent's free-form answers and online features are off by default and turn on only when you enter a key by hand. What exactly leaves the device and when is described in the [Data & Network](#data--network) section.
 
 ---
 
@@ -82,6 +84,7 @@ The limits are the same for automation, the voice agent and quick voice commands
 
 | | Feature | Description |
 |---|---------|-------------|
+| **Agent** | Voice AI agent | Assistant in twelve languages, offline in Chinese, English, Russian and Spanish: on-device speech recognition, AI agent with over 30 tools (vehicle control, navigation, media, automation, car status), neural TTS |
 | **BMS** | Real consumption | BMS data (energydata), not the onboard computer. Trend over a 25 km rolling window |
 | **GPS** | Trip tracking | GPS routes, distance, speed |
 | **Charge** | Charges | Automatic AC/DC logging, period and lifetime stats, manual add and edit |
@@ -96,7 +99,6 @@ The limits are the same for automation, the voice agent and quick voice commands
 | **HUD** | Windshield projection | Maneuvers, distance, and the speed limit sign from Yandex Navigator on the factory head-up display |
 | **Split** | Split screen | Two apps at once: BYDMate windows in a 1/3 and 2/3 layout, or the firmware's own split |
 | **Cam** | Blind-spot cameras | The camera of the matching side while the turn signal is on: on the cluster or in a small window on the screen |
-| **Voice** | Voice agent | Assistant in twelve languages, offline in Russian, English, Spanish, and Chinese: on-device speech recognition, AI agent (over 35 tools: vehicle control, media player, strictly read-only car health, theme switch, app status, offline user guide search), neural TTS |
 | **Widget** | Floating widget | 7 fields over other apps: SOC, range, consumption + trend, time, cabin t°, battery t°, 12V; on a hybrid the fuel range and tank level replace consumption. Three visibility modes: Everywhere, Hide in selected (blacklist), or Only in selected (whitelist) |
 | **Theme** | Theme & visual backdrop | Light and Dark themes with automatic Day/Night switching from car display settings and headlights; adaptive left navigation rail; 18 monochrome BYD silhouettes with auto-detect or a custom car photo on Home |
 | **Status** | Status & Monitor | 7-section Settings with search, service readiness traffic light, strictly read-only head-unit resource monitor (CPU/RAM/t°/top processes), QR transfer for keys and recorded logs, built-in What's New and offline User Guide |
