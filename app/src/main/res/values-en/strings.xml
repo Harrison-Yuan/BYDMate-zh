@@ -1377,27 +1377,6 @@
     <string name="settings_agent_debug_row_title">Testing &amp; debugging</string>
     <string name="settings_agent_debug_row_desc">Model test checks the connection, chat shows a text dialog with the agent</string>
 
-    <!-- Donation dialog + support card -->
-    <string name="donate_auto_title">Thanks for using DiKa</string>
-    <string name="donate_auto_body">The project is non-commercial and completely free, built purely out of enthusiasm. If DiKa has been useful to you and you would like to say thanks, you can support development via Lava.top (worldwide and CIS cards, Apple Pay, PayPal, SBP), USDT on EVM networks, or ЮMoney.</string>
-    <string name="donate_settings_title">Support the project</string>
-    <string name="donate_settings_body">DiKa is non-commercial and free. If you would like to support development, pay via Lava.top (worldwide and CIS cards, Apple Pay, PayPal, SBP), send USDT on EVM networks, or use ЮMoney below.</string>
-    <string name="donate_qr_hint">Point your phone\'s camera at the code</string>
-    <string name="donate_address_label">USDT address · EVM networks</string>
-    <string name="donate_copy_button">Copy address</string>
-    <string name="donate_card_label">Card · ЮMoney</string>
-    <string name="donate_card_body">Payment by card or a ЮMoney wallet. Open the link on your phone and enter any amount.</string>
-    <string name="donate_copy_link_button">Copy link</string>
-    <string name="donate_copied_toast">Address copied</string>
-    <string name="donate_networks">Networks: Arbitrum One, Optimism, Polygon, BNB Smart Chain, Avalanche, Ethereum</string>
-    <string name="donate_warning">Do not send via TON, TRON (TRC-20), or Solana. Funds will be lost.</string>
-    <string name="donate_later_button">Later</string>
-    <string name="donate_already_button">Already donated</string>
-    <string name="donate_close_button">Close</string>
-    <string name="settings_donate_header">Support</string>
-    <string name="settings_donate_card_body">DiKa is free and non-commercial. If it\'s useful to you, you can support development.</string>
-    <string name="settings_donate_button">Support the project</string>
-
     <!-- HUD navigation -->
     <string name="settings_hud_speed_sign_title">Speed sign under the arrow</string>
     <string name="settings_hud_speed_sign_desc">Red speed-limit sign in the lower HUD slot</string>
@@ -2176,8 +2155,6 @@
     <string name="tech_dtc_src_exact">from the BYD manual for this model</string>
     <string name="tech_dtc_src_similar">from similar BYD models</string>
     <string name="tech_dtc_no_desc">No description of this code in the database</string>
-    <string name="tech_dtc_support_text">Diagnostic apps are usually paid, while DiKa is free and non-commercial. Support helps add new useful features to it.</string>
-    <string name="tech_dtc_support_button">Support</string>
     <plurals name="tech_dtc_codes">
         <item quantity="one">%1$d code</item>
         <item quantity="other">%1$d codes</item>
@@ -2469,7 +2446,7 @@
     <string name="settings_preset_warn_voice_lang_voice">Assistant language \"%1$s\" will select a matching TTS voice</string>
     <string name="settings_preset_warn_unknown_keys">Skipped unknown parameters: %1$d (possibly from another app version)</string>
 
-    <!-- Wave 3C: Settings IA, Status/HU Monitor, QR Log/Token, Appearance & Lava.top Donate -->
+    <!-- Wave 3C: Settings IA, Status/HU Monitor, QR Log/Token, Appearance -->
     <string name="settings_section_status_title">Status &amp; Monitor</string>
     <string name="settings_section_appearance_title">Appearance</string>
     <string name="settings_section_car_tariffs_title">Car &amp; Tariffs</string>
@@ -2480,9 +2457,6 @@
     <string name="settings_search_placeholder">Search settings…</string>
     <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_empty">Nothing found</string>
-    <string name="donate_lava_label">Card · Lava.top (Worldwide &amp; CIS)</string>
-    <string name="donate_lava_body">International cards ($/€), Apple Pay, PayPal, RU cards &amp; SBP. Open the link on your phone and choose any amount.</string>
-    <string name="donate_link_copied_toast">Link copied</string>
     <string name="keypage_title_telegram">Telegram bot token</string>
     <string name="keypage_title_webhook">Webhook URL</string>
     <string name="setup_key_token_placeholder">Enter token</string>
@@ -2599,7 +2573,6 @@
     <string name="docs_action_open_settings">Open in Settings</string>
     <string name="docs_action_open_screen">Open section</string>
     <string name="docs_action_open_tariffs">Open tariffs</string>
-    <string name="docs_action_open_donate">Support the project</string>
     <string name="docs_group_other">Other</string>
 
     <!-- Year in Review 2026 -->

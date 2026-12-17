@@ -163,19 +163,4 @@ class InAppDocsAssetsTest {
         )
     }
 
-    @Test
-    fun `guide assets include updated Lava_top donation link`() = runTest {
-        val repository = InAppDocsRepository(context)
-        // Ensure both assets load cleanly as GuideDoc and verify the generated guide JSONs carry the URL.
-        assertTrue(repository.loadGuide(DocLanguage.RU).sections.isNotEmpty())
-        assertTrue(repository.loadGuide(DocLanguage.EN).sections.isNotEmpty())
-
-        for (assetPath in listOf("docs/guide_ru.json", "docs/guide_en.json", "docs/guide_zh.json")) {
-            val raw = context.assets.open(assetPath).bufferedReader().use { it.readText() }
-            assertTrue(
-                "Expected $assetPath to contain https://app.lava.top/ai-handler",
-                raw.contains("https://app.lava.top/ai-handler"),
-            )
-        }
-    }
 }

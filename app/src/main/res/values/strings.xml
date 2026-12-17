@@ -1524,27 +1524,6 @@
     <string name="settings_agent_debug_row_title">Проверка и отладка</string>
     <string name="settings_agent_debug_row_desc">Тест модели проверяет подключение, чат показывает диалог с агентом текстом</string>
 
-    <!-- Donation dialog + support card -->
-    <string name="donate_auto_title">Спасибо, что вы с DiKa</string>
-    <string name="donate_auto_body">Проект некоммерческий и полностью бесплатный, развивается на чистом энтузиазме. Если DiKa оказался вам полезен и вы хотите сказать спасибо, поддержите разработку: картой, Apple Pay, PayPal или СБП через Lava.top, переводом USDT в сетях EVM или через ЮMoney.</string>
-    <string name="donate_settings_title">Поддержать проект</string>
-    <string name="donate_settings_body">DiKa некоммерческий и бесплатный. Если хотите поддержать разработку, оплатите картой, Apple Pay, PayPal или СБП через Lava.top, переведите USDT в сетях EVM или воспользуйтесь ЮMoney ниже.</string>
-    <string name="donate_qr_hint">Наведите камеру телефона на код</string>
-    <string name="donate_address_label">Адрес USDT · сети EVM</string>
-    <string name="donate_copy_button">Скопировать адрес</string>
-    <string name="donate_card_label">Картой · ЮMoney</string>
-    <string name="donate_card_body">Оплата картой или кошельком ЮMoney. Откройте ссылку на телефоне и укажите любую сумму.</string>
-    <string name="donate_copy_link_button">Скопировать ссылку</string>
-    <string name="donate_copied_toast">Адрес скопирован</string>
-    <string name="donate_networks">Сети: Arbitrum One, Optimism, Polygon, BNB Smart Chain, Avalanche, Ethereum</string>
-    <string name="donate_warning">Не отправляйте через TON, TRON (TRC-20) или Solana. Средства будут потеряны.</string>
-    <string name="donate_later_button">Позже</string>
-    <string name="donate_already_button">Я уже поддержал</string>
-    <string name="donate_close_button">Закрыть</string>
-    <string name="settings_donate_header">Поддержка</string>
-    <string name="settings_donate_card_body">DiKa бесплатный и некоммерческий. Если он вам полезен, вы можете поддержать разработку.</string>
-    <string name="settings_donate_button">Поддержать проект</string>
-
     <!-- HUD navigation -->
     <string name="settings_hud_speed_sign_title">Знак скорости под стрелкой</string>
     <string name="settings_hud_speed_sign_desc">Красный знак ограничения скорости в нижнем слоте HUD</string>
@@ -2339,8 +2318,6 @@
     <string name="tech_dtc_src_exact">по мануалу BYD для этой модели</string>
     <string name="tech_dtc_src_similar">по данным похожих моделей BYD</string>
     <string name="tech_dtc_no_desc">Описания этого кода нет в базе</string>
-    <string name="tech_dtc_support_text">Приложения для диагностики обычно платные, а DiKa бесплатный и некоммерческий. Поддержка помогает добавлять в него новые полезные функции.</string>
-    <string name="tech_dtc_support_button">Поддержать</string>
     <plurals name="tech_dtc_codes">
         <item quantity="one">%1$d код</item>
         <item quantity="few">%1$d кода</item>
@@ -2637,7 +2614,7 @@
     <string name="settings_preset_warn_voice_lang_voice">Язык помощника «%1$s» подберёт подходящий голос озвучки</string>
     <string name="settings_preset_warn_unknown_keys">Пропущено незнакомых параметров: %1$d (возможно, из другой версии приложения)</string>
 
-    <!-- Wave 3C: Settings IA, Status/HU Monitor, QR Log/Token, Appearance & Lava.top Donate -->
+    <!-- Wave 3C: Settings IA, Status/HU Monitor, QR Log/Token, Appearance -->
     <string name="settings_section_status_title">Статус и монитор</string>
     <string name="settings_section_appearance_title">Внешний вид</string>
     <string name="settings_section_car_tariffs_title">Авто и тарифы</string>
@@ -2648,9 +2625,6 @@
     <string name="settings_search_placeholder">Поиск настроек…</string>
     <string name="settings_search_clear">Очистить поиск</string>
     <string name="settings_search_empty">Ничего не найдено</string>
-    <string name="donate_lava_label">Картой · Lava.top (мир и СНГ)</string>
-    <string name="donate_lava_body">Карты мира ($/€), Apple Pay, PayPal, карты РФ и СБП. Откройте ссылку на телефоне и укажите любую сумму.</string>
-    <string name="donate_link_copied_toast">Ссылка скопирована</string>
     <string name="keypage_title_telegram">Токен бота Telegram</string>
     <string name="keypage_title_webhook">URL вебхука</string>
     <string name="setup_key_token_placeholder">Ввести токен</string>
@@ -2767,7 +2741,6 @@
     <string name="docs_action_open_settings">Открыть в Настройках</string>
     <string name="docs_action_open_screen">Открыть раздел</string>
     <string name="docs_action_open_tariffs">Открыть тарифы</string>
-    <string name="docs_action_open_donate">Поддержать проект</string>
     <string name="docs_group_other">Прочее</string>
 
     <!-- Year in Review 2026 -->

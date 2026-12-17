@@ -17,10 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.AcUnit
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -47,13 +44,12 @@ import com.dika.app.ui.theme.BydTheme
 /**
  * Settings -> Help & About:
  * App version (with 7-tap hidden Smart Home unlock), update check, built-in release notes & user guide,
- * Support project CTA, and diagnostic resets.
+ * and diagnostic resets.
  */
 @Composable
 internal fun HelpAboutSection(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
-    onOpenDonate: () -> Unit,
     showUpdateBadge: Boolean = false,
     onOpenChangelog: () -> Unit = {},
     onOpenUserGuide: () -> Unit = {},
@@ -126,44 +122,6 @@ internal fun HelpAboutSection(
                 badge = null,
                 onClick = onOpenYearInReview,
             )
-        }
-    }
-
-    SectionHeader(text = stringResource(R.string.settings_donate_header))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_donate_card_body),
-                color = colors.textSecondary,
-                fontSize = 14.sp,
-            )
-            Button(
-                onClick = onOpenDonate,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accentGreen,
-                    contentColor = colors.onAccent,
-                ),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.FavoriteBorder,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp),
-                )
-                Text(
-                    text = stringResource(R.string.settings_donate_button),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
         }
     }
 

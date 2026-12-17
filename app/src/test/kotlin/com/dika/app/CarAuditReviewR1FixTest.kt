@@ -769,7 +769,7 @@ class CarAuditReviewR1FixTest {
 
         // C30: 2-pane SettingsRail onSelect also sets singlePaneDetailOpen = true
         val twoPaneBlock = sliceBetween(screenBody, "if (isTwoPane) {", "} else if (searchQuery.isNotBlank())")
-        val twoPaneOnSelect = sliceBetween(twoPaneBlock, "onSelect = {", "onOpenDonate =")
+        val twoPaneOnSelect = sliceBetween(twoPaneBlock, "onSelect = {", "modifier =")
         assertTrue(
             "2-pane SettingsRail onSelect must set singlePaneDetailOpen = true for orientation changes",
             twoPaneOnSelect.contains("singlePaneDetailOpen = true"),

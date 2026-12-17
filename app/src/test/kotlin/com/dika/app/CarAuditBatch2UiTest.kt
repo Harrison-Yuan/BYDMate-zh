@@ -11,7 +11,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * Batch 2 RED tests covering DiLink safe-area insets, Leopard 3 viewport placement,
  * Settings 2-pane IA + section deduplication, Status & Monitor Variant 1a,
- * cross-screen header deduplication & equal tile heights, and Donate/i18n completeness.
+ * cross-screen header deduplication & equal tile heights, and i18n completeness.
  */
 @Suppress("TooManyFunctions")
 class CarAuditBatch2UiTest {
@@ -239,27 +239,15 @@ class CarAuditBatch2UiTest {
 
     // The TripsScreen column-header test went with that screen.
 
-    // ── 6. DonateDialog & Localization completeness ───────────────────────────
+    // ── 6. Localization completeness ──────────────────────────────────────────
 
     @Test
-    fun `every locale mentions Lava top in donate bodies and includes all Batch 2 string keys`() {
-        val donateSrc = stripComments(readAppSource("ui/settings/DonateDialog.kt"))
-        assertTrue(donateSrc.contains("donate_auto_body") && donateSrc.contains("donate_settings_body"))
-
+    fun `every locale includes all Batch 2 string keys`() {
         val missing = mutableListOf<String>()
         for (dirName in ALL_LOCALE_DIRS) {
             val stringsFile = File(resRoot, "$dirName/strings.xml")
             assertTrue("Missing $dirName/strings.xml", stringsFile.isFile)
             val strings = parseStringsXml(stringsFile)
-
-            for (donateKey in listOf("donate_settings_body", "donate_auto_body")) {
-                val value = strings[donateKey]
-                if (value.isNullOrBlank()) {
-                    missing += "$dirName: missing $donateKey"
-                } else if (!value.contains("lava.top", ignoreCase = true)) {
-                    missing += "$dirName: $donateKey does not mention Lava.top ($value)"
-                }
-            }
 
             for (newKey in BATCH_2_STRING_KEYS) {
                 if (strings[newKey].isNullOrBlank()) {

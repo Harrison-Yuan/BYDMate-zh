@@ -309,7 +309,6 @@ class ThemeColorGuardTest {
             // Physical black-on-white quiet zone required for QR scanner readability.
             "ui/components/QrCode.kt",
             // Physical white QR quiet-zone background behind raster QR drawables.
-            "ui/settings/DonateDialog.kt",
             "split/SplitPillView.kt",
         )
 
@@ -323,7 +322,6 @@ class ThemeColorGuardTest {
             "ui/settings/SettingsAppVoice.kt",
             "ui/places/PlaceEditDialog.kt",
             "ui/settings/ManualRangeTableDialog.kt",
-            "ui/settings/DonateDialog.kt",
             "ui/settings/UpdateDialog.kt"
         )
 

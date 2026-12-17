@@ -29,7 +29,6 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -121,14 +120,6 @@ fun SettingsScreen(
                 }
             },
             onDismiss = { viewModel.hideUpdateDialog() },
-        )
-    }
-
-    var showDonateDialog by remember { mutableStateOf(false) }
-    if (showDonateDialog) {
-        DonateDialog(
-            entry = DonateEntry.SETTINGS,
-            onDismiss = { showDonateDialog = false },
         )
     }
 
@@ -254,7 +245,6 @@ fun SettingsScreen(
                         searchQuery = ""
                         singlePaneDetailOpen = true
                     },
-                    onOpenDonate = { showDonateDialog = true },
                     modifier = Modifier
                         .width(264.dp)
                         .fillMaxHeight(),
@@ -283,7 +273,6 @@ fun SettingsScreen(
                         onNavigateToVoiceJournal = onNavigateToVoiceJournal,
                         onNavigateToTariffPeriods = onNavigateToTariffPeriods,
                         onOpenAssistantTab = onOpenAssistantTab,
-                        onOpenDonate = { showDonateDialog = true },
                         onOpenChangelog = onOpenChangelog,
                         onOpenUserGuide = onOpenUserGuide,
                         onOpenYearInReview = onOpenYearInReview,
@@ -316,7 +305,6 @@ fun SettingsScreen(
                     activeSubpage = null
                     singlePaneDetailOpen = true
                 },
-                onOpenDonate = { showDonateDialog = true },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -335,7 +323,6 @@ fun SettingsScreen(
                 onNavigateToVoiceJournal = onNavigateToVoiceJournal,
                 onNavigateToTariffPeriods = onNavigateToTariffPeriods,
                 onOpenAssistantTab = onOpenAssistantTab,
-                onOpenDonate = { showDonateDialog = true },
                 onOpenChangelog = onOpenChangelog,
                 onOpenUserGuide = onOpenUserGuide,
                 onOpenYearInReview = onOpenYearInReview,
@@ -599,7 +586,6 @@ private fun SettingsDetailCard(
     onNavigateToVoiceJournal: () -> Unit,
     onNavigateToTariffPeriods: () -> Unit,
     onOpenAssistantTab: () -> Unit,
-    onOpenDonate: () -> Unit,
     onOpenChangelog: () -> Unit,
     onOpenUserGuide: () -> Unit,
     onOpenYearInReview: () -> Unit,
@@ -651,7 +637,6 @@ private fun SettingsDetailCard(
                 SettingsSection.HELP_ABOUT -> HelpAboutSection(
                     state = state,
                     viewModel = viewModel,
-                    onOpenDonate = onOpenDonate,
                     showUpdateBadge = showUpdateBadge,
                     onOpenChangelog = onOpenChangelog,
                     onOpenUserGuide = onOpenUserGuide,
@@ -708,7 +693,6 @@ private fun SettingsRail(
     onSearchChange: (String) -> Unit,
     showSearch: Boolean,
     onSelect: (SettingsSection) -> Unit,
-    onOpenDonate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = BydTheme.colors
@@ -785,40 +769,6 @@ private fun SettingsRail(
             }
 
             HorizontalDivider(color = colors.cardBorder, modifier = Modifier.padding(vertical = 4.dp))
-
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = colors.accentGreenBg,
-                border = BorderStroke(1.dp, colors.accentGreenBorder),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp, vertical = 2.dp)
-                    .heightIn(min = 44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .semantics(mergeDescendants = true) { role = Role.Button }
-                    .clickable(role = Role.Button, onClick = onOpenDonate),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.FavoriteBorder,
-                        contentDescription = null,
-                        tint = colors.accentGreen,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.settings_donate_button),
-                        color = colors.accentGreen,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
 
             Row(
                 modifier = Modifier

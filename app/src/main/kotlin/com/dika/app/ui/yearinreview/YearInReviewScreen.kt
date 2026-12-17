@@ -461,7 +461,7 @@ private fun StatusMessageBanner(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.donate_close_button),
+                    contentDescription = stringResource(R.string.trip_detail_close),
                     tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp),
                 )
@@ -505,7 +505,7 @@ private fun YearInReviewQrDialog(
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.donate_close_button),
+                    text = stringResource(R.string.trip_detail_close),
                     color = colors.accentGreen,
                 )
             }

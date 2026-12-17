@@ -1148,7 +1148,7 @@ private fun LogDownloadQrDialog(
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.donate_close_button),
+                    text = stringResource(R.string.settings_backup_close),
                     color = colors.accentGreen,
                 )
             }

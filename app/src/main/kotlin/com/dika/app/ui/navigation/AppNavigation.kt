@@ -88,8 +88,6 @@ import com.dika.app.ui.docs.ChangelogScreen
 import com.dika.app.ui.docs.DocsNavigationTarget
 import com.dika.app.ui.docs.UserGuideScreen
 import com.dika.app.ui.settings.AssistantTabScreen
-import com.dika.app.ui.settings.DonateDialog
-import com.dika.app.ui.settings.DonateEntry
 import com.dika.app.ui.settings.SettingsDestination
 import com.dika.app.ui.settings.SettingsScreen
 import com.dika.app.ui.settings.SettingsSearchIndex
@@ -542,13 +540,6 @@ private fun AppNavHost(
             )
         }
         composable(ROUTE_INAPP_GUIDE) {
-            var showGuideDonate by remember { mutableStateOf(false) }
-            if (showGuideDonate) {
-                DonateDialog(
-                    entry = DonateEntry.SETTINGS,
-                    onDismiss = { showGuideDonate = false },
-                )
-            }
             UserGuideScreen(
                 onBack = { navController.popBackStack() },
                 onNavigateTarget = { target ->
@@ -567,9 +558,6 @@ private fun AppNavHost(
                                 switchTab(Screen.Settings.route)
                             }
                             navController.navigate("tariff_periods") { launchSingleTop = true }
-                        }
-                        DocsNavigationTarget.OpenDonate -> {
-                            showGuideDonate = true
                         }
                     }
                 },

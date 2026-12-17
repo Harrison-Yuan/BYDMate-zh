@@ -10,7 +10,6 @@ sealed interface DocsNavigationTarget {
     data class OpenTab(val route: String) : DocsNavigationTarget
     data class OpenSettings(val destination: SettingsDestination) : DocsNavigationTarget
     data object OpenTariffPeriods : DocsNavigationTarget
-    data object OpenDonate : DocsNavigationTarget
 }
 
 /** Maps build-time guide section destination IDs to concrete in-app navigation targets. */
@@ -48,7 +47,6 @@ object DocsDestinationMapper {
             SettingsDestination(SettingsSection.DATA_SERVICES),
         ),
         "tariffs" to DocsNavigationTarget.OpenTariffPeriods,
-        "donate" to DocsNavigationTarget.OpenDonate,
     )
 
     fun resolve(destinationId: String?): DocsNavigationTarget? {

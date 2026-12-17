@@ -667,7 +667,6 @@ private fun actionLabelForTarget(target: DocsNavigationTarget): String = when (t
     is DocsNavigationTarget.OpenSettings -> stringResource(R.string.docs_action_open_settings)
     is DocsNavigationTarget.OpenTab -> stringResource(R.string.docs_action_open_screen)
     DocsNavigationTarget.OpenTariffPeriods -> stringResource(R.string.docs_action_open_tariffs)
-    DocsNavigationTarget.OpenDonate -> stringResource(R.string.docs_action_open_donate)
 }
 
 private fun GuideBlock.contentTypeKey(): String = when (this) {

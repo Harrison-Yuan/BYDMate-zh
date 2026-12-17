@@ -60,14 +60,10 @@ class DocsDestinationMapperTest {
     }
 
     @Test
-    fun `resolve maps tariff periods and donate targets`() {
+    fun `resolve maps tariff periods target`() {
         assertEquals(
             DocsNavigationTarget.OpenTariffPeriods,
             DocsDestinationMapper.resolve("tariffs"),
-        )
-        assertEquals(
-            DocsNavigationTarget.OpenDonate,
-            DocsDestinationMapper.resolve("donate"),
         )
     }
 
