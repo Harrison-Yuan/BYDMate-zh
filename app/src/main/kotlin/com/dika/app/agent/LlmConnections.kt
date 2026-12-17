@@ -76,7 +76,9 @@ class LlmConnectionResolver @Inject constructor(
         /** Default for new users only: the Lite tier, cheapest and fastest of the current line,
          *  which is what the voice path is tuned for. */
         const val DEFAULT_OPENROUTER_MODEL = "google/gemini-3.5-flash-lite"
-        // Selector label when the user left the custom connection unnamed (agent UI is Russian-first).
-        internal const val DEFAULT_CUSTOM_LABEL = "Своё"
+        // Selector label when the user left the custom connection unnamed. Matches the Chinese
+        // settings title (自定义连接): this build ships for Chinese owners, and the label is what the
+        // voice path reads back, so a leftover Russian word would be spoken to a Chinese driver.
+        internal const val DEFAULT_CUSTOM_LABEL = "自定义"
     }
 }

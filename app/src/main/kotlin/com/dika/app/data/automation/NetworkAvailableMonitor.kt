@@ -30,8 +30,9 @@ import javax.inject.Singleton
  * those APNs. Listening to VALIDATED alone fired the trigger in those cases.
  *
  * To distinguish a real-world reachable network we run a lightweight TCP
- * probe to a list of well-known DNS servers (Yandex / Quad9, port 53)
- * each time Android signals a fresh VALIDATED edge. The probe socket is
+ * probe to a list of public DNS resolvers reachable from a Chinese SIM
+ * (AliDNS / DNSPod, with Quad9 last) port 53, each time Android signals a fresh
+ * VALIDATED edge. The probe socket is
  * bound to the candidate network so traffic cannot silently fall back to a
  * different default. Only after the probe succeeds do we publish
  * [_lastAvailableAt] for the AutomationEngine.

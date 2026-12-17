@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DiKa</string>
     <string name="cluster_a11y_description">Перехват кнопок руля для проекции навигации на приборную панель. Включается вручную, работает только при включённой функции.</string>
     <string name="settings_language_title">Язык</string>
     <string name="settings_font_scale_title">Размер текста</string>
@@ -11,13 +10,10 @@
 
     <!-- Settings: Navigation rail -->
     <string name="settings_title">Настройки</string>
-    <string name="settings_rail_sections_label">Разделы</string>
 
     <!-- Settings: Section labels (left pane) -->
     <string name="settings_section_auto_battery_title">Авто и батарея</string>
-    <string name="settings_section_integrations_title">Интеграции</string>
     <string name="settings_section_widget_title">Виджет</string>
-    <string name="settings_section_display_title">Дисплей</string>
     <!-- Settings: Display section (cluster projection) -->
     <string name="settings_display_state_on">Включено</string>
     <string name="settings_display_state_off">Выключено</string>
@@ -40,7 +36,7 @@
     <string name="settings_projection_mode_direct">Расширенный</string>
     <string name="settings_projection_mode_vd">Заводской</string>
     <string name="settings_projection_mode_only_extended">На этой машине работает только «Расширенный»</string>
-    <string name="settings_projection_mode_help" formatted="false">Заводской: как в версиях до 3.6, системные настройки машины не меняются, точнее работают ползунки подстройки. Минус: голосовой агент и HUD не видят экран навигатора, подсказки только из уведомления. Расширенный: навигатор работает прямо на приборке, его видят агент и HUD. Включает системный оконный режим, нужна однократная перезагрузка ДиЛинка. Возврат к заводу: переключите на Заводской, системная настройка вернётся к заводскому значению и полностью применится после перезагрузки. Режим применяется при следующем выводе на приборку.</string>
+    <string name="settings_projection_mode_help" formatted="false">Заводской: как в версиях до 3.6, системные настройки машины не меняются, точнее работают ползунки подстройки. Минус: голосовой агент и HUD не видят экран навигатора, поэтому манёвров им не взять. Расширенный: навигатор работает прямо на приборке, его видят агент и HUD. Включает системный оконный режим, нужна однократная перезагрузка ДиЛинка. Возврат к заводу: переключите на Заводской, системная настройка вернётся к заводскому значению и полностью применится после перезагрузки. Режим применяется при следующем выводе на приборку.</string>
     <string name="projection_extended_confirm_title">Включить расширенный режим?</string>
     <string name="projection_extended_confirm_body">Расширенный режим меняет системную настройку оконного режима ДиЛинка, чтобы навигатор работал прямо на приборке и его видели голосовой агент и HUD. Понадобится однократная перезагрузка ДиЛинка. Чтобы вернуть заводское состояние, переключите обратно на Заводской и перезагрузите ДиЛинк.</string>
     <string name="projection_extended_confirm_enable">Включить</string>
@@ -227,7 +223,6 @@
     <string name="settings_widget_hide_youtube_label">Скрывать при YouTube</string>
     <string name="settings_widget_hide_youtube_description">Виджет прячется, пока YouTube на экране</string>
     <string name="settings_widget_home_only_label">Показывать только на главном экране</string>
-    <string name="settings_widget_home_only_description">В других приложениях виджет прячется сам</string>
     <string name="settings_widget_hide_apps_label">Скрывать в приложениях</string>
     <string name="settings_widget_hide_apps_description">Виджет прячется, пока выбранное приложение на экране</string>
     <string name="settings_widget_visibility_mode_label">Где показывать виджет</string>
@@ -271,7 +266,6 @@
     <string name="settings_app_currency_label">Валюта</string>
     <string name="settings_charge_connector_label">Разъём для зарядки</string>
     <string name="settings_charge_connector_desc">Помощник ищет зарядки с этим разъёмом</string>
-    <string name="settings_app_data_header">Данные</string>
     <string name="settings_log_recording_start_button">Запись логов</string>
     <string name="settings_log_recording_stop_button">Остановить запись</string>
     <string name="settings_about_header">О приложении</string>
@@ -299,128 +293,17 @@
     <string name="settings_update_close_button">Закрыть</string>
 
     <!-- Trips screen -->
-    <string name="trips_filter_all">Все</string>
-    <string name="trips_filter_trips_only">Поездки</string>
-    <string name="trips_filter_stops_only">Стоянки</string>
-    <string name="trips_empty">Нет данных за выбранный период</string>
-    <string name="trips_empty_today">За сегодня поездок пока нет. Текущая появится после завершения.</string>
-    <string name="trips_empty_week">За эту неделю поездок пока нет. Текущая появится после завершения.</string>
-    <string name="trips_col_time">время</string>
-    <string name="trips_col_duration">длит.</string>
-    <string name="trips_col_km">км</string>
-    <string name="trips_col_soc">SOC</string>
-    <string name="trips_col_kwh">кВт·ч</string>
-    <string name="trips_chart_kwh_chip">кВтч</string>
-    <string name="trips_chart_no_data">Нет данных</string>
-    <string name="trips_chart_tooltip_count">%1$s · %2$d поезд.</string>
     <!-- Formatted value labels used in month/day summary rows -->
-    <string name="trips_km_value">%1$.0f км</string>
-    <string name="trips_kwh_value">%1$.0f кВт·ч</string>
-    <string name="trips_km_decimal_value">%1$.1f км</string>
-    <string name="trips_kwh_decimal_value">%1$.1f кВт·ч</string>
 
     <!-- TripDetailDialog -->
-    <string name="trip_detail_title_trip">Поездка</string>
-    <string name="trip_detail_title_stop">Стоянка</string>
-    <string name="trip_detail_gps_unavailable">GPS-данные недоступны</string>
-    <string name="trip_detail_distance_label">Дистанция</string>
-    <string name="trip_detail_distance_value">%1$.1f км</string>
-    <string name="trip_detail_duration_label">Длительность</string>
-    <string name="trip_detail_avg_speed_label">Ср. скорость</string>
-    <string name="trip_detail_speed_value">%1$.0f км/ч</string>
-    <string name="trip_detail_max_speed_label">Макс. скорость</string>
-    <string name="trip_detail_consumption_label">Потребление</string>
-    <string name="trip_detail_consumption_value">%1$.1f кВт·ч</string>
-    <string name="trip_detail_efficiency_label">Расход</string>
-    <string name="trip_detail_efficiency_value">%1$.1f кВт·ч/100</string>
-    <string name="trip_detail_cost_label">Стоимость</string>
-    <string name="trip_detail_date_pattern">EEEE, d MMMM</string>
     <!-- Short date for the trip rows and the WEEK/MONTH chart labels. -->
     <string name="trip_row_date_pattern">dd.MM</string>
     <string name="trip_detail_close">Закрыть</string>
-    <string name="trip_detail_odometer_start_label">Одометр на старте</string>
-    <string name="trip_detail_odometer_end_label">Одометр на финише</string>
-    <string name="trip_detail_odometer_label">Одометр</string>
-    <string name="trip_detail_odometer_value">%1$,.1f км</string>
-    <string name="trip_detail_moving_label">В движении</string>
-    <string name="trip_detail_cost_per_100_label">На 100 км</string>
-    <string name="trip_detail_soc_label">Заряд</string>
-    <string name="trip_detail_ext_temp_label">За бортом</string>
-    <string name="trip_scrub_time">Время</string>
-    <string name="trip_scrub_from_start">От старта</string>
-    <string name="trip_scrub_speed">Скорость</string>
-    <string name="trip_scrub_power">Мощность</string>
-    <string name="trip_scrub_consumption_here">Расход тут</string>
-    <string name="trip_scrub_consumption">Расход</string>
-    <string name="trip_scrub_altitude">Высота</string>
-    <string name="trip_scrub_slow">медленно</string>
-    <string name="trip_scrub_range_distance">Отрезок</string>
-    <string name="trip_scrub_range_avg">Средняя</string>
-    <string name="trip_scrub_range_energy">Энергия</string>
-    <string name="trip_scrub_range_share">Доля поездки</string>
-    <string name="trip_scrub_unit_km">км</string>
-    <string name="trip_scrub_unit_kmh">км/ч</string>
-    <string name="trip_scrub_unit_kw">кВт</string>
-    <string name="trip_scrub_unit_kwh">кВт·ч</string>
-    <string name="trip_scrub_unit_per100">/100</string>
-    <string name="trip_scrub_unit_m">м</string>
-    <string name="trip_scrub_unit_min">мин</string>
-    <string name="trip_scrub_unit_percent" formatted="false">%</string>
-    <string name="trip_scrub_play">Проиграть</string>
-    <string name="trip_scrub_pause">Пауза</string>
-    <string name="trip_scrub_range_toggle">Участок</string>
-    <string name="trip_scrub_no_power_hint">Расход по треку есть только у новых поездок</string>
-    <string name="trip_scrub_legend_speed_min">0</string>
-    <string name="trip_scrub_legend_speed_max">140+ км/ч</string>
-    <string name="trip_scrub_legend_regen">рекуп.</string>
-    <string name="trip_scrub_legend_consumption_max">60 кВт·ч/100</string>
-    <string name="trip_scrub_chart_speed">Скорость, км/ч</string>
-    <string name="trip_scrub_chart_power">Мощность, кВт · ниже нуля рекуперация</string>
-    <string name="trip_scrub_map_max_speed">%1$d км/ч</string>
-    <string name="trip_scrub_map_max_regen">−%1$d кВт</string>
 
     <!-- Charges screen -->
-    <string name="charges_filter_all">Все</string>
-    <string name="charges_add_button">+ зарядка</string>
-    <string name="charges_empty">Нет зарядок за выбранный период</string>
-    <string name="charges_col_time">время</string>
-    <string name="charges_col_kwh">кВт·ч</string>
-    <string name="charges_kwh_value">%1$.0f кВт·ч</string>
-    <string name="charges_action_edit">Изменить</string>
-    <string name="charges_action_delete">Удалить</string>
-    <string name="charges_delete_dialog_title">Удалить зарядку?</string>
-    <string name="charges_delete_dialog_text">%1$s кВт·ч - восстановить будет нельзя.</string>
-    <string name="trips_delete_dialog_title">Удалить поездку?</string>
-    <string name="trips_delete_dialog_text">%1$s км - поездка и её маршрут будут удалены, восстановить будет нельзя.</string>
-    <string name="charges_sentinel_empty_text">На вашей модели машины статистика зарядок недоступна - диагностические данные не читаются. SoH тоже не показывается.</string>
-    <string name="charges_stats_period_label">За выбранный период</string>
-    <string name="charges_stats_sessions">Сессий</string>
-    <string name="charges_stats_cost">Стоимость</string>
-    <string name="charges_stats_lifetime_label">Lifetime (системные данные)</string>
-    <string name="charges_stats_pumped_total">Прокачано всего</string>
-    <string name="charges_stats_equiv_cycles">Эквив. циклов</string>
-    <string name="charges_stats_bms_mileage">Пробег BMS</string>
-    <string name="charges_stats_per100km">/100км lifetime</string>
-    <string name="charges_lifetime_waiting">Жду первого ответа от машины…</string>
-    <string name="charges_stats_dynamics_label">Динамика</string>
-    <string name="charges_chart_cell_delta_title">Δ ячеек (В)</string>
-    <string name="charges_chart_cell_delta_placeholder">Δ ячеек: будет показано после 3 завершённых зарядок (сейчас: %1$d)</string>
-    <string name="charges_chart_bat_temp_title">Темп. батареи (°C)</string>
-    <string name="charges_chart_bat_temp_placeholder">Температура: будет показано после 3 завершённых зарядок (сейчас: %1$d)</string>
 
     <!-- Charge edit dialog -->
-    <string name="charges_edit_dialog_title">Изменить зарядку</string>
-    <string name="charges_edit_date_label">Дата</string>
-    <string name="charges_edit_type_label">Тип:</string>
-    <string name="charges_edit_kwh_label">кВт·ч:</string>
-    <string name="charges_edit_kwh_from_soc">из SOC × %1$.1f кВт·ч</string>
-    <string name="charges_edit_cost_label">Стоимость:</string>
-    <string name="charges_edit_tariff_label">%1$s/кВт·ч:</string>
     <string name="charges_edit_save_button">Сохранить</string>
-    <string name="charges_edit_meter_label">Счётчик:</string>
-    <string name="charges_edit_meter_used">считаем по счётчику</string>
-    <string name="charges_edit_loss_estimate">с потерями %1$.0f%%</string>
-    <string name="charges_edit_follow_period">Считать по периоду</string>
 
     <!-- Automation screen -->
     <string name="automation_tab_title">Автоматизация</string>
@@ -681,83 +564,30 @@
 
     <!-- Dashboard -->
     <!-- Top bar -->
-    <string name="dashboard_vehicle_data_offline">Нет данных от автомобиля</string>
-    <string name="dashboard_status_online">Online</string>
-    <string name="dashboard_status_offline">Offline</string>
 
     <!-- Left column - live stats -->
-    <string name="dashboard_unit_km">км</string>
     <string name="dashboard_unit_kwh">кВт·ч</string>
-    <string name="dashboard_range_label">расчётный пробег</string>
     <!-- Trip 1/2 dashboard counters -->
     <string name="dashboard_trip1_label" translatable="false">TRIP 1</string>
     <string name="dashboard_trip2_label" translatable="false">TRIP 2</string>
-    <string name="dashboard_trip_since">с %1$s · %2$d дн.</string>
     <string name="dashboard_trip_since_all_time">за всё время</string>
-    <string name="dashboard_trip_count_label">Поездок</string>
-    <string name="dashboard_trip_driving_time_label">Время в пути</string>
-    <string name="dashboard_trip_time_hours_min">%1$d ч %2$d мин</string>
-    <string name="dashboard_trip_time_min">%1$d мин</string>
-    <string name="dashboard_trip_kwh_total_label">Расход всего</string>
-    <string name="dashboard_trip_kwh_driving_label">в движении</string>
-    <string name="dashboard_trip_kwh_idle_label">на стоянке</string>
-    <string name="dashboard_trip_kwh_value">%1$s кВт·ч</string>
-    <string name="dashboard_trip_avg_label">Средний расход</string>
-    <string name="dashboard_trip_avg_value">%1$s кВт·ч/100км</string>
-    <string name="dashboard_trip_cost_label">Стоимость</string>
-    <string name="dashboard_trip_reset_hint">Долгое нажатие на кнопке TRIP сбрасывает счётчик вручную</string>
-    <string name="dashboard_trip_reset_button">Сбросить</string>
-    <string name="dashboard_trip_reset_confirm_title">Сбросить %1$s?</string>
-    <string name="dashboard_trip_reset_confirm_body">Пробег, расход и стоимость счётчика %1$s начнут отсчёт заново.</string>
-    <string name="dashboard_trip_auto_reset_label">Сбрасывать после зарядки</string>
-    <string name="dashboard_trip_auto_reset_off">Нет</string>
-    <string name="dashboard_trip_auto_reset_any">Любой</string>
-    <string name="dashboard_trip_auto_reset_ac" translatable="false">AC</string>
-    <string name="dashboard_trip_auto_reset_dc" translatable="false">DC</string>
-    <string name="dashboard_trip_auto_reset_full">До 100%</string>
 
     <!-- Battery card -->
-    <string name="dashboard_battery_temp_label">темп. бат.</string>
-    <string name="dashboard_battery_voltage_label">борт. сеть</string>
 
     <!-- AI Insight card -->
-    <string name="dashboard_insight_no_data">Мало данных для анализа</string>
-    <string name="insight_period_week">Неделя</string>
-    <string name="insight_period_month">Месяц</string>
 
     <!-- Period chips -->
-    <string name="dashboard_period_day">День</string>
-    <string name="dashboard_period_week">Нед</string>
-    <string name="dashboard_period_month">Мес</string>
-    <string name="dashboard_period_year">Год</string>
-    <string name="dashboard_period_all">Всё</string>
 
     <!-- Stat cards -->
-    <string name="dashboard_stat_distance">Пробег</string>
-    <string name="dashboard_stat_energy">Энергия</string>
-    <string name="dashboard_stat_consumption">Расход</string>
-    <string name="dashboard_stat_cost">Стоимость</string>
-    <string name="dashboard_trip_count">%1$d поездок</string>
 
     <!-- Recent trips section -->
-    <string name="dashboard_recent_trips_title">Последние поездки</string>
-    <string name="dashboard_col_time">время</string>
-    <string name="dashboard_col_duration">длит.</string>
-    <string name="dashboard_col_per100">/100</string>
-    <string name="dashboard_empty_no_trips">Поездок пока нет</string>
 
     <!-- Dashboard: inline format values (stat cards, voltage) -->
     <!-- %1$.1f = distance km -->
-    <string name="dashboard_stat_km_value">%1$.1f км</string>
     <!-- %1$.1f = energy kWh -->
-    <string name="dashboard_stat_kwh_value">%1$.1f кВт·ч</string>
     <!-- %1$.1f = 12V voltage -->
-    <string name="dashboard_voltage_value">%1$.1fВ</string>
 
     <!-- Navigation bar tab labels -->
-    <string name="nav_tab_dashboard">Главная</string>
-    <string name="nav_tab_trips">Поездки</string>
-    <string name="nav_tab_charges">Зарядки</string>
     <string name="nav_tab_automation">Сценарии</string>
     <string name="nav_tab_settings">Настройки</string>
 
@@ -778,22 +608,10 @@
     <string name="battery_health_charging_cd">Идёт зарядка</string>
 
     <!-- Battery readings shared by the compact card and the tech panel -->
-    <string name="battery_health_cell_delta_label">Δ ячеек</string>
     <!-- %1$.3f = cell voltage volts -->
-    <string name="battery_health_cell_voltage_value">%1$.3f В</string>
-    <string name="battery_health_bat_temp_label">темп. батареи</string>
-    <string name="battery_health_12v_label">бортовая сеть</string>
     <!-- %1$.1f = 12V voltage -->
-    <string name="battery_health_12v_value">%1$.1f В</string>
-    <string name="battery_health_bms_mileage_label">пробег BMS</string>
     <!-- %1$.1f = mileage km -->
-    <string name="battery_health_bms_mileage_value">%1$.1f км</string>
-    <string name="battery_health_pumped_label">прокачано</string>
     <!-- %1$.0f = kWh -->
-    <string name="battery_health_pumped_value">%1$.0f кВт·ч</string>
-    <string name="battery_health_avg_since_charge_label">с последней зарядки</string>
-    <string name="battery_health_avg_all_time_label">за всё время</string>
-    <string name="battery_health_avg_soc_hint" formatted="false">Средневзвешенный уровень заряда: чем дольше батарея стоит заряженной, тем выше значение. Для LFP-батареи BYD полезно держать его пониже: хранение на высоком заряде ускоряет старение. Ориентир: до 65% отлично, 65-85% нормально, выше 85% лучше заряжать позже или реже. Заряд до 100% раз в 1-2 недели всё равно нужен для балансировки ячеек. Считается по истории поездок и зарядок DiKa.</string>
 
     <!-- Settings: unit chips and language labels -->
     <string name="settings_tariff_trip_custom_chip">Свой</string>
@@ -835,8 +653,6 @@
 
     <!-- Charges: day group labels -->
     <!-- %1$s = day-of-week abbreviation -->
-    <string name="charges_day_today">сегодня (%1$s)</string>
-    <string name="charges_day_yesterday">вчера</string>
 
     <!-- Common duration formats -->
     <string name="common_duration_hours_minutes">%1$d ч %2$d мин</string>
@@ -1483,7 +1299,6 @@
     <string name="settings_search_source_native">встроенный поиск подключения</string>
     <string name="settings_search_source_none">недоступен</string>
     <string name="settings_search_status_hint">Без ключа Exa агент использует встроенный поиск текущего подключения. Если и он недоступен, агент честно скажет, что поиск не работает.</string>
-    <string name="settings_section_service_title">Сервис и данные</string>
     <string name="settings_battery_capacity_desc">Используется для оценки запаса хода и стоимости</string>
     <string name="settings_tariff_trip_desc">Каким тарифом считать стоимость поездок</string>
     <string name="settings_consumption_good_desc">Поездки с меньшим расходом подсвечиваются зелёным</string>
@@ -1658,59 +1473,14 @@
     <string name="settings_split_automation_line">Автоматизацией: действие «Переключить разделение экрана» запускает приложения из этого меню, а если вы меняли их после включения машины, последние выбранные.</string>
     <string name="split_feature_disabled">Разделение экрана выключено в настройках</string>
     <!-- Tech panel («Машина»): compact card cell + full screen -->
-    <string name="dashboard_battery_insulation_label">изоляция</string>
-    <string name="tech_title">Машина</string>
-    <string name="tech_status_online">autoservice online</string>
-    <string name="tech_status_offline">autoservice offline</string>
-    <string name="tech_no_data">Машина не отдаёт эти данные</string>
-    <string name="tech_card_battery_now">Батарея · сейчас</string>
-    <string name="tech_card_limits">Лимиты BMS</string>
-    <string name="tech_card_cells">Ячейки</string>
-    <string name="tech_card_motors">Моторы и инверторы</string>
-    <string name="tech_card_tyres">Шины · давление / температура</string>
-    <string name="tech_card_history">Батарея · история</string>
-    <string name="tech_label_remain_kwh">Остаток</string>
-    <string name="tech_label_hv_voltage">напряжение HV</string>
-    <string name="tech_label_power">мощность</string>
-    <string name="tech_label_full_cycles">полных циклов</string>
-    <string name="tech_caption_full_cycles">%1$s кВт·ч ÷ %2$s</string>
-    <string name="tech_caption_full_cycles_empty">появится после первой зарядки</string>
-    <string name="tech_label_full_charge" formatted="false">Полная зарядка до 100 %</string>
-    <string name="tech_label_since_full_charge">После полной зарядки</string>
-    <string name="tech_label_calibration">Калибровка</string>
-    <string name="tech_value_date_days_ago">%1$s · %2$d дн назад</string>
-    <string name="tech_value_date_today">%1$s · сегодня</string>
-    <string name="tech_value_days_hours">%1$d дн %2$d ч</string>
-    <string name="tech_value_hours">%d ч</string>
-    <string name="tech_value_no_data">нет данных</string>
-    <string name="tech_hint_full_charge" formatted="false">BYD в руководствах к своим машинам советует заряжать батарею до 100 % не реже раза в неделю. В конце полной зарядки машина выравнивает заряд ячеек, это продлевает срок службы батареи.</string>
-    <string name="tech_hint_calibration" formatted="false">Калибровка: разрядить батарею ниже 10 % и зарядить до 100 %. BYD советует делать это раз в 3–6 месяцев, не реже раза в полгода, чтобы машина точнее показывала заряд и ёмкость. Владельцы советуют не прерывать зарядку. Дата по данным приложения, с точностью до дня.</string>
-    <string name="tech_label_battery_power">мощность батареи</string>
-    <string name="tech_label_max_charge">макс. мощность заряда</string>
-    <string name="tech_label_max_discharge_allow">макс. мощность разряда</string>
-    <string name="tech_label_max_discharge">текущая ёмкость батареи</string>
-    <string name="tech_label_motor_temp">температура мотора</string>
-    <string name="tech_label_inverter_temp">температура инвертора</string>
-    <string name="tech_label_rpm">обороты, об/мин</string>
-    <string name="tech_label_pedals">педаль газа / тормоза</string>
-    <string name="tech_label_front">перед</string>
-    <string name="tech_label_rear">зад</string>
-    <string name="tech_label_compressor">компрессор</string>
-    <string name="tech_label_climate">климат</string>
-    <string name="tech_label_inside_outside">в салоне / за бортом</string>
-    <string name="tech_on">вкл</string>
-    <string name="tech_off">выкл</string>
     <!-- %1$.1f = insulation megaohms -->
     <string name="tech_value_mohm">%1$.1f МОм</string>
     <!-- %1$d = cell delta millivolts -->
     <string name="tech_value_mv">%1$d мВ</string>
     <!-- %1$d = volts -->
-    <string name="tech_value_volt">%1$d В</string>
     <!-- %1$d = kilowatts -->
     <string name="tech_value_kw">%1$d кВт</string>
-    <string name="tech_value_ah">%1$d А·ч</string>
     <!-- %1$.1f = kilowatt-hours -->
-    <string name="tech_value_kwh">%1$.1f кВт·ч</string>
     <!-- %1$d = watts -->
     <string name="tech_value_watt">%1$d Вт</string>
     <!-- %1$.2f = percent of battery per hour -->
@@ -1718,10 +1488,8 @@
     <!-- %1$d = degrees celsius, short form -->
     <string name="tech_value_deg">%1$d°</string>
     <!-- %1$d = degrees celsius -->
-    <string name="tech_value_temp">%1$d°C</string>
     <string name="tech_value_temp_range">%1$d°C (%2$d…%3$d)</string>
     <!-- %1$d = percent -->
-    <string name="tech_value_percent">%1$d%%</string>
     <!-- %1$.2f = bar -->
     <string name="tech_value_tyre_pressure">%1$.2f бар</string>
     <!-- %1$d = psi -->
@@ -1739,26 +1507,6 @@
     <string name="tech_hint_motors">Температура электромоторов и инверторов, которые ими управляют. В обычной езде до 60…80°. При долгом разгоне или буксировке греются сильнее, и машина сама снижает мощность, пока не остынут. Ниже 30° машина температуру инвертора не сообщает, поэтому, пока он не прогреется, там прочерк.</string>
     <string name="tech_hint_compressor">Сколько ватт потребляет компрессор кондиционера и теплового насоса. Это главный потребитель кроме моторов: летом в жару и зимой в мороз он заметно съедает запас хода.</string>
     <string name="tech_hint_tyres">Давление и температура каждого колеса от датчиков в шинах. Давление растёт на 0,2…0,3 бар по мере прогрева в поездке, это нормально. Одно колесо заметно ниже других: проверьте, не спускает ли.</string>
-    <string name="tech_order_hint">Удерживайте карточку, чтобы поменять порядок</string>
-    <string name="trips_temp_chip">Температура</string>
-    <string name="trips_temp_title">Расход и температура</string>
-    <string name="trips_temp_period_all">за всё время</string>
-    <string name="trips_temp_card_chart">РАСХОД ПРОТИВ ТЕМПЕРАТУРЫ</string>
-    <string name="trips_temp_card_stats">ЦИФРЫ</string>
-    <string name="trips_temp_not_enough">График появится, когда наберётся %1$d поездок с температурой: пока %2$d</string>
-    <string name="trips_temp_narrow_note">Пока все поездки при %1$s…%2$s °C</string>
-    <string name="trips_temp_count">Поездок с температурой</string>
-    <string name="trips_temp_median_cold">Медиана при &lt; 0 °C</string>
-    <string name="trips_temp_median_mild">Медиана при 0…+15 °C</string>
-    <string name="trips_temp_median_warm">Медиана при &gt; +15 °C</string>
-    <string name="trips_temp_winter_diff">Разница зима/лето</string>
-    <string name="trips_temp_percent">%1$s%%</string>
-    <string name="trips_temp_kwh_per_100">%1$.1f кВт·ч/100км</string>
-    <string name="trips_temp_verdict_header">ВЫВОД</string>
-    <string name="trips_temp_verdict_winter">В холод расход выше, чем в тепло, на %1$d%%. Это нормально — зимой заряжайте с запасом.</string>
-    <string name="trips_temp_verdict_not_higher">В холод расход не выше, чем в тепло (разница %1$s%%). Зимней надбавки по вашим поездкам пока не видно.</string>
-    <string name="trips_temp_verdict_narrow">Пока все поездки при %1$s…%2$s °C — сравнить с холодом или жарой пока не с чем.</string>
-    <string name="trips_temp_verdict_none">Пока сравнивать не с чем: нужны поездки и в холод, и в тепло.</string>
 
     <!-- Post-restore check dialog -->
     <string name="post_restore_title">После восстановления</string>
@@ -2121,35 +1869,7 @@
     <string name="auto_ui_confirm_rule">Правило «%1$s»</string>
     <string name="auto_ui_confirm_countdown">Отменится через %1$d с</string>
     <!-- DM-i hybrid (#184) -->
-    <string name="dashboard_range_label_battery">на батарее</string>
-    <string name="dashboard_fuel_tank">бак</string>
-    <string name="dashboard_fuel_range">на топливе</string>
-    <string name="dashboard_fuel_popup_tank">Бак</string>
-    <string name="dashboard_fuel_popup_fuel_range">Запас хода на топливе</string>
-    <string name="dashboard_fuel_popup_ev_range">Запас хода на батарее</string>
-    <string name="dashboard_fuel_popup_engine_rpm">Обороты ДВС</string>
-    <string name="dashboard_fuel_rpm_value">%1$d об/мин</string>
-    <string name="dashboard_fuel_engine_off">ДВС выключен</string>
-    <string name="dashboard_fuel_popup_mileage_hev">Пробег на ДВС</string>
-    <string name="dashboard_fuel_popup_mileage_ev">Пробег на батарее</string>
-    <string name="dashboard_fuel_popup_fuel_total">Топлива за всё время</string>
-    <string name="dashboard_fuel_popup_price">Цена литра</string>
-    <string name="dashboard_fuel_price_edit">изменить</string>
-    <string name="dashboard_fuel_footer">Данные машины</string>
-    <string name="dashboard_fuel_percent_value">%1$d %%</string>
-    <string name="dashboard_fuel_liters_value">%1$.1f л</string>
     <string name="dashboard_unit_liters">л</string>
-    <string name="dashboard_distance_hev_subtitle">%1$s · ДВС %2$.1f км</string>
-    <string name="dashboard_energy_fuel_subtitle">+ %1$.1f л</string>
-    <string name="dashboard_consumption_fuel_value">%1$.1f л/100</string>
-    <string name="dashboard_consumption_elec_subtitle">%1$.1f кВт·ч/100 · на все км</string>
-    <string name="dashboard_cost_split_subtitle">%1$.2f эл. + %2$.2f топл.</string>
-    <string name="trip_detail_fuel_label">Топливо</string>
-    <string name="trip_detail_hev_ev_label">На ДВС / на батарее</string>
-    <string name="trip_detail_hev_ev_value">%1$.0f / %2$.0f км</string>
-    <string name="trip_detail_fuel_cost_label">Стоимость топлива</string>
-    <string name="tech_label_engine_rpm">обороты ДВС</string>
-    <string name="tech_card_fuel">Топливо</string>
     <string name="settings_fuel_price_label">Цена литра</string>
     <string name="settings_fuel_price_hint">за литр, на поездки с этой даты</string>
     <string name="tech_card_car_state">Состояние машины</string>
@@ -2161,8 +1881,6 @@
     <string name="tech_label_service">До ТО</string>
     <string name="tech_value_service_days">%1$d дн</string>
     <string name="tech_value_service_km">%1$d км</string>
-    <string name="tech_label_pm25_in">PM2.5 салон</string>
-    <string name="tech_label_pm25_out">PM2.5 улица</string>
     <string name="tech_section_dtc">Ошибки в блоках</string>
     <string name="tech_dtc_never">Ещё не сканировали</string>
     <string name="tech_dtc_only_on_p">Сканировать можно только на P</string>
@@ -2305,7 +2023,6 @@
         <item quantity="many">Ещё %1$d кодов не поместились, все в окне «Диагностика»</item>
         <item quantity="other">Ещё %1$d кода не поместились, все в окне «Диагностика»</item>
     </plurals>
-    <string name="tech_value_pm25" translatable="false">%1$d µg/m³</string>
 
     <!-- Tyre-sensor ID window (CONTEXT.md «Номера датчиков колёс») -->
     <string name="tyre_title">Датчики колёс</string>
@@ -2508,7 +2225,6 @@
     <!-- Assistant settings pages & custom currency -->
     <string name="settings_assistant_status_on">Помощник включён</string>
     <string name="settings_assistant_status_off">Помощник выключен</string>
-    <string name="settings_assistant_setup_again">Настроить заново</string>
     <string name="settings_assistant_key_checked_today">Ключ проверен сегодня в %1$s</string>
     <string name="settings_assistant_key_checked_date">Ключ проверен %1$s</string>
     <string name="settings_assistant_key_failed">Ключ не прошёл проверку</string>
@@ -2520,8 +2236,6 @@
     <string name="settings_assistant_voice_online_sub">с интернетом</string>
     <string name="settings_assistant_voice_off">Выключен</string>
     <string name="settings_assistant_persona_header">Характер и имя</string>
-    <string name="settings_assistant_more_title">Дополнительно</string>
-    <string name="settings_assistant_more_hint">распознавание, журнал, чат, штатный помощник BYD</string>
     <string name="settings_conn_key_not_set">Ключ не задан</string>
     <string name="settings_conn_custom_empty">Не настроено. Адрес сервера, ключ и модель.</string>
     <string name="settings_conn_status_ok_today">работает, проверен сегодня в %1$s</string>
@@ -2635,7 +2349,6 @@
     <string name="settings_hu_thermal_moderate">Повышенная</string>
     <string name="settings_hu_thermal_severe">Горячий</string>
     <string name="settings_hu_thermal_critical">Перегрев</string>
-    <string name="settings_hu_top_procs_header">Нагрузка по процессам (только чтение)</string>
     <string name="settings_hu_col_process">Процесс</string>
     <string name="settings_hu_col_cpu">CPU</string>
     <string name="settings_hu_col_ram">ОЗУ</string>
@@ -2685,8 +2398,6 @@
     <string name="settings_data_tile_webhook">Вебхук</string>
     <string name="settings_data_tile_backup">Копии и пресеты</string>
     <string name="settings_data_not_connected">Не подключён</string>
-    <string name="settings_data_token_set">Токен задан</string>
-    <string name="settings_data_token_empty">Токен не задан</string>
     <string name="settings_data_url_set">URL задан</string>
     <string name="settings_data_url_empty">URL не задан</string>
     <string name="settings_data_qr_toggle">Ввести с телефона (QR)</string>

@@ -64,7 +64,9 @@ class LlmConnectionResolverTest {
         )
         val c = resolver.get(LlmConnectionResolver.ID_CUSTOM)!!
         assertEquals("https://api.deepseek.com/v1", c.baseUrl)
-        assertEquals("Своё", c.label)
+        // An unnamed connection is labelled in the language this build ships, because the label is
+        // what the voice path says back to the driver.
+        assertEquals("自定义", c.label)
     }
 
     @Test

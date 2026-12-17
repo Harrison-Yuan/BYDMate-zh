@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DiKa</string>
     <string name="cluster_a11y_description">拦截方向盘按键用于导航投射到仪表盘。手动启用，仅在功能开启时工作。</string>
     <string name="settings_language_title">语言</string>
     <string name="settings_font_scale_title">文字大小</string>
@@ -11,13 +10,10 @@
 
     <!-- Settings: Navigation rail -->
     <string name="settings_title">设置</string>
-    <string name="settings_rail_sections_label">分区</string>
 
     <!-- Settings: Section labels (left pane) -->
     <string name="settings_section_auto_battery_title">车辆与电池</string>
-    <string name="settings_section_integrations_title">集成</string>
     <string name="settings_section_widget_title">小组件</string>
-    <string name="settings_section_display_title">显示</string>
     <!-- Settings: Display section (cluster projection) -->
     <string name="settings_display_state_on">已开启</string>
     <string name="settings_display_state_off">已关闭</string>
@@ -40,7 +36,7 @@
     <string name="settings_projection_mode_direct">扩展</string>
     <string name="settings_projection_mode_vd">出厂</string>
     <string name="settings_projection_mode_only_extended">此车仅支持“扩展”模式</string>
-    <string name="settings_projection_mode_help" formatted="false">出厂：与 3.6 之前的版本相同，不更改车辆的任何系统设置，调节滑块工作更精确。缺点：语音助手和 HUD 看不到导航画面，引导信息仅来自通知。扩展：导航直接运行在仪表盘上，助手和 HUD 可以看到它。会开启系统窗口模式，需要重启一次 DiLink。恢复出厂状态：切换回出厂，系统设置将恢复为出厂值，重启后完全生效。模式本身在下次投影时生效。</string>
+    <string name="settings_projection_mode_help" formatted="false">出厂：与 3.6 之前的版本相同，不更改车辆的任何系统设置，调节滑块工作更精确。缺点：语音助手和 HUD 看不到导航画面，也就拿不到转向引导。扩展：导航直接运行在仪表盘上，助手和 HUD 可以看到它。会开启系统窗口模式，需要重启一次 DiLink。恢复出厂状态：切换回出厂，系统设置将恢复为出厂值，重启后完全生效。模式本身在下次投影时生效。</string>
     <string name="projection_extended_confirm_title">开启扩展模式？</string>
     <string name="projection_extended_confirm_body">扩展模式会更改 DiLink 的系统窗口设置，让导航直接运行在仪表盘上，语音助手和 HUD 可以看到它。需要重启一次 DiLink。要恢复出厂状态，请切换回出厂并重启 DiLink。</string>
     <string name="projection_extended_confirm_enable">开启</string>
@@ -140,7 +136,6 @@
     <string name="settings_widget_hide_youtube_label">YouTube 时隐藏</string>
     <string name="settings_widget_hide_youtube_description">YouTube 在屏幕上时小组件自动隐藏</string>
     <string name="settings_widget_home_only_label">仅在主屏幕显示</string>
-    <string name="settings_widget_home_only_description">在其他应用中小组件自动隐藏</string>
     <string name="settings_widget_hide_apps_label">在应用中隐藏</string>
     <string name="settings_widget_hide_apps_description">所选应用在屏幕上时小组件自动隐藏</string>
     <string name="settings_widget_visibility_mode_label">小组件显示位置</string>
@@ -184,7 +179,6 @@
     <string name="settings_app_currency_label">货币</string>
     <string name="settings_charge_connector_label">充电接口</string>
     <string name="settings_charge_connector_desc">语音助手按此接口查找充电站</string>
-    <string name="settings_app_data_header">数据</string>
     <string name="settings_log_recording_start_button">录制日志</string>
     <string name="settings_log_recording_stop_button">停止录制</string>
     <string name="settings_about_header">关于</string>
@@ -212,127 +206,16 @@
     <string name="settings_update_close_button">关闭</string>
 
     <!-- Trips screen -->
-    <string name="trips_filter_all">全部</string>
-    <string name="trips_filter_trips_only">行程</string>
-    <string name="trips_filter_stops_only">停留</string>
-    <string name="trips_empty">所选时间段内没有数据</string>
-    <string name="trips_empty_today">今天还没有行程。当前行程将在结束后显示。</string>
-    <string name="trips_empty_week">本周还没有行程。当前行程将在结束后显示。</string>
-    <string name="trips_col_time">时间</string>
-    <string name="trips_col_duration">时长</string>
-    <string name="trips_col_km">公里</string>
-    <string name="trips_col_soc">SOC</string>
-    <string name="trips_col_kwh">kWh</string>
-    <string name="trips_chart_kwh_chip">kWh</string>
-    <string name="trips_chart_no_data">暂无数据</string>
-    <string name="trips_chart_tooltip_count">%1$s · %2$d 次行程</string>
-    <string name="trips_km_value">%1$.0f 公里</string>
-    <string name="trips_kwh_value">%1$.0f kWh</string>
-    <string name="trips_km_decimal_value">%1$.1f 公里</string>
-    <string name="trips_kwh_decimal_value">%1$.1f kWh</string>
 
     <!-- TripDetailDialog -->
-    <string name="trip_detail_title_trip">行程</string>
-    <string name="trip_detail_title_stop">停留</string>
-    <string name="trip_detail_gps_unavailable">GPS 数据不可用</string>
-    <string name="trip_detail_distance_label">距离</string>
-    <string name="trip_detail_distance_value">%1$.1f 公里</string>
-    <string name="trip_detail_duration_label">时长</string>
-    <string name="trip_detail_avg_speed_label">平均速度</string>
-    <string name="trip_detail_speed_value">%1$.0f km/h</string>
-    <string name="trip_detail_max_speed_label">最高速度</string>
-    <string name="trip_detail_consumption_label">能耗</string>
-    <string name="trip_detail_consumption_value">%1$.1f kWh</string>
-    <string name="trip_detail_efficiency_label">百公里电耗</string>
-    <string name="trip_detail_efficiency_value">%1$.1f kWh/100</string>
-    <string name="trip_detail_cost_label">费用</string>
-    <string name="trip_detail_date_pattern">M月d日 EEEE</string>
     <!-- 中文习惯是月在前：12.05, not 05.12. -->
     <string name="trip_row_date_pattern">MM.dd</string>
     <string name="trip_detail_close">关闭</string>
-    <string name="trip_detail_odometer_start_label">出发时里程表</string>
-    <string name="trip_detail_odometer_end_label">到达时里程表</string>
-    <string name="trip_detail_odometer_label">里程表</string>
-    <string name="trip_detail_odometer_value">%1$,.1f 公里</string>
-    <string name="trip_detail_moving_label">行驶时间</string>
-    <string name="trip_detail_cost_per_100_label">每百公里</string>
-    <string name="trip_detail_soc_label">电量</string>
-    <string name="trip_detail_ext_temp_label">车外温度</string>
-    <string name="trip_scrub_time">时间</string>
-    <string name="trip_scrub_from_start">距起点</string>
-    <string name="trip_scrub_speed">速度</string>
-    <string name="trip_scrub_power">功率</string>
-    <string name="trip_scrub_consumption_here">此处能耗</string>
-    <string name="trip_scrub_consumption">能耗</string>
-    <string name="trip_scrub_altitude">海拔</string>
-    <string name="trip_scrub_slow">车速过低</string>
-    <string name="trip_scrub_range_distance">路段</string>
-    <string name="trip_scrub_range_avg">平均</string>
-    <string name="trip_scrub_range_energy">能量</string>
-    <string name="trip_scrub_range_share">占行程</string>
-    <string name="trip_scrub_unit_km">km</string>
-    <string name="trip_scrub_unit_kmh">km/h</string>
-    <string name="trip_scrub_unit_kw">kW</string>
-    <string name="trip_scrub_unit_kwh">kWh</string>
-    <string name="trip_scrub_unit_per100">/100</string>
-    <string name="trip_scrub_unit_m">m</string>
-    <string name="trip_scrub_unit_min">分钟</string>
-    <string name="trip_scrub_unit_percent" formatted="false">%</string>
-    <string name="trip_scrub_play">播放</string>
-    <string name="trip_scrub_pause">暂停</string>
-    <string name="trip_scrub_range_toggle">路段</string>
-    <string name="trip_scrub_no_power_hint">沿轨迹能耗仅适用于新行程</string>
-    <string name="trip_scrub_legend_speed_min">0</string>
-    <string name="trip_scrub_legend_speed_max">140+ km/h</string>
-    <string name="trip_scrub_legend_regen">回收</string>
-    <string name="trip_scrub_legend_consumption_max">60 kWh/100</string>
-    <string name="trip_scrub_chart_speed">速度, km/h</string>
-    <string name="trip_scrub_chart_power">功率, kW · 零以下为能量回收</string>
-    <string name="trip_scrub_map_max_speed">%1$d km/h</string>
-    <string name="trip_scrub_map_max_regen">−%1$d kW</string>
 
     <!-- Charges screen -->
-    <string name="charges_filter_all">全部</string>
-    <string name="charges_add_button">+ 充电</string>
-    <string name="charges_empty">所选时间段内没有充电记录</string>
-    <string name="charges_col_time">时间</string>
-    <string name="charges_col_kwh">kWh</string>
-    <string name="charges_kwh_value">%1$.0f kWh</string>
-    <string name="charges_action_edit">编辑</string>
-    <string name="charges_action_delete">删除</string>
-    <string name="charges_delete_dialog_title">删除充电记录？</string>
-    <string name="charges_delete_dialog_text">%1$s kWh - 删除后无法恢复。</string>
-    <string name="trips_delete_dialog_title">删除行程？</string>
-    <string name="trips_delete_dialog_text">%1$s km - 该行程及其路线将被删除，无法恢复。</string>
-    <string name="charges_sentinel_empty_text">您的车型不支持充电统计 - 无法读取诊断数据。SoH 也不会显示。</string>
-    <string name="charges_stats_period_label">所选时间段</string>
-    <string name="charges_stats_sessions">次数</string>
-    <string name="charges_stats_cost">费用</string>
-    <string name="charges_stats_lifetime_label">全生命周期（系统数据）</string>
-    <string name="charges_stats_pumped_total">累计充入</string>
-    <string name="charges_stats_equiv_cycles">等效循环</string>
-    <string name="charges_stats_bms_mileage">BMS 里程</string>
-    <string name="charges_stats_per100km">/100公里 全生命周期</string>
-    <string name="charges_lifetime_waiting">等待车辆首次响应...</string>
-    <string name="charges_stats_dynamics_label">趋势</string>
-    <string name="charges_chart_cell_delta_title">电芯压差 (V)</string>
-    <string name="charges_chart_cell_delta_placeholder">电芯压差：完成 3 次充电后显示（当前：%1$d）</string>
-    <string name="charges_chart_bat_temp_title">电池温度 (°C)</string>
-    <string name="charges_chart_bat_temp_placeholder">温度：完成 3 次充电后显示（当前：%1$d）</string>
 
     <!-- Charge edit dialog -->
-    <string name="charges_edit_dialog_title">编辑充电记录</string>
-    <string name="charges_edit_date_label">日期</string>
-    <string name="charges_edit_type_label">类型：</string>
-    <string name="charges_edit_kwh_label">kWh：</string>
-    <string name="charges_edit_kwh_from_soc">按 SOC 计算 × %1$.1f kWh</string>
-    <string name="charges_edit_cost_label">费用：</string>
-    <string name="charges_edit_tariff_label">%1$s/kWh：</string>
     <string name="charges_edit_save_button">保存</string>
-    <string name="charges_edit_meter_label">电表：</string>
-    <string name="charges_edit_meter_used">按电表计算</string>
-    <string name="charges_edit_loss_estimate">含 %1$.0f%% 损耗</string>
-    <string name="charges_edit_follow_period">按时段计算</string>
 
     <!-- Automation screen -->
     <string name="automation_tab_title">自动化</string>
@@ -541,74 +424,23 @@
     <string name="widget_km_per_percent">%1$.1f</string>
 
     <!-- Dashboard -->
-    <string name="dashboard_vehicle_data_offline">未收到车辆数据</string>
-    <string name="dashboard_status_online">在线</string>
-    <string name="dashboard_status_offline">离线</string>
 
-    <string name="dashboard_unit_km">公里</string>
     <string name="dashboard_unit_kwh">kWh</string>
-    <string name="dashboard_range_label">预估续航</string>
     <!-- Trip 1/2 dashboard counters -->
-    <string name="dashboard_trip_since">自 %1$s · %2$d 天</string>
     <string name="dashboard_trip_since_all_time">全部时间</string>
-    <string name="dashboard_trip_count_label">行程数</string>
-    <string name="dashboard_trip_driving_time_label">行驶时间</string>
-    <string name="dashboard_trip_time_hours_min">%1$d 小时 %2$d 分</string>
-    <string name="dashboard_trip_time_min">%1$d 分</string>
-    <string name="dashboard_trip_kwh_total_label">总耗电</string>
-    <string name="dashboard_trip_kwh_driving_label">行驶</string>
-    <string name="dashboard_trip_kwh_idle_label">驻车</string>
-    <string name="dashboard_trip_kwh_value">%1$s 千瓦时</string>
-    <string name="dashboard_trip_avg_label">平均能耗</string>
-    <string name="dashboard_trip_avg_value">%1$s 千瓦时/100公里</string>
-    <string name="dashboard_trip_cost_label">费用</string>
-    <string name="dashboard_trip_reset_hint">长按 TRIP 按钮手动清零</string>
-    <string name="dashboard_trip_reset_button">清零</string>
-    <string name="dashboard_trip_reset_confirm_title">清零 %1$s？</string>
-    <string name="dashboard_trip_reset_confirm_body">%1$s 的里程、电耗和费用将重新开始统计。</string>
-    <string name="dashboard_trip_auto_reset_label">充电后清零</string>
-    <string name="dashboard_trip_auto_reset_off">关闭</string>
-    <string name="dashboard_trip_auto_reset_any">任意</string>
-    <string name="dashboard_trip_auto_reset_full">充至 100%</string>
 
     <!-- Battery card -->
-    <string name="dashboard_battery_temp_label">电池温度</string>
-    <string name="dashboard_battery_voltage_label">车载电源</string>
 
     <!-- AI Insight card -->
-    <string name="dashboard_insight_no_data">数据不足，无法分析</string>
-    <string name="insight_period_week">周</string>
-    <string name="insight_period_month">月</string>
 
     <!-- Period chips -->
-    <string name="dashboard_period_day">日</string>
-    <string name="dashboard_period_week">周</string>
-    <string name="dashboard_period_month">月</string>
-    <string name="dashboard_period_year">年</string>
-    <string name="dashboard_period_all">全部</string>
 
     <!-- Stat cards -->
-    <string name="dashboard_stat_distance">里程</string>
-    <string name="dashboard_stat_energy">能耗</string>
-    <string name="dashboard_stat_consumption">百公里电耗</string>
-    <string name="dashboard_stat_cost">费用</string>
-    <string name="dashboard_trip_count">%1$d 次行程</string>
 
     <!-- Recent trips section -->
-    <string name="dashboard_recent_trips_title">最近行程</string>
-    <string name="dashboard_col_time">时间</string>
-    <string name="dashboard_col_duration">时长</string>
-    <string name="dashboard_col_per100">/100</string>
-    <string name="dashboard_empty_no_trips">暂无行程</string>
 
-    <string name="dashboard_stat_km_value">%1$.1f 公里</string>
-    <string name="dashboard_stat_kwh_value">%1$.1f kWh</string>
-    <string name="dashboard_voltage_value">%1$.1fV</string>
 
     <!-- Navigation bar tab labels -->
-    <string name="nav_tab_dashboard">首页</string>
-    <string name="nav_tab_trips">行程</string>
-    <string name="nav_tab_charges">充电</string>
     <string name="nav_tab_automation">自动化</string>
     <string name="nav_tab_settings">设置</string>
 
@@ -629,18 +461,6 @@
     <string name="battery_health_charging_cd">充电中</string>
 
     <!-- Battery readings shared by the compact card and the tech panel -->
-    <string name="battery_health_cell_delta_label">电芯压差</string>
-    <string name="battery_health_cell_voltage_value">%1$.3f V</string>
-    <string name="battery_health_bat_temp_label">电池温度</string>
-    <string name="battery_health_12v_label">车载电源</string>
-    <string name="battery_health_12v_value">%1$.1f V</string>
-    <string name="battery_health_bms_mileage_label">BMS 里程</string>
-    <string name="battery_health_bms_mileage_value">%1$.1f 公里</string>
-    <string name="battery_health_pumped_label">累计充入</string>
-    <string name="battery_health_pumped_value">%1$.0f kWh</string>
-    <string name="battery_health_avg_since_charge_label">自上次充电</string>
-    <string name="battery_health_avg_all_time_label">全部时间</string>
-    <string name="battery_health_avg_soc_hint" formatted="false">按时间加权的平均电量：电池保持高电量的时间越长，该值越高。比亚迪LFP电池长期高电量存放会加速日历老化，建议保持较低水平。参考：65%以下很好，65-85%正常，高于85%建议推迟或减少充电。每1-2周仍需充满一次以平衡电芯。根据DiKa行程和充电历史计算。</string>
 
     <!-- Settings: unit chips and language labels -->
     <string name="settings_tariff_trip_custom_chip">自定义</string>
@@ -675,8 +495,6 @@
     <string name="update_downloading_start" formatted="false">下载中：0%</string>
 
     <!-- Charges: day group labels -->
-    <string name="charges_day_today">今天（%1$s）</string>
-    <string name="charges_day_yesterday">昨天</string>
 
     <!-- Common duration formats -->
     <string name="common_duration_hours_minutes">%1$d 小时 %2$d 分钟</string>
@@ -1444,7 +1262,6 @@
     <string name="settings_search_source_native">连接自带搜索</string>
     <string name="settings_search_source_none">不可用</string>
     <string name="settings_search_status_hint">未配置 Exa 密钥时，代理使用当前连接的自带搜索。如果它也不可用，代理会如实告知搜索无法使用。</string>
-    <string name="settings_section_service_title">服务与数据</string>
     <string name="settings_battery_capacity_desc">用于估算续航里程和费用</string>
     <string name="settings_tariff_trip_desc">行程费用使用哪种电价计算</string>
     <string name="settings_consumption_good_desc">低于此能耗的行程显示为绿色</string>
@@ -1619,61 +1436,14 @@
     <string name="settings_split_automation_line">自动化：“切换分屏”动作会启动此菜单中的应用；如果开车后更换过应用，则启动最近选择的应用。</string>
     <string name="split_feature_disabled">分屏功能已在设置中关闭</string>
     <!-- Tech panel: compact card cell + full screen -->
-    <string name="dashboard_battery_insulation_label">绝缘</string>
-    <string name="tech_title">车辆</string>
-    <string name="tech_status_online">autoservice 在线</string>
-    <string name="tech_status_offline">autoservice 离线</string>
-    <string name="tech_no_data">车辆未提供这些数据</string>
-    <string name="tech_card_battery_now">电池 · 当前</string>
-    <string name="tech_card_limits">BMS 限值</string>
-    <string name="tech_card_cells">电芯</string>
-    <string name="tech_card_motors">电机与逆变器</string>
-    <string name="tech_card_tyres">轮胎 · 胎压 / 温度</string>
-    <string name="tech_card_history">电池 · 历史</string>
-    <string name="tech_label_remain_kwh">剩余电量</string>
-    <string name="tech_label_hv_voltage">高压电压</string>
-    <string name="tech_label_power">功率</string>
-    <string name="tech_label_full_cycles">完整循环</string>
-    <string name="tech_caption_full_cycles">%1$s 千瓦时 ÷ %2$s</string>
-    <string name="tech_caption_full_cycles_empty">首次充电后显示</string>
-    <string name="tech_label_full_charge" formatted="false">充满至 100 %</string>
-    <string name="tech_label_since_full_charge">距上次充满</string>
-    <string name="tech_label_calibration">校准</string>
-    <string name="tech_value_date_days_ago">%1$s · %2$d 天前</string>
-    <string name="tech_value_date_today">%1$s · 今天</string>
-    <string name="tech_value_days_hours">%1$d 天 %2$d 小时</string>
-    <string name="tech_value_hours">%d 小时</string>
-    <string name="tech_value_no_data">无数据</string>
-    <string name="tech_hint_full_charge" formatted="false">BYD 在其车型手册中建议至少每周将电池充至 100 % 一次。充满电的最后阶段车辆会均衡各电芯的电量，这能延长电池寿命。</string>
-    <string name="tech_hint_calibration" formatted="false">校准：将电池放电至 10 % 以下，再充至 100 %。BYD 建议每 3–6 个月进行一次，至少每半年一次，以便车辆更准确地显示电量和容量。车主建议不要中断充电。日期依据应用数据，精确到天。</string>
-    <string name="tech_label_battery_power">电池功率</string>
-    <string name="tech_label_max_charge">最大充电功率</string>
-    <string name="tech_label_max_discharge_allow">最大放电功率</string>
-    <string name="tech_label_max_discharge">当前电池容量</string>
-    <string name="tech_label_motor_temp">电机温度</string>
-    <string name="tech_label_inverter_temp">逆变器温度</string>
-    <string name="tech_label_rpm">转速 rpm</string>
-    <string name="tech_label_pedals">油门 / 刹车踏板</string>
-    <string name="tech_label_front">前</string>
-    <string name="tech_label_rear">后</string>
-    <string name="tech_label_compressor">压缩机</string>
-    <string name="tech_label_climate">空调</string>
-    <string name="tech_label_inside_outside">车内 / 车外</string>
-    <string name="tech_on">开</string>
-    <string name="tech_off">关</string>
     <string name="tech_value_mohm">%1$.1f MΩ</string>
     <string name="tech_value_mv">%1$d mV</string>
-    <string name="tech_value_volt">%1$d V</string>
     <string name="tech_value_kw">%1$d kW</string>
-    <string name="tech_value_ah">%1$d Ah</string>
     <!-- %1$.1f = kilowatt-hours -->
-    <string name="tech_value_kwh">%1$.1f kWh</string>
     <string name="tech_value_watt">%1$d W</string>
     <string name="tech_value_percent_per_hour">%1$.2f %%/小时</string>
     <string name="tech_value_deg">%1$d°</string>
-    <string name="tech_value_temp">%1$d°C</string>
     <string name="tech_value_temp_range">%1$d°C (%2$d…%3$d)</string>
-    <string name="tech_value_percent">%1$d%%</string>
     <string name="tech_value_tyre_pressure">%1$.2f bar</string>
     <string name="tech_value_tyre_pressure_psi">%1$d psi</string>
     <string name="tech_value_cell_scale">%1$.2f V</string>
@@ -1689,26 +1459,6 @@
     <string name="tech_hint_motors">电机及其驱动逆变器的温度。日常行驶在 60…80° 以内。长时间加速或拖挂时温度更高，车辆会自行降低功率直到冷却。低于 30° 时车辆不上报逆变器温度，所以在逆变器升温之前显示为横线。</string>
     <string name="tech_hint_compressor">空调与热泵压缩机消耗多少瓦。它是除电机之外的主要用电设备：夏天酷热、冬天严寒时会明显缩短续航。</string>
     <string name="tech_hint_tyres">来自胎压传感器的每个车轮的压力和温度。行驶中轮胎升温后压力会升高 0,2…0,3 bar，属于正常。若某个车轮明显低于其他，请检查是否漏气。</string>
-    <string name="tech_order_hint">长按卡片可调整顺序</string>
-    <string name="trips_temp_chip">温度</string>
-    <string name="trips_temp_title">能耗与温度</string>
-    <string name="trips_temp_period_all">全部时间</string>
-    <string name="trips_temp_card_chart">能耗与温度对比</string>
-    <string name="trips_temp_card_stats">数据</string>
-    <string name="trips_temp_not_enough">累计 %1$d 次带温度的行程后显示图表：目前 %2$d 次</string>
-    <string name="trips_temp_narrow_note">目前所有行程都在 %1$s…%2$s °C</string>
-    <string name="trips_temp_count">带温度的行程</string>
-    <string name="trips_temp_median_cold">低于 0 °C 中位数</string>
-    <string name="trips_temp_median_mild">0…+15 °C 中位数</string>
-    <string name="trips_temp_median_warm">高于 +15 °C 中位数</string>
-    <string name="trips_temp_winter_diff">冬夏差异</string>
-    <string name="trips_temp_percent">%1$s%%</string>
-    <string name="trips_temp_kwh_per_100">%1$.1f 千瓦时/100公里</string>
-    <string name="trips_temp_verdict_header">结论</string>
-    <string name="trips_temp_verdict_winter">寒冷时的能耗比温暖时高 %1$d%%。这很正常，冬季请留出电量余量。</string>
-    <string name="trips_temp_verdict_not_higher">寒冷时的能耗并不高于温暖时（差值 %1$s%%）。您的行程中暂未看到冬季额外能耗。</string>
-    <string name="trips_temp_verdict_narrow">目前所有行程都在 %1$s…%2$s °C，暂时没有寒冷或炎热的数据可比。</string>
-    <string name="trips_temp_verdict_none">暂时无法比较：需要寒冷和温暖天气各自的行程。</string>
 
     <!-- Post-restore check dialog -->
     <string name="post_restore_title">恢复之后</string>
@@ -2071,35 +1821,7 @@
     <string name="auto_ui_confirm_rule">规则「%1$s」</string>
     <string name="auto_ui_confirm_countdown">%1$d 秒后取消</string>
     <!-- DM-i hybrid (#184) -->
-    <string name="dashboard_range_label_battery">纯电续航</string>
-    <string name="dashboard_fuel_tank">油箱</string>
-    <string name="dashboard_fuel_range">燃油续航</string>
-    <string name="dashboard_fuel_popup_tank">油箱</string>
-    <string name="dashboard_fuel_popup_fuel_range">燃油续航</string>
-    <string name="dashboard_fuel_popup_ev_range">纯电续航</string>
-    <string name="dashboard_fuel_popup_engine_rpm">发动机转速</string>
-    <string name="dashboard_fuel_rpm_value">%1$d rpm</string>
-    <string name="dashboard_fuel_engine_off">发动机未运行</string>
-    <string name="dashboard_fuel_popup_mileage_hev">燃油行驶里程</string>
-    <string name="dashboard_fuel_popup_mileage_ev">纯电行驶里程</string>
-    <string name="dashboard_fuel_popup_fuel_total">累计耗油</string>
-    <string name="dashboard_fuel_popup_price">每升油价</string>
-    <string name="dashboard_fuel_price_edit">修改</string>
-    <string name="dashboard_fuel_footer">车辆数据</string>
-    <string name="dashboard_fuel_percent_value">%1$d%%</string>
-    <string name="dashboard_fuel_liters_value">%1$.1f 升</string>
     <string name="dashboard_unit_liters">升</string>
-    <string name="dashboard_distance_hev_subtitle">%1$s · 燃油 %2$.1f km</string>
-    <string name="dashboard_energy_fuel_subtitle">+ %1$.1f 升</string>
-    <string name="dashboard_consumption_fuel_value">%1$.1f 升/100</string>
-    <string name="dashboard_consumption_elec_subtitle">%1$.1f kWh/100 · 全部里程</string>
-    <string name="dashboard_cost_split_subtitle">电 %1$.2f + 油 %2$.2f</string>
-    <string name="trip_detail_fuel_label">燃油</string>
-    <string name="trip_detail_hev_ev_label">燃油 / 纯电</string>
-    <string name="trip_detail_hev_ev_value">%1$.0f / %2$.0f km</string>
-    <string name="trip_detail_fuel_cost_label">燃油费用</string>
-    <string name="tech_label_engine_rpm">发动机转速</string>
-    <string name="tech_card_fuel">燃油</string>
     <string name="settings_fuel_price_label">每升油价</string>
     <string name="settings_fuel_price_hint">每升价格，适用于此日期起的行程</string>
     <string name="tech_card_car_state">车辆状态</string>
@@ -2111,8 +1833,6 @@
     <string name="tech_label_service">距保养</string>
     <string name="tech_value_service_days">%1$d 天</string>
     <string name="tech_value_service_km">%1$d 公里</string>
-    <string name="tech_label_pm25_in">PM2.5 车内</string>
-    <string name="tech_label_pm25_out">PM2.5 车外</string>
     <string name="tech_section_dtc">模块故障</string>
     <string name="tech_dtc_never">尚未扫描</string>
     <string name="tech_dtc_only_on_p">仅在 P 挡可扫描</string>
@@ -2442,7 +2162,6 @@
     <!-- Assistant settings pages & custom currency -->
     <string name="settings_assistant_status_on">助手已开启</string>
     <string name="settings_assistant_status_off">助手已关闭</string>
-    <string name="settings_assistant_setup_again">重新设置</string>
     <string name="settings_assistant_key_checked_today">密钥已于今日 %1$s 验证</string>
     <string name="settings_assistant_key_checked_date">密钥已于 %1$s 验证</string>
     <string name="settings_assistant_key_failed">密钥验证未通过</string>
@@ -2454,8 +2173,6 @@
     <string name="settings_assistant_voice_online_sub">在线</string>
     <string name="settings_assistant_voice_off">已关闭</string>
     <string name="settings_assistant_persona_header">名称与性格</string>
-    <string name="settings_assistant_more_title">更多</string>
-    <string name="settings_assistant_more_hint">语音识别、日志、对话、自带比亚迪助手</string>
     <string name="settings_conn_key_not_set">未设置密钥</string>
     <string name="settings_conn_custom_empty">未配置。需填写服务器地址、密钥和模型。</string>
     <string name="settings_conn_status_ok_today">正常，今日 %1$s 已验证</string>
@@ -2569,7 +2286,6 @@
     <string name="settings_hu_thermal_moderate">偏热</string>
     <string name="settings_hu_thermal_severe">高温</string>
     <string name="settings_hu_thermal_critical">过热</string>
-    <string name="settings_hu_top_procs_header">高负载进程（只读）</string>
     <string name="settings_hu_col_process">进程</string>
     <string name="settings_hu_col_cpu">CPU</string>
     <string name="settings_hu_col_ram">内存</string>
@@ -2619,8 +2335,6 @@
     <string name="settings_data_tile_webhook">Webhook</string>
     <string name="settings_data_tile_backup">备份与预设</string>
     <string name="settings_data_not_connected">未连接</string>
-    <string name="settings_data_token_set">已设置令牌</string>
-    <string name="settings_data_token_empty">未设置令牌</string>
     <string name="settings_data_url_set">已设置地址</string>
     <string name="settings_data_url_empty">未设置地址</string>
     <string name="settings_data_qr_toggle">手机扫码输入 (QR)</string>
