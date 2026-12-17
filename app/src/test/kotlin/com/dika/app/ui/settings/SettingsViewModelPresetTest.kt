@@ -12,7 +12,6 @@ import com.dika.app.data.local.dao.FakeSettingsDao
 import com.dika.app.data.nativestack.VehicleKindMonitor
 import com.dika.app.data.remote.OpenRouterClient
 import com.dika.app.data.repository.SettingsRepository
-import com.dika.app.data.setup.AndroidSetupPresetRuntime
 import com.dika.app.data.setup.SetupEnvironment
 import com.dika.app.data.setup.SetupField
 import com.dika.app.data.setup.SetupPreset
@@ -30,7 +29,6 @@ import com.dika.app.service.UpdateChecker
 import com.dika.app.split.SplitPair
 import com.dika.app.util.AppStrings
 import com.dika.app.voice.RuStressMarker
-import com.dika.app.voice.VoiceLanguage
 import com.dika.app.voice.VoiceModelDownloads
 import io.mockk.every
 import io.mockk.mockk
@@ -414,7 +412,7 @@ class SettingsViewModelPresetTest {
             SetupWarning.AdbRestoreUnsupported,
             SetupWarning.DirectProjectionForced,
             SetupWarning.RebootMayBeRequired,
-            SetupWarning.VoiceLanguageSideEffects(languageCode = "en", togglesAgent = true, switchesVoice = true),
+            SetupWarning.VoiceLanguageSideEffects(languageCode = "en", switchesVoice = true),
             SetupWarning.IgnoredUnknownKeys(listOf("app.unknown_key")),
         )
         for (warning in warnings) {
@@ -586,26 +584,6 @@ class SettingsViewModelPresetTest {
         assertNotNull(vm.uiState.value.presetPreview)
         assertNull(vm.uiState.value.presetCandidates)
         assertNull(vm.uiState.value.savedPresetFile)
-    }
-
-    @Test
-    fun `voice language switch from offline to online-only warns about agent lock even when agent is already enabled`() {
-        assertTrue(
-            AndroidSetupPresetRuntime.shouldWarnAgentToggle(
-                currentLang = VoiceLanguage.RU,
-                targetLang = VoiceLanguage.DE,
-                agentEnabled = true,
-                agentOnForLanguage = false,
-            ),
-        )
-        assertFalse(
-            AndroidSetupPresetRuntime.shouldWarnAgentToggle(
-                currentLang = VoiceLanguage.RU,
-                targetLang = VoiceLanguage.EN,
-                agentEnabled = true,
-                agentOnForLanguage = false,
-            ),
-        )
     }
 
     @Test

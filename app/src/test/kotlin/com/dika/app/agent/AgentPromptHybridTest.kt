@@ -2,7 +2,6 @@ package com.dika.app.agent
 
 import com.dika.app.data.nativestack.VehicleKind
 import com.dika.app.data.nativestack.VehicleKindMonitor
-import com.dika.app.data.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -33,14 +32,12 @@ class AgentPromptHybridTest {
 
     private suspend fun staticPrompt(kind: VehicleKind?): String {
         val tools = mockk<AgentTools>()
-        val repo = mockk<SettingsRepository>()
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
         val monitor = kind?.let { k ->
             mockk<VehicleKindMonitor> { every { this@mockk.kind } returns MutableStateFlow(k) }
         }
         val backend = FakeBackend()
-        AgentOrchestrator(backend, tools, repo).also { o -> monitor?.let(o::injectVehicleKind) }.ask("привет")
+        AgentOrchestrator(backend, tools).also { o -> monitor?.let(o::injectVehicleKind) }.ask("привет")
         return (backend.requests.single().first() as AgentMessage.System).content
     }
 

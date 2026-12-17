@@ -263,16 +263,17 @@ object VoiceModule {
 
     @Provides @Singleton
     fun provideVoiceGate(@ApplicationContext ctx: Context): VoiceGate = object : VoiceGate {
+        // Mirrors SettingsRepository: the assistant and its spoken reply are on until turned off.
         override fun isEnabled(): Boolean =
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-                .getBoolean("voice_enabled", false)
+                .getBoolean("voice_enabled", true)
         override fun vehicleSnapshot(): DiParsData? = TrackingService.lastData.value
         override fun snapshotAgeMs(): Long? =
             TrackingService.lastDataAtMs.takeIf { it > 0L }?.let { System.currentTimeMillis() - it }
         override fun rangeKm(): Double? = TrackingService.lastRangeKm.value
         override fun ttsEnabled(): Boolean =
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-                .getBoolean("tts_enabled", false)
+                .getBoolean("tts_enabled", true)
         override fun closeAfterCommand(): Boolean =
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getBoolean("close_after_command", false)

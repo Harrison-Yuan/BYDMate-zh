@@ -666,7 +666,7 @@ class CodexR2PolishTest {
 
     @Test
     fun `R1-28 forget_fact all=true aborts remaining batch tools and does not leak into askDetached`() = runTest {
-        val settings = mockk<SettingsRepository>(relaxed = true).also { coEvery { it.isAgentEnabled() } returns true }
+        val settings = mockk<SettingsRepository>(relaxed = true)
         val driver = DriverMemory(prefs = null).apply { remember("Водителя зовут Андрей") }
         val day = DayMemory(prefs = null).apply { record("q", "a", NOW_MS - 10_000L) }
         val tools = newAgentTools(settings).apply {
@@ -684,7 +684,6 @@ class CodexR2PolishTest {
         val orch = AgentOrchestrator(
             backend = backend,
             tools = tools,
-            settingsRepository = settings,
             memoryBlock = { driver.promptBlock() },
             dayMemory = day,
         ).also { it.nowMs = { NOW_MS } }
@@ -704,7 +703,6 @@ class CodexR2PolishTest {
 
     @Test
     fun `R1-30 tool compaction never splits UTF-16 surrogate pair in capped note`() = runTest {
-        val settings = mockk<SettingsRepository>(relaxed = true).also { coEvery { it.isAgentEnabled() } returns true }
         val noteWithBoundaryEmoji = "a".repeat(79) + "\uD83D\uDE97" + " trailing"
         val largeJson = JSONObject()
             .put("note", noteWithBoundaryEmoji)
@@ -722,7 +720,7 @@ class CodexR2PolishTest {
             Result.success(AgentReply("Третий ответ.", emptyList())),
             Result.success(AgentReply("Четвёртый ответ.", emptyList())),
         )))
-        val orch = AgentOrchestrator(backend, toolsMock, settings).also { it.nowMs = { NOW_MS } }
+        val orch = AgentOrchestrator(backend, toolsMock).also { it.nowMs = { NOW_MS } }
 
         orch.ask("найди зарядки")
         orch.ask("что дальше")
@@ -804,7 +802,6 @@ class CodexR2PolishTest {
                 every { it.observeString(SettingsRepository.KEY_CURRENCY) } returns flowOf("BYN")
                 every { it.observeString(SettingsRepository.KEY_CURRENCY_CUSTOM) } returns flowOf("")
                 every { it.observeString(SettingsRepository.KEY_ABRP_CAR_MODEL) } returns flowOf("Leopard 3")
-                coEvery { it.isAgentEnabled() } returns true
             }
             val places = mockk<PlaceRepository>(relaxed = true).also {
                 every { it.getAll() } returns flowOf(listOf(
@@ -848,7 +845,6 @@ class CodexR2PolishTest {
 
             val orch = instantiateOrchestratorWithDetachedPassport(
                 backend = FakeBackend(ArrayDeque(listOf(Result.success(AgentReply("Автономно.", emptyList()))))),
-                settings = settings,
                 fullPassport = { currentWithFlag.invoke(store, true) as String },
                 detachedPassport = { currentWithFlag.invoke(store, false) as String },
             )
@@ -995,7 +991,6 @@ class CodexR2PolishTest {
 
     private fun instantiateOrchestratorWithDetachedPassport(
         backend: FakeBackend,
-        settings: SettingsRepository,
         fullPassport: () -> String?,
         detachedPassport: () -> String?,
     ): AgentOrchestrator {
@@ -1011,7 +1006,6 @@ class CodexR2PolishTest {
         val fixedArgs = listOf<Any>(
             backend,
             toolsMock,
-            settings,
             { false },
             { AgentIdentity("", AgentPersona.NAVIGATOR) },
             { "" },
@@ -1036,7 +1030,7 @@ class CodexR2PolishTest {
             if (annotations.filterIsInstance<Named>().any { it.value == "carPassportDetached" }) return idx
         }
         val hasField = AgentOrchestrator::class.java.declaredFields.any { it.name == "carPassportDetached" }
-        return if (hasField && ctor.parameterCount >= 10) ctor.parameterCount - 1 else -1
+        return if (hasField && ctor.parameterCount >= 9) ctor.parameterCount - 1 else -1
     }
 
     private fun getOrchestratorBackend(orch: AgentOrchestrator): FakeBackend {

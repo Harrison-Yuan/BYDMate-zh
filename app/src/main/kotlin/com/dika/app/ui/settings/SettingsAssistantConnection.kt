@@ -104,26 +104,6 @@ internal fun AssistantConnectionPage(
     AssistantBackRow(onBack = onBack)
     SectionHeader(text = stringResource(R.string.setup_step_connection))
 
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-            SettingToggleRow(
-                title = stringResource(R.string.setup_mode_smart_title),
-                traceId = "agent_enable",
-                description = stringResource(
-                    if (state.agentLocked) R.string.settings_agent_locked_desc
-                    else R.string.agent_enable_desc,
-                ),
-                checked = state.agentEnabled || state.agentLocked,
-                onCheckedChange = { viewModel.setAgentEnabled(it) },
-                enabled = !state.agentLocked,
-            )
-        }
-    }
-
     ConnectionSlotCards(
         state = state,
         onSelectPrimary = { id ->

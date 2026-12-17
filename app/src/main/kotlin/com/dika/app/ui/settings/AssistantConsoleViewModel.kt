@@ -170,11 +170,9 @@ class AssistantConsoleViewModel @Inject constructor(
                 microphoneGranted = probes.microphoneGranted,
                 overlayGranted = probes.overlayGranted,
                 nativeAssistantOff = state.disableNativeAssistant,
-                language = language,
                 recognitionModelMissing = LanguageNeed.RECOGNITION_MODEL in needs,
                 speechDetectorMissing = LanguageNeed.SPEECH_DETECTOR in needs,
                 ttsVoiceMissing = LanguageNeed.VOICE in needs,
-                agentEnabled = state.agentEnabled,
                 agentConnConfigured = state.agentConnConfigured,
             ),
         )

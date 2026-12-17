@@ -191,8 +191,6 @@ open class SettingsRepository @Inject constructor(
         const val KEY_MINIMAX_TTS_PROVIDER = "minimax_tts_provider" // "official" | "fal" | "replicate", default "official"
         const val KEY_MINIMAX_TTS_KEY = "minimax_tts_key"
 
-        const val KEY_AGENT_ENABLED = "agent_enabled"
-
         const val DEFAULT_BATTERY_CAPACITY = "72.9"
         const val DEFAULT_HOME_TARIFF = Region.HOME_TARIFF
         const val DEFAULT_DC_TARIFF = Region.DC_TARIFF
@@ -660,8 +658,10 @@ open class SettingsRepository @Inject constructor(
 
     // --- Voice settings ---
 
+    // Both are on until the owner turns them off: the app replaces the car's own voice assistant, and
+    // an install that stays silent until someone finds two switches in Settings is not a replacement.
     suspend fun isVoiceEnabled(): Boolean =
-        getString(KEY_VOICE_ENABLED, "false") == "true"
+        getString(KEY_VOICE_ENABLED, "true") == "true"
 
     suspend fun setVoiceEnabled(enabled: Boolean) =
         setString(KEY_VOICE_ENABLED, enabled.toString())
@@ -673,13 +673,11 @@ open class SettingsRepository @Inject constructor(
         setString(KEY_VOICE_KEYCODE, keycode.toString())
 
     suspend fun isTtsEnabled(): Boolean =
-        getString(KEY_TTS_ENABLED, "false") == "true"
+        getString(KEY_TTS_ENABLED, "true") == "true"
 
     suspend fun setTtsEnabled(enabled: Boolean) =
         setString(KEY_TTS_ENABLED, enabled.toString())
 
-    suspend fun isAgentEnabled(): Boolean = getString(KEY_AGENT_ENABLED, "false") == "true"
-    suspend fun setAgentEnabled(enabled: Boolean) = setString(KEY_AGENT_ENABLED, enabled.toString())
 
     /**
      * One-shot: if KEY_DATA_SOURCE is still "DIPLUS" (persisted by a pre-native-stack

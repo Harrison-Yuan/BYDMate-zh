@@ -36,7 +36,6 @@ import com.dika.app.data.vehicle.HelperBootstrap
 import com.dika.app.data.vehicle.HelperClient
 import com.dika.app.data.vehicle.SeatChannelStore
 import com.dika.app.service.UpdateChecker
-import com.dika.app.ui.setup.AssistantSettingsPort
 import com.dika.app.voice.TtsModelManager
 import com.dika.app.voice.TtsVoiceCatalog
 import com.dika.app.voice.online.TtsRouter
@@ -644,17 +643,15 @@ class SettingsViewModelConnectionsTest {
         assertEquals(null, vm.uiState.value.customModelsError)
     }
 
-    // --- Step 4a: AssistantSettingsPort, loaded flag, reloadConnections ---
+    // --- loaded flag, reloadConnections ---
 
-    @Test fun `SettingsViewModel implements AssistantSettingsPort and sets loaded once settings load`() = runTest {
+    @Test fun `settings load flips the loaded flag`() = runTest {
         assertFalse(SettingsUiState().loaded)
 
         val vm = buildViewModel()
-        val port: AssistantSettingsPort = vm
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(vm.uiState.value.loaded)
-        assertEquals(vm.uiState.value, port.settings.value)
     }
 
     @Test fun `reloadConnections picks up connection keys written behind ViewModel back`() = runTest {

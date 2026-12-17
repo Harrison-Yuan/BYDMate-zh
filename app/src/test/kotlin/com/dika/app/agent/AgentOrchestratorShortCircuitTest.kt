@@ -1,6 +1,5 @@
 package com.dika.app.agent
 
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.voice.AgentIdentity
 import com.dika.app.voice.AgentPersona
 import com.dika.app.voice.TtsGender
@@ -40,7 +39,6 @@ class AgentOrchestratorShortCircuitTest {
     }
 
     private val tools = mockk<AgentTools>()
-    private val repo = mockk<SettingsRepository>()
     private var clock = 1_000_000L
 
     private fun orchestrator(
@@ -48,10 +46,9 @@ class AgentOrchestratorShortCircuitTest {
         language: VoiceLanguage = VoiceLanguage.RU,
         gender: TtsGender = TtsGender.MALE,
     ): AgentOrchestrator {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
         return AgentOrchestrator(
-            backend, tools, repo,
+            backend, tools,
             identity = { AgentIdentity("", AgentPersona.NAVIGATOR, gender = gender, language = language) },
         ).also { it.nowMs = { clock } }
     }

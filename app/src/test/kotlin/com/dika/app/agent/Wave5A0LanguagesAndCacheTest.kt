@@ -205,7 +205,6 @@ class Wave5A0LanguagesAndCacheTest {
             injectDriverMemory(driver)
             injectDayMemory(day)
         }
-        val repo = mockk<SettingsRepository>().also { coEvery { it.isAgentEnabled() } returns true }
         val backend = FakeBackend(
             replies = ArrayDeque(
                 listOf(
@@ -216,7 +215,7 @@ class Wave5A0LanguagesAndCacheTest {
                 ),
             ),
         )
-        val orch = AgentOrchestrator(backend, t, repo, dayMemory = day).also { it.nowMs = { clock } }
+        val orch = AgentOrchestrator(backend, t, dayMemory = day).also { it.nowMs = { clock } }
 
         orch.ask("запомни 22")
         clock += 30_000L
@@ -378,7 +377,6 @@ class Wave5A0LanguagesAndCacheTest {
         val day = DayMemory(prefs = null).apply {
             record("утренний вопрос", "Утренний ответ", t0 - 20 * 60_000L)
         }
-        val repo = mockk<SettingsRepository>().also { coEvery { it.isAgentEnabled() } returns true }
         val mockTools = mockk<AgentTools>().also { coEvery { it.schemas() } returns JSONArray() }
         val backend = FakeBackend(
             replies = ArrayDeque(
@@ -388,7 +386,7 @@ class Wave5A0LanguagesAndCacheTest {
                 ),
             ),
         )
-        val orch = AgentOrchestrator(backend, mockTools, repo, dayMemory = day).also { it.nowMs = { clock } }
+        val orch = AgentOrchestrator(backend, mockTools, dayMemory = day).also { it.nowMs = { clock } }
 
         orch.ask("первый вопрос")
         clock = t0 + 30_000L

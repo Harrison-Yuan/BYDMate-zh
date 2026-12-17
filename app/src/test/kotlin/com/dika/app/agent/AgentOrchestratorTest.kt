@@ -1,6 +1,5 @@
 package com.dika.app.agent
 
-import com.dika.app.data.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -35,12 +34,10 @@ class AgentOrchestratorTest {
     }
 
     private val tools = mockk<AgentTools>()
-    private val repo = mockk<SettingsRepository>()
 
-    private fun orchestrator(backend: AgentBackend, enabled: Boolean = true): AgentOrchestrator {
-        coEvery { repo.isAgentEnabled() } returns enabled
+    private fun orchestrator(backend: AgentBackend): AgentOrchestrator {
         coEvery { tools.schemas() } returns JSONArray()
-        return AgentOrchestrator(backend, tools, repo).also { it.nowMs = { clock } }
+        return AgentOrchestrator(backend, tools).also { it.nowMs = { clock } }
     }
 
     private var clock = 1_000_000L
@@ -49,13 +46,6 @@ class AgentOrchestratorTest {
     private fun toolCall(name: String) = Result.success(
         AgentReply(null, listOf(AgentToolCall("c1", name, "{}"))))
     private fun toolCall(call: AgentToolCall) = Result.success(AgentReply(null, listOf(call)))
-
-    @Test fun disabled_returns_disabled_without_network() = runTest {
-        val backend = FakeBackend()
-        val result = orchestrator(backend, enabled = false).ask("привет")
-        assertEquals(AgentResult.Disabled, result)
-        assertTrue(backend.requests.isEmpty())
-    }
 
     @Test fun unconfigured_returns_error() = runTest {
         val backend = FakeBackend(configured = false)
@@ -226,13 +216,12 @@ class AgentOrchestratorTest {
     // The driving hint rides on the user turn, not on the system prompt: system + tools must
     // stay a byte-identical prefix across turns or the provider's prompt cache never hits.
     @Test fun moving_true_tags_the_user_message_not_the_system_prompt() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
         val movingBackend = FakeBackend(replies = ArrayDeque(listOf(answer("Готово"))))
-        val moving = AgentOrchestrator(movingBackend, tools, repo, isMoving = { true }).also { it.nowMs = { clock } }
+        val moving = AgentOrchestrator(movingBackend, tools, isMoving = { true }).also { it.nowMs = { clock } }
         moving.ask("что там с зарядом")
         val parkedBackend = FakeBackend(replies = ArrayDeque(listOf(answer("Готово"))))
-        val parked = AgentOrchestrator(parkedBackend, tools, repo, isMoving = { false }).also { it.nowMs = { clock } }
+        val parked = AgentOrchestrator(parkedBackend, tools, isMoving = { false }).also { it.nowMs = { clock } }
         parked.ask("что там с зарядом")
 
         val movingSystem = movingBackend.requests.single().first() as AgentMessage.System
@@ -302,17 +291,17 @@ class AgentOrchestratorTest {
         assertEquals(emptyList<AgentToolOutcome>(), r.tools)
     }
 
-    // --- Carried minor from final D1 review (M1): a disabled/unconfigured agent must not
+    // --- Carried minor from final D1 review (M1): an unconfigured agent must not
     // swallow NLU traffic during an open follow-up window. ---
 
-    @Test fun disabling_agent_after_question_closes_follow_up_window() = runTest {
-        coEvery { repo.isAgentEnabled() } returnsMany listOf(true, false)
+    @Test fun losing_the_key_after_question_closes_follow_up_window() = runTest {
         coEvery { tools.schemas() } returns JSONArray()
         val backend = FakeBackend(replies = ArrayDeque(listOf(answer("Какое окно, водителя или все?"))))
-        val orch = AgentOrchestrator(backend, tools, repo).also { it.nowMs = { clock } }
+        val orch = AgentOrchestrator(backend, tools).also { it.nowMs = { clock } }
         orch.ask("открой окно")
         assertTrue(orch.expectsFollowUp())
-        orch.ask("да, водителя")  // agent disabled mid-window
+        backend.configured = false
+        orch.ask("да, водителя")  // backend lost its key mid-window
         assertFalse(orch.expectsFollowUp())
     }
 
@@ -452,11 +441,10 @@ class AgentOrchestratorTest {
 
     @Test
     fun `system prompt carries persona block and name`() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
         val backend = FakeBackend(replies = ArrayDeque(listOf(answer("Готово"))))
         val identity = { com.dika.app.voice.AgentIdentity("Лео", com.dika.app.voice.AgentPersona.SNARKY) }
-        val orch = AgentOrchestrator(backend, tools, repo, identity = identity).also { it.nowMs = { clock } }
+        val orch = AgentOrchestrator(backend, tools, identity = identity).also { it.nowMs = { clock } }
         orch.ask("привет")
         assertEquals(AgentOrchestrator.SYSTEM_PROMPT,
             (backend.requests.single().first() as AgentMessage.System).content)
@@ -471,11 +459,10 @@ class AgentOrchestratorTest {
     // cacheable prefix, the memory block is the part that changes when the driver tells us something.
     @Test
     fun `system prompt appends driver memory after the persona block`() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
         val backend = FakeBackend(replies = ArrayDeque(listOf(answer("Готово"))))
         val memory = DriverMemory(prefs = null).also { it.remember("Водителя зовут Андрей") }
-        val orch = AgentOrchestrator(backend, tools, repo, memoryBlock = { memory.promptBlock() })
+        val orch = AgentOrchestrator(backend, tools, memoryBlock = { memory.promptBlock() })
             .also { it.nowMs = { clock } }
         orch.ask("привет")
         val sys = (backend.requests.single()[1] as AgentMessage.System).content
@@ -489,11 +476,10 @@ class AgentOrchestratorTest {
     // driver refers to hours later can only come back through the day memory block.
     @Test
     fun `an answered turn comes back in the next prompt on the same day`() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
         val day = DayMemory(prefs = null)
         val backend = FakeBackend(replies = ArrayDeque(listOf(answer("Сто двадцать"), answer("Готово"))))
-        val orch = AgentOrchestrator(backend, tools, repo, dayMemory = day).also { it.nowMs = { clock } }
+        val orch = AgentOrchestrator(backend, tools, dayMemory = day).also { it.nowMs = { clock } }
 
         orch.ask("сколько до дома")
         clock += 10 * 60 * 1000L
@@ -506,13 +492,12 @@ class AgentOrchestratorTest {
 
     @Test
     fun `an automation turn never carries the day memory`() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
         coEvery { tools.schemas(includeAutomationTools = false) } returns JSONArray()
         val day = DayMemory(prefs = null)
             .also { it.record("сколько до дома", "Сто двадцать", 1_000_000L) }
         val backend = FakeBackend(replies = ArrayDeque(listOf(answer("ок"))))
-        val orch = AgentOrchestrator(backend, tools, repo, dayMemory = day).also { it.nowMs = { clock } }
+        val orch = AgentOrchestrator(backend, tools, dayMemory = day).also { it.nowMs = { clock } }
 
         orch.askDetached("утренняя сводка")
 
@@ -524,19 +509,18 @@ class AgentOrchestratorTest {
 
     @Test
     fun `RU identity sends identical system messages to default identity without language directive`() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
 
         val defaultBackend = FakeBackend(replies = ArrayDeque(listOf(answer("Готово"))))
         val defaultOrch = AgentOrchestrator(
-            defaultBackend, tools, repo,
+            defaultBackend, tools,
             identity = { com.dika.app.voice.AgentIdentity("", com.dika.app.voice.AgentPersona.NAVIGATOR) },
         ).also { it.nowMs = { clock } }
         defaultOrch.ask("какой заряд")
 
         val ruBackend = FakeBackend(replies = ArrayDeque(listOf(answer("Готово"))))
         val ruOrch = AgentOrchestrator(
-            ruBackend, tools, repo,
+            ruBackend, tools,
             identity = {
                 com.dika.app.voice.AgentIdentity(
                     "", com.dika.app.voice.AgentPersona.NAVIGATOR,
@@ -554,12 +538,11 @@ class AgentOrchestratorTest {
 
     @Test
     fun `DE identity aligns static system message to German and appends German language directive`() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
 
         val ruBackend = FakeBackend(replies = ArrayDeque(listOf(answer("Готово"))))
         val ruOrch = AgentOrchestrator(
-            ruBackend, tools, repo,
+            ruBackend, tools,
             identity = {
                 com.dika.app.voice.AgentIdentity(
                     "", com.dika.app.voice.AgentPersona.NAVIGATOR,
@@ -571,7 +554,7 @@ class AgentOrchestratorTest {
 
         val deBackend = FakeBackend(replies = ArrayDeque(listOf(answer("Fertig."))))
         val deOrch = AgentOrchestrator(
-            deBackend, tools, repo,
+            deBackend, tools,
             identity = {
                 com.dika.app.voice.AgentIdentity(
                     "", com.dika.app.voice.AgentPersona.NAVIGATOR,
@@ -592,14 +575,15 @@ class AgentOrchestratorTest {
         assertTrue(lastSys, lastSys.contains("Отвечай только на этом языке"))
     }
 
+    // Nothing but a missing key gates the agent now: an online-only voice language is not a
+    // special case and still runs a turn on a configured backend.
     @Test
-    fun `online-only language runs agent even when stored switch is off`() = runTest {
-        coEvery { repo.isAgentEnabled() } returns false
+    fun `an online-only language runs the agent on a configured backend`() = runTest {
         coEvery { tools.schemas() } returns JSONArray()
 
         val plBackend = FakeBackend(replies = ArrayDeque(listOf(answer("Gotowe."))))
         val plOrch = AgentOrchestrator(
-            plBackend, tools, repo,
+            plBackend, tools,
             identity = {
                 com.dika.app.voice.AgentIdentity(
                     "", com.dika.app.voice.AgentPersona.NAVIGATOR,
@@ -612,20 +596,5 @@ class AgentOrchestratorTest {
         assertTrue("expected non-Disabled result for PL, got $plResult", plResult !is AgentResult.Disabled)
         assertEquals(AgentResult.Answer("Gotowe."), plResult)
         assertEquals(1, plBackend.requests.size)
-
-        val ruBackend = FakeBackend(replies = ArrayDeque(listOf(answer("Готово"))))
-        val ruOrch = AgentOrchestrator(
-            ruBackend, tools, repo,
-            identity = {
-                com.dika.app.voice.AgentIdentity(
-                    "", com.dika.app.voice.AgentPersona.NAVIGATOR,
-                    language = com.dika.app.voice.VoiceLanguage.RU,
-                )
-            },
-        ).also { it.nowMs = { clock } }
-
-        val ruResult = ruOrch.ask("привет")
-        assertEquals(AgentResult.Disabled, ruResult)
-        assertTrue(ruBackend.requests.isEmpty())
     }
 }

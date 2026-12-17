@@ -35,9 +35,8 @@ class AndroidPostRestoreProbes(
         return RestoredToggles(
             widget = WidgetPreferences(context).isEnabled(),
             blindSpot = BlindSpotPreferences(context).enabled,
-            voice = voice.getBoolean(SettingsRepository.KEY_VOICE_ENABLED, false),
-            agent = settingsRepository.isAgentEnabled(),
-            tts = voice.getBoolean(SettingsRepository.KEY_TTS_ENABLED, false),
+            voice = voice.getBoolean(SettingsRepository.KEY_VOICE_ENABLED, true),
+            tts = voice.getBoolean(SettingsRepository.KEY_TTS_ENABLED, true),
             ttsOffline = voice.getString("tts_source", TtsRouter.OFFLINE) !in ONLINE_TTS_SOURCES,
             ttsVoiceId = voice.getString("tts_voice", TtsModelManager.DEFAULT_VOICE_ID)
                 ?: TtsModelManager.DEFAULT_VOICE_ID,

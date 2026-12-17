@@ -37,7 +37,6 @@ fun AssistantTabScreen(
     console: AssistantConsoleViewModel = hiltViewModel(),
     onNavigateToAgentChat: () -> Unit = {},
     onNavigateToVoiceJournal: () -> Unit = {},
-    onOpenAssistantSetup: () -> Unit = {},
     onTeach: (String) -> Unit = {},
 ) {
     val colors = BydTheme.colors
@@ -77,7 +76,6 @@ fun AssistantTabScreen(
             console = console,
             onNavigateToVoiceJournal = onNavigateToVoiceJournal,
             onNavigateToAgentChat = onNavigateToAgentChat,
-            onOpenAssistantSetup = onOpenAssistantSetup,
             onTeach = onTeach,
             paneScrollState = scrollState,
         )

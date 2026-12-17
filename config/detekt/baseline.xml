@@ -203,12 +203,11 @@
     <ID>InstanceOfCheckForException:WindowChannelRouter.kt$WindowChannelRouter$e is CancellationException</ID>
     <ID>LargeClass:AdbRestoreManagerTest.kt$AdbRestoreManagerTest</ID>
     <ID>LargeClass:AgentTools.kt$AgentTools</ID>
-    <ID>LargeClass:AssistantSetupViewModelTest.kt$AssistantSetupViewModelTest</ID>
     <ID>LargeClass:AutoserviceChargingDetectorTest.kt$AutoserviceChargingDetectorTest</ID>
     <ID>LargeClass:ClusterProjectionManager.kt$ClusterProjectionManager</ID>
     <ID>LargeClass:DiagnosticDumpWriter.kt$DiagnosticDumpWriter</ID>
     <ID>LargeClass:KeyPageServerTest.kt$KeyPageServerTest</ID>
-    <ID>LargeClass:SettingsViewModel.kt$SettingsViewModel : ViewModelAssistantSettingsPort</ID>
+    <ID>LargeClass:SettingsViewModel.kt$SettingsViewModel</ID>
     <ID>LargeClass:SettingsViewModelConnectionsTest.kt$SettingsViewModelConnectionsTest</ID>
     <ID>LargeClass:SettingsViewModelTest.kt$SettingsViewModelTest</ID>
     <ID>LargeClass:SherpaTtsEngineTest.kt$SherpaTtsEngineTest</ID>
@@ -604,7 +603,7 @@
     <ID>TooManyFunctions:SettingsAppVoice.kt$com.dika.app.ui.settings.SettingsAppVoice.kt</ID>
     <ID>TooManyFunctions:SettingsRepository.kt$SettingsRepository</ID>
     <ID>TooManyFunctions:SettingsService.kt$com.dika.app.ui.settings.SettingsService.kt</ID>
-    <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel : ViewModelAssistantSettingsPort</ID>
+    <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel</ID>
     <ID>TooManyFunctions:SherpaTtsEngine.kt$SherpaTtsEngine : TtsEngine</ID>
     <ID>TooManyFunctions:SherpaTtsEngine.kt$SherpaTtsEngine$Companion</ID>
     <ID>TooManyFunctions:Split37Daemon.kt$com.dika.app.helper.Split37Daemon.kt</ID>

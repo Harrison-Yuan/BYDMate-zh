@@ -162,12 +162,10 @@ class Wave6A3ToolsTest {
         backend: AgentBackend,
         toolsMock: AgentTools,
     ): AgentOrchestrator {
-        coEvery { settingsRepository.isAgentEnabled() } returns true
         coEvery { toolsMock.schemas() } returns JSONArray()
         return AgentOrchestrator(
             backend = backend,
             tools = toolsMock,
-            settingsRepository = settingsRepository,
             identity = { AgentIdentity("", AgentPersona.NAVIGATOR, TtsGender.MALE, VoiceLanguage.RU) },
         ).also { it.nowMs = { NOW_MS } }
     }

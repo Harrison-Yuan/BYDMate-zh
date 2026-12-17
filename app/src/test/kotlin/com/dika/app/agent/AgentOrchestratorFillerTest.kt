@@ -1,6 +1,5 @@
 package com.dika.app.agent
 
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.voice.AgentIdentity
 import com.dika.app.voice.AgentPersona
 import com.dika.app.voice.VoiceLanguage
@@ -39,7 +38,6 @@ class AgentOrchestratorFillerTest {
     }
 
     private val tools = mockk<AgentTools>()
-    private val repo = mockk<SettingsRepository>()
     private var clock = 1_000_000L
 
     private fun orchestrator(
@@ -47,9 +45,8 @@ class AgentOrchestratorFillerTest {
         lines: MutableList<String> = mutableListOf(),
         identity: () -> AgentIdentity = { AgentIdentity("", AgentPersona.NAVIGATOR) },
     ): AgentOrchestrator {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
-        return AgentOrchestrator(backend, tools, repo, identity = identity).also {
+        return AgentOrchestrator(backend, tools, identity = identity).also {
             it.nowMs = { clock }
             it.trace = { line -> lines += line }
         }

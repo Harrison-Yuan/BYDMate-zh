@@ -3,7 +3,6 @@ package com.dika.app.agent
 import android.util.Log
 import com.dika.app.data.nativestack.VehicleKind
 import com.dika.app.data.nativestack.VehicleKindMonitor
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.diagnostics.Trace
 import com.dika.app.voice.AgentIdentity
 import com.dika.app.voice.AgentPersona
@@ -35,7 +34,6 @@ import javax.inject.Singleton
 class AgentOrchestrator @Inject @Suppress("LongParameterList") constructor(
     private val backend: AgentBackend,
     private val tools: AgentTools,
-    private val settingsRepository: SettingsRepository,
     private val isMoving: () -> Boolean = { false },
     private val identity: () -> AgentIdentity = { AgentIdentity("", AgentPersona.NAVIGATOR) },
     private val memoryBlock: () -> String = { "" },
@@ -82,7 +80,7 @@ class AgentOrchestrator @Inject @Suppress("LongParameterList") constructor(
 
     /** Warms the model host on push-to-talk, before the utterance is even recognized. */
     suspend fun prewarm() {
-        if (settingsRepository.isAgentEnabled()) backend.prewarm()
+        backend.prewarm()
     }
 
     /** [onFiller] gets the speech-only filler phrase (see runLoopTraced); it sits before
@@ -230,12 +228,15 @@ class AgentOrchestrator @Inject @Suppress("LongParameterList") constructor(
         }
     }
 
-    /** Disabled or Error when the agent may not run a turn at all; null when it may. */
-    private suspend fun notReady(): AgentResult? = when {
-        !settingsRepository.isAgentEnabled() && identity().language.offline -> AgentResult.Disabled
-        !backend.isConfigured() -> AgentResult.Error(NOT_CONFIGURED_TEXT)
-        else -> null
-    }
+    /**
+     * Error when the agent may not run a turn at all; null when it may.
+     *
+     * There is no "agent off" switch: the agent is exactly as available as the API key the owner
+     * filled in. Without one the offline phrase table still drives the car, and only free-form
+     * questions need a backend, so a missing key is a fixable gap rather than a disabled mode.
+     */
+    private suspend fun notReady(): AgentResult? =
+        if (!backend.isConfigured()) AgentResult.Error(NOT_CONFIGURED_TEXT) else null
 
     /** The driver's line plus the local clock time ([TIME_TAG_PREFIX]). The time rides on the
      *  user message, like [MOVING_TAG], because a per-minute value in the system messages would

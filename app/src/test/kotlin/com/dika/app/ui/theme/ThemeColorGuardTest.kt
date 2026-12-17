@@ -331,7 +331,6 @@ class ThemeColorGuardTest {
             "ui/automation/AutomationEditorDialog.kt",
             "ui/automation/AutomationJournalDialog.kt",
             "ui/automation/AutomationPickers.kt",
-            "ui/setup/AssistantSetupScreen.kt"
         )
 
         val BATCH_4_CLOSE_DIALOGS = listOf(

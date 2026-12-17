@@ -81,11 +81,9 @@ class AndroidSetupPresetRuntime(
         get() = appContext.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
 
     // Populated during readSnapshot() so non-suspend readEnvironment() reflects Room accurately.
-    @Volatile private var cachedAgentEnabled: Boolean = false
     @Volatile private var cachedHasOpenRouterKey: Boolean = false
 
     override suspend fun readSnapshot(): Map<SetupField, SetupValue> {
-        cachedAgentEnabled = settingsRepository.isAgentEnabled()
         cachedHasOpenRouterKey = settingsRepository.getString(SettingsRepository.KEY_OPENROUTER_API_KEY, "").isNotBlank()
         return buildMap {
             readAppAndBatterySnapshot(this)
@@ -98,9 +96,7 @@ class AndroidSetupPresetRuntime(
 
     override fun readEnvironment(): SetupEnvironment {
         val voice = voicePrefs
-        val agentEnabled = cachedAgentEnabled
         val hasOpenRouterKey = cachedHasOpenRouterKey
-        val agentOnForLanguage = voice.getBoolean(PREF_AGENT_ON_FOR_LANGUAGE, false)
         val currentLang = VoiceLanguage.fromCode(voice.getString(VoiceLanguage.PREF_KEY, null))
         val gender = if (voice.getString(SetupPresetApplier.KEY_AGENT_GENDER, DEFAULT_GENDER) == "f") {
             TtsGender.FEMALE
@@ -125,14 +121,6 @@ class AndroidSetupPresetRuntime(
             adbRestoreSupported = adbRestoreManager.isSupported(),
             directProjectionForced = ClusterProjectionManager.isDirectForced(appContext),
             platformizedSplitFirmware = Split37Engine.isPlatformizedFirmware(),
-            voiceLanguageTogglesAgent = { code ->
-                shouldWarnAgentToggle(
-                    currentLang = currentLang,
-                    targetLang = VoiceLanguage.fromCode(code),
-                    agentEnabled = agentEnabled,
-                    agentOnForLanguage = agentOnForLanguage,
-                )
-            },
             voiceLanguageSwitchesVoice = { code ->
                 willSwitchVoiceForLanguage(
                     target = VoiceLanguage.fromCode(code),
@@ -526,17 +514,8 @@ class AndroidSetupPresetRuntime(
         private const val KEY_TTS_VOICE = "tts_voice"
         private const val KEY_TTS_SOURCE = "tts_source"
         private const val LEGACY_OPENAI_SOURCE = "openai"
-        private const val PREF_AGENT_ON_FOR_LANGUAGE = "agent_on_for_language"
         private const val WIDGET_REASON = "setup_preset"
         private const val ADB_RESTORE_TRIGGER = "preset"
-
-        internal fun shouldWarnAgentToggle(
-            currentLang: VoiceLanguage,
-            targetLang: VoiceLanguage,
-            agentEnabled: Boolean,
-            agentOnForLanguage: Boolean,
-        ): Boolean = (!targetLang.offline && (currentLang.offline || !agentEnabled)) ||
-            (targetLang.offline && agentOnForLanguage && agentEnabled)
 
         /** Single voice-reconciliation policy shared by preset preview and [com.dika.app.ui.settings.SettingsViewModel]. */
         @Suppress("LongParameterList") // pure voice reconciliation policy across language, gender, and readiness

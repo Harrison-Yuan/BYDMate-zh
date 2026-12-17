@@ -96,12 +96,16 @@ class AsrModelSpecTest {
     }
 
     @Test
-    fun `runnableForLanguage prefers SenseVoice and falls back to an installed Paraformer-small`() {
+    fun `runnableForLanguage runs Paraformer-small by default and SenseVoice once it is installed`() {
         val zh = VoiceLanguage.ZH
-        assertTrue(AsrModelSpec.runnableForLanguage(zh) { false } === AsrModelSpec.SENSEVOICE_ZH)
+        assertTrue(AsrModelSpec.runnableForLanguage(zh) { false } === AsrModelSpec.PARAFORMER_ZH_SMALL)
         assertTrue(
             AsrModelSpec.runnableForLanguage(zh) { it == AsrModelSpec.PARAFORMER_ZH_SMALL } ===
                 AsrModelSpec.PARAFORMER_ZH_SMALL,
+        )
+        assertTrue(
+            AsrModelSpec.runnableForLanguage(zh) { it == AsrModelSpec.SENSEVOICE_ZH } ===
+                AsrModelSpec.SENSEVOICE_ZH,
         )
         assertTrue(
             AsrModelSpec.runnableForLanguage(zh) {
@@ -111,11 +115,25 @@ class AsrModelSpecTest {
     }
 
     @Test
-    fun `forLanguage maps RU and EN to v4, ES to CANARY_ES, ZH to SenseVoice, and online languages to null`() {
+    fun `upgradeForLanguage offers SenseVoice for Chinese only`() {
+        assertTrue(AsrModelSpec.upgradeForLanguage(VoiceLanguage.ZH) === AsrModelSpec.SENSEVOICE_ZH)
+        listOf(
+            VoiceLanguage.RU,
+            VoiceLanguage.EN,
+            VoiceLanguage.ES,
+            VoiceLanguage.PL,
+            VoiceLanguage.DE,
+        ).forEach { lang ->
+            assertNull(lang.name, AsrModelSpec.upgradeForLanguage(lang))
+        }
+    }
+
+    @Test
+    fun `forLanguage maps RU and EN to v4, ES to CANARY_ES, ZH to Paraformer-small, and online languages to null`() {
         assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.RU))
         assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.EN))
         assertEquals(AsrModelSpec.CANARY_ES, AsrModelSpec.forLanguage(VoiceLanguage.ES))
-        assertEquals(AsrModelSpec.SENSEVOICE_ZH, AsrModelSpec.forLanguage(VoiceLanguage.ZH))
+        assertEquals(AsrModelSpec.PARAFORMER_ZH_SMALL, AsrModelSpec.forLanguage(VoiceLanguage.ZH))
         listOf(
             VoiceLanguage.PL,
             VoiceLanguage.RO,

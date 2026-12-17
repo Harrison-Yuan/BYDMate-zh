@@ -54,7 +54,6 @@ import com.dika.app.domain.cost.CostCalculator
 import com.dika.app.domain.cost.MeasuredLosses
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.service.UpdateChecker
-import com.dika.app.ui.setup.AssistantSettingsPort
 import com.dika.app.util.applyAppLanguage
 import com.dika.app.util.AppStrings
 import com.dika.app.util.appLocalizedContext
@@ -98,7 +97,6 @@ import com.dika.app.voice.TtsVoiceCatalog
 import com.dika.app.voice.GigaAmModelManager
 import com.dika.app.voice.ContinuousAsr
 import com.dika.app.voice.VoiceLanguage
-import com.dika.app.voice.hasOfflineCommands
 import com.dika.app.voice.VoiceModelDownloads
 import com.dika.app.voice.VoiceSamples
 import com.dika.app.voice.online.OnlineVoiceCatalog
@@ -284,7 +282,6 @@ data class SettingsUiState(
     /** The warning shown before [disableNativeAssistant] is switched on. */
     val showDisableNativeAssistantDialog: Boolean = false,
     // Voice agent (Phase 1, hidden)
-    val agentEnabled: Boolean = false,
     val modelTestResult: String? = null,
     val modelTestRunning: Boolean = false,
     // Agent identity: display/wake name + persona (spoken-reply style) + gender ("m"/"f") + voice language
@@ -331,8 +328,6 @@ data class SettingsUiState(
         LlmConnectionResolver.ID_CUSTOM -> customConfigured
         else -> openRouterConfigured
     }
-    /** Languages without a phrase table need cloud recognition or the agent, so the agent stays on. */
-    val agentLocked: Boolean get() = !VoiceLanguage.fromCode(voiceLanguage).hasOfflineCommands
     /** The saved log can go to the user's own bot: a finished recording, none running, a bot bound, not already sent (#324, #417). */
     val canSendLogToTelegram: Boolean get() = lastLogPath != null && !isRecordingLogs && tgBackupBinding != null && !lastLogSent
     /** No bot bound: the saved log goes through the system share sheet instead (#380). */
@@ -376,7 +371,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     private val logTelegramSender: com.dika.app.diagnostics.LogTelegramSender,
     private val vehicleKindMonitor: com.dika.app.data.nativestack.VehicleKindMonitor,
     private val llmConnectionCheck: LlmConnectionCheck,
-) : ViewModel(), AssistantSettingsPort {
+) : ViewModel() {
 
     /** ADB control-channel verdict for the line under the ADB-restore toggle. */
     val adbVerdict: StateFlow<com.dika.app.data.autoservice.AdbVerdict?> = adbVerdictMonitor.verdict
@@ -436,7 +431,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         autoCheckUpdates = UpdateChecker.isAutoCheckEnabled(appContext)
     ))
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
-    override val settings: StateFlow<SettingsUiState> = uiState
 
     // Tracks the in-flight update download so "Close" can cancel it (issue #23).
     private var downloadJob: Job? = null
@@ -627,7 +621,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             }
             val minimaxProvider = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, "official")
 
-            val agentEnabled = settingsRepository.isAgentEnabled()
             val agentName = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getString("agent_name", "") ?: ""
             val agentPersona = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
@@ -684,7 +677,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     ttsSource = ttsSource,
                     onlineVoiceSelection = onlineVoiceSelection,
                     minimaxProvider = minimaxProvider,
-                    agentEnabled = agentEnabled,
                     agentName = agentName,
                     agentPersona = agentPersona,
                     seasonalPersonasUnlocked = seasonalPersonasUnlocked,
@@ -782,7 +774,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     )
 
     /** Re-reads connection keys and models written outside this ViewModel (e.g. by [com.dika.app.keypage.KeyIntake]). */
-    override fun reloadConnections() {
+    fun reloadConnections() {
         viewModelScope.launch {
             val connections = readConnectionSettings()
             _uiState.update { it.withConnections(connections).copy(connTestResults = emptyMap()) }
@@ -1117,7 +1109,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         saveCustomModel(model)
     }
 
-    override fun selectPrimaryConn(id: String) {
+    fun selectPrimaryConn(id: String) {
         _uiState.update { it.copy(primaryConn = id) }
         viewModelScope.launch { settingsRepository.setString(SettingsRepository.KEY_AGENT_PRIMARY_CONN, id) }
     }
@@ -1417,7 +1409,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
      * Room (SettingsRepository) is the primary store; the prefs file is a mirror
      * required because AccessibilityServices cannot query Room on a background thread.
      */
-    override fun setVoiceEnabled(enabled: Boolean) {
+    fun setVoiceEnabled(enabled: Boolean) {
         _uiState.update { it.copy(voiceEnabled = enabled) }
         viewModelScope.launch {
             settingsRepository.setVoiceEnabled(enabled)
@@ -1498,7 +1490,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
      * and mirrors into SharedPreferences("voice") under the same key, same pattern
      * as setVoiceEnabled, so VoiceGate.ttsEnabled() can read it without querying Room.
      */
-    override fun setTtsEnabled(enabled: Boolean) {
+    fun setTtsEnabled(enabled: Boolean) {
         _uiState.update { it.copy(ttsEnabled = enabled) }
         viewModelScope.launch {
             settingsRepository.setTtsEnabled(enabled)
@@ -1734,14 +1726,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
 
     // --- Voice agent (hidden) ---
 
-    override fun setAgentEnabled(enabled: Boolean) {
-        if (!enabled && _uiState.value.agentLocked) return
-        appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-            .edit().remove(PREF_AGENT_ON_FOR_LANGUAGE).apply()
-        _uiState.update { it.copy(agentEnabled = enabled) }
-        viewModelScope.launch { settingsRepository.setAgentEnabled(enabled) }
-    }
-
     /**
      * Persists the agent's wake/display name into SharedPreferences("voice") under
      * "agent_name", same access pattern as setTtsEnabled/setTtsVoice, so
@@ -1791,50 +1775,17 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
      * Switches the voice-assistant language, persists it to SharedPreferences("voice"), and
      * reconciles the offline voice and TTS source so the active voice can speak the new language.
      */
-    override fun setVoiceLanguage(code: String) {
-        val agentToPersist = applyVoiceLanguageCore(code)
-        if (agentToPersist != null) {
-            viewModelScope.launch { settingsRepository.setAgentEnabled(agentToPersist) }
-        }
-    }
+    fun setVoiceLanguage(code: String) = applyVoiceLanguageCore(code)
 
-    private suspend fun applyVoiceLanguageFromPreset(code: String) {
-        val agentToPersist = applyVoiceLanguageCore(code)
-        if (agentToPersist != null) {
-            settingsRepository.setAgentEnabled(agentToPersist)
-        }
-    }
-
-    private fun applyVoiceLanguageCore(code: String): Boolean? {
+    private fun applyVoiceLanguageCore(code: String) {
         val target = VoiceLanguage.fromCode(code)
         val previous = VoiceLanguage.fromCode(_uiState.value.voiceLanguage)
-        val prefs = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        prefs.edit().putString(VoiceLanguage.PREF_KEY, target.code).apply()
-        val turningOnForLanguage = !target.hasOfflineCommands && !_uiState.value.agentEnabled
-        val turningOffAfterLanguage = target.hasOfflineCommands && prefs.getBoolean(PREF_AGENT_ON_FOR_LANGUAGE, false)
-        if (target == previous) {
-            if (!turningOnForLanguage) return null
-            _uiState.update { it.copy(agentEnabled = true) }
-            prefs.edit().putBoolean(PREF_AGENT_ON_FOR_LANGUAGE, true).apply()
-            return true
-        }
+        appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
+            .edit().putString(VoiceLanguage.PREF_KEY, target.code).apply()
+        if (target == previous) return
         _uiState.update { it.copy(voiceLanguage = target.code) }
-        val agentToPersist = when {
-            turningOnForLanguage -> {
-                _uiState.update { it.copy(agentEnabled = true) }
-                prefs.edit().putBoolean(PREF_AGENT_ON_FOR_LANGUAGE, true).apply()
-                true
-            }
-            turningOffAfterLanguage && !_uiState.value.agentLocked -> {
-                prefs.edit().remove(PREF_AGENT_ON_FOR_LANGUAGE).apply()
-                _uiState.update { it.copy(agentEnabled = false) }
-                false
-            }
-            else -> null
-        }
         reconcileVoiceForLanguage(target)
         viewModelScope.launch(ioDispatcher) { runCatching { continuousAsr.warmUp() } }
-        return agentToPersist
     }
 
     private fun reconcileVoiceForLanguage(language: VoiceLanguage) {
@@ -1969,7 +1920,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             "Проверка связи. Вызови инструмент get_vehicle_state и ответь одним коротким " +
                 "предложением: какой заряд батареи."
         private const val MINIMAX_SOURCE = "minimax"
-        private const val PREF_AGENT_ON_FOR_LANGUAGE = "agent_on_for_language"
         /** Telegram bind code: six digits. */
         private const val BIND_CODE_MIN = 100_000
         private const val BIND_CODE_SPAN = 900_000
@@ -2288,7 +2238,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 readyTtsVoicesProvider = { _uiState.value.ttsReadyVoices },
                 onAppLanguageChanged = { lang -> _appLanguage.value = lang },
                 onFontScaleChanged = { scale -> _fontScale.value = scale },
-                onVoiceLanguageChanged = { code -> applyVoiceLanguageFromPreset(code) },
+                onVoiceLanguageChanged = { code -> applyVoiceLanguageCore(code) },
                 onAgentGenderChanged = { gender -> setAgentGender(gender) },
             ),
         )

@@ -96,7 +96,6 @@ import com.dika.app.ui.settings.SettingsSearchIndex
 import com.dika.app.ui.settings.SettingsSection
 import com.dika.app.ui.settings.UpdateDialog
 import com.dika.app.ui.settings.UpdateState
-import com.dika.app.ui.setup.AssistantSetupScreen
 import com.dika.app.ui.theme.BydTheme
 import com.dika.app.ui.theme.ScaledDialogContent
 import com.dika.app.ui.yearinreview.YearInReviewScreen
@@ -108,7 +107,6 @@ private val NavRailWidth = 88.dp
 
 // Indicator (24 dp icon + 2 x 4 dp), 4 dp to the label, 2 x 4 dp minimum item padding.
 private val NavBarItemChrome = 40.dp
-private const val ROUTE_ASSISTANT_SETUP = "assistant_setup"
 private const val ROUTE_INAPP_CHANGELOG = "inapp_changelog"
 private const val ROUTE_INAPP_GUIDE = "inapp_guide"
 private const val ROUTE_YEAR_IN_REVIEW = "year_in_review_2026"
@@ -229,8 +227,7 @@ fun AppNavigation(
         )
     }
 
-    val hideBottomBar = currentDestination?.route == ROUTE_ASSISTANT_SETUP ||
-        currentDestination?.route == ROUTE_INAPP_CHANGELOG ||
+    val hideBottomBar = currentDestination?.route == ROUTE_INAPP_CHANGELOG ||
         currentDestination?.route == ROUTE_INAPP_GUIDE ||
         currentDestination?.route == ROUTE_YEAR_IN_REVIEW
     val useRail = useVerticalNavRail(LocalConfiguration.current.screenWidthDp)
@@ -502,9 +499,6 @@ private fun AppNavHost(
             AssistantTabScreen(
                 onNavigateToAgentChat = { navController.navigate("agent_chat") },
                 onNavigateToVoiceJournal = { navController.navigate("voice_journal") },
-                onOpenAssistantSetup = {
-                    navController.navigate(ROUTE_ASSISTANT_SETUP) { launchSingleTop = true }
-                },
                 // "Teach this phrase": jump to Automation with the heard phrase prefilled into a new
                 // voice-trigger rule. This is the correction loop -- the alternative today is finding
                 // the phrase in the journal, then building the rule from scratch.
@@ -526,9 +520,6 @@ private fun AppNavHost(
                 onNavigateToVoiceJournal = { navController.navigate("voice_journal") },
                 onNavigateToTariffPeriods = { navController.navigate("tariff_periods") },
                 onOpenAssistantTab = { switchTab(Screen.Assistant.route) },
-                onOpenAssistantSetup = {
-                    navController.navigate(ROUTE_ASSISTANT_SETUP) { launchSingleTop = true }
-                },
                 pendingDestination = pendingSettingsDestination,
                 onConsumePendingDestination = { onSetPendingSettingsDestination(null) },
                 showUpdateBadge = showUpdateBadge,
@@ -586,15 +577,6 @@ private fun AppNavHost(
         }
         composable(ROUTE_YEAR_IN_REVIEW) {
             YearInReviewScreen(onBack = { navController.popBackStack() })
-        }
-        composable(ROUTE_ASSISTANT_SETUP) { entry ->
-            val settingsEntry = remember(entry) {
-                runCatching { navController.getBackStackEntry(Screen.Settings.route) }.getOrNull() ?: entry
-            }
-            AssistantSetupScreen(
-                settingsVm = hiltViewModel(settingsEntry),
-                onClose = { navController.popBackStack() },
-            )
         }
         composable("tariff_periods") { entry ->
             // The settings entry's own view model: the periods list, the recalc status and

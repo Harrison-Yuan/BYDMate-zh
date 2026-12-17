@@ -54,7 +54,7 @@ class AgentChatViewModelTest {
         assertFalse(viewModel.uiState.value.busy)
     }
 
-    @Test fun `Disabled maps to the settings hint line`() = runTest(dispatcher) {
+    @Test fun `Disabled maps to the missing-key hint line`() = runTest(dispatcher) {
         coEvery { orchestrator.ask(any()) } returns AgentResult.Disabled
         val viewModel = vm()
 
@@ -62,7 +62,7 @@ class AgentChatViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            "Агент выключен или не настроен (Настройки → Агент)",
+            "Агент не настроен: добавьте ключ (Настройки → Помощник)",
             viewModel.uiState.value.lines.last().text,
         )
     }

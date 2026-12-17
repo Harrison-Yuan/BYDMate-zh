@@ -1,6 +1,5 @@
 package com.dika.app.agent
 
-import com.dika.app.data.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -28,12 +27,10 @@ class AgentTraceTest {
     }
 
     private val tools = mockk<AgentTools>()
-    private val repo = mockk<SettingsRepository>()
 
     private fun orchestrator(backend: AgentBackend, lines: MutableList<String>): AgentOrchestrator {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
-        return AgentOrchestrator(backend, tools, repo).also { it.trace = { line -> lines += line } }
+        return AgentOrchestrator(backend, tools).also { it.trace = { line -> lines += line } }
     }
 
     // The driver reported answers that just stop: when the provider says it ran out of tokens,

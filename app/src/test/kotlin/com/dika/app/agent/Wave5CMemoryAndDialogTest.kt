@@ -1,7 +1,6 @@
 package com.dika.app.agent
 
 import android.content.SharedPreferences
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.voice.AgentIdentity
 import com.dika.app.voice.AgentPersona
 import com.dika.app.voice.VoiceLanguage
@@ -84,19 +83,16 @@ class Wave5CMemoryAndDialogTest {
     }
 
     private val tools = mockk<AgentTools>()
-    private val repo = mockk<SettingsRepository>()
     private var clock = 1_000_000L
 
     private fun orchestrator(
         backend: AgentBackend,
         language: VoiceLanguage = VoiceLanguage.RU,
     ): AgentOrchestrator {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
         return AgentOrchestrator(
             backend,
             tools,
-            repo,
             identity = { AgentIdentity("", AgentPersona.NAVIGATOR, language = language) },
         ).also { it.nowMs = { clock } }
     }

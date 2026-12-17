@@ -370,10 +370,9 @@ private class SetupPreviewPlanner(
         val voiceLangChange = changes[SetupField.ASSISTANT_VOICE_LANGUAGE]
         if (voiceLangChange != null) {
             val code = (voiceLangChange.after as SetupValue.Str).value
-            val toggles = env.voiceLanguageTogglesAgent(code)
             val switches = env.voiceLanguageSwitchesVoice(code)
-            if (toggles || switches) {
-                warnings.add(SetupWarning.VoiceLanguageSideEffects(code, toggles, switches))
+            if (switches) {
+                warnings.add(SetupWarning.VoiceLanguageSideEffects(code, switches))
             }
         }
         if (preset.ignoredKeys.isNotEmpty()) {

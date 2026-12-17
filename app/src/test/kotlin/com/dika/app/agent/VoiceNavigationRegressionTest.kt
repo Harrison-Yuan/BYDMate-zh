@@ -83,9 +83,6 @@ class VoiceNavigationRegressionTest {
             """"note":"distance_km по прямой; когда водитель выберет станцию, вызови navigate_to с её lat и lon"}"""
         assertTrue(chargersJson.toByteArray(Charsets.UTF_8).size > 900)
 
-        val settings = mockk<SettingsRepository>(relaxed = true) {
-            coEvery { isAgentEnabled() } returns true
-        }
         val tools = mockk<AgentTools>(relaxed = true) {
             coEvery { schemas() } returns JSONArray()
             coEvery { execute(any(), any()) } returns chargersJson
@@ -102,7 +99,7 @@ class VoiceNavigationRegressionTest {
                 ),
             ),
         )
-        val orch = AgentOrchestrator(backend, tools, settings).also { it.nowMs = { 1_700_000_000_000L } }
+        val orch = AgentOrchestrator(backend, tools).also { it.nowMs = { 1_700_000_000_000L } }
 
         // Turn 1: find_chargers returns full list with lat/lon.
         orch.ask("что по зарядкам рядом?")
@@ -271,7 +268,6 @@ class VoiceNavigationRegressionTest {
                 if (call.name == "find_chargers") chargersJson else tools.execute(call, secondArg())
             }
         }
-        val settings = mockk<SettingsRepository>(relaxed = true) { coEvery { isAgentEnabled() } returns true }
         val backend = RecordingBackend(
             ArrayDeque(
                 listOf(
@@ -291,7 +287,7 @@ class VoiceNavigationRegressionTest {
                 ),
             ),
         )
-        val orch = AgentOrchestrator(backend, delegateTools, settings).also { it.nowMs = { 1_700_000_000_000L } }
+        val orch = AgentOrchestrator(backend, delegateTools).also { it.nowMs = { 1_700_000_000_000L } }
 
         orch.ask("найди зарядки рядом")
         val reply = orch.ask("поехали во вторую")

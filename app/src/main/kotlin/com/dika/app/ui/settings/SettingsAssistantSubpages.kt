@@ -617,6 +617,7 @@ internal fun AssistantMoreContent(
     if (asrSpec != null) {
         SectionHeader(text = stringResource(R.string.settings_asr_gigaam_title))
         GigaAmModelCard(spec = asrSpec, state = state, viewModel = viewModel)
+        AsrUpgradeCard(state = state, viewModel = viewModel)
     }
 
     Card(
@@ -652,7 +653,7 @@ internal fun AssistantMoreContent(
                 enabled = state.agentConnConfigured && !state.modelTestRunning,
                 secondButtonLabel = stringResource(R.string.agent_chat_open),
                 onSecondClick = onNavigateToAgentChat,
-                secondButtonEnabled = state.agentEnabled,
+                secondButtonEnabled = state.agentConnConfigured,
             )
             state.modelTestResult?.let {
                 Text(it, color = colors.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
@@ -674,6 +675,8 @@ private fun GigaAmModelCard(spec: AsrModelSpec, state: SettingsUiState, viewMode
     val title = when (spec) {
         AsrModelSpec.GIGAAM_V3_RU -> "GigaAM v3"
         AsrModelSpec.CANARY_ES -> "Canary 180M"
+        AsrModelSpec.SENSEVOICE_ZH -> "SenseVoice"
+        AsrModelSpec.PARAFORMER_ZH_SMALL -> "Paraformer"
         else -> "GigaAM v4"
     }
     val sizeLabel = stringResource(R.string.settings_asr_size_mb, spec.sizeMb)
@@ -735,6 +738,73 @@ private fun GigaAmModelCard(spec: AsrModelSpec, state: SettingsUiState, viewMode
                         style = SettingButtonStyle.Primary,
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * SenseVoice is the better Chinese recogniser but twice the download, so the first launch provisions
+ * the small Paraformer instead and leaves this one as a choice. Once SenseVoice is on disk it becomes
+ * the running model and the card above already names it, so there is nothing left to offer here.
+ */
+@Composable
+private fun AsrUpgradeCard(state: SettingsUiState, viewModel: SettingsViewModel) {
+    val colors = BydTheme.colors
+    val language = VoiceLanguage.fromCode(state.voiceLanguage)
+    val spec = AsrModelSpec.upgradeForLanguage(language) ?: return
+    if (spec.id in state.asrReady) return
+    val progress = state.asrDownloadProgress[spec.id] ?: -1
+    val phase = state.asrDownloadPhase[spec.id]
+    val shortfall = state.asrSpaceShortfall[spec.id]
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+            if (progress >= 0) {
+                val phaseLabel = when (phase) {
+                    GigaAmModelManager.Phase.UNPACK -> R.string.settings_voice_model_unpacking
+                    else -> R.string.settings_voice_model_downloading
+                }
+                Text(
+                    stringResource(phaseLabel, progress),
+                    color = colors.textSecondary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = colors.accentGreen,
+                )
+            } else {
+                if (spec.id in state.asrDownloadFailed) {
+                    Text(
+                        if (shortfall != null) {
+                            stringResource(
+                                R.string.settings_asr_gigaam_no_space,
+                                shortfall.requiredMb,
+                                shortfall.availableMb,
+                            )
+                        } else {
+                            stringResource(R.string.settings_asr_gigaam_download_failed)
+                        },
+                        color = colors.socRed,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                }
+                SettingActionRow(
+                    title = "SenseVoice",
+                    description = stringResource(R.string.settings_asr_upgrade_desc, spec.sizeMb),
+                    buttonLabel = stringResource(
+                        R.string.settings_asr_gigaam_download,
+                        stringResource(R.string.settings_asr_size_mb, spec.sizeMb),
+                    ),
+                    onClick = { viewModel.downloadAsrModel(spec) },
+                    style = SettingButtonStyle.Secondary,
+                )
             }
         }
     }

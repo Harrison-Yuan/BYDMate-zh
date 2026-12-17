@@ -1230,6 +1230,7 @@
 
     <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
     <string name="settings_asr_gigaam_title">Speech recognition</string>
+    <string name="settings_asr_upgrade_desc">Hears accents and mixed Chinese/English better; another %1$d MB</string>
     <string name="settings_asr_gigaam_ready">Model ready</string>
     <string name="settings_asr_gigaam_download">Download (%1$s)</string>
     <string name="settings_asr_size_mb">%1$d MB</string>
@@ -1321,13 +1322,12 @@
     <string name="settings_agent_memory_slot_nav">Navigation</string>
 
     <!-- Voice agent (Phase 1) -->
-    <string name="agent_enable_desc">With the internet, answers any question in its own words. Off: car commands only, without the internet.</string>
     <string name="agent_model_shared_caption">The key and model are configured on the Connection page in Assistant.</string>
     <string name="agent_chat_open">Agent chat (debug)</string>
     <string name="agent_test_model_button">Test model</string>
     <string name="agent_test_model_running">Testing model...</string>
     <string name="agent_test_model_result">%1$s: answered in %2$.1f s - \"%3$s\"</string>
-    <string name="agent_test_model_disabled">First enable the smart assistant and set a key on the Connection page.</string>
+    <string name="agent_test_model_disabled">Set a key on the Connection page first.</string>
     <string name="agent_exa_api_key_label">Exa API Key (web search)</string>
 
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
@@ -1797,7 +1797,7 @@
     <string name="dispatch_voice_speak_failed">speech did not start</string>
     <string name="dispatch_agent_query_cooldown">the agent can be asked at most once every %1$d seconds</string>
     <string name="dispatch_agent_timeout">the agent did not answer in time</string>
-    <string name="dispatch_agent_off">the agent is off in settings</string>
+    <string name="dispatch_agent_off">the assistant has no key yet, add one in Settings → Connection</string>
     <!-- Telegram reports (3.19) -->
     <string name="tg_report_field_location">Location on the map</string>
     <string name="tg_report_field_soc">Charge</string>
@@ -2331,50 +2331,18 @@
     <string name="keypage_reason_server_busy">the server is busy</string>
 
     <!-- Assistant setup wizard -->
-    <string name="setup_title">Assistant setup</string>
-    <string name="setup_step_counter">Step %1$d of %2$d</string>
     <string name="setup_close_cd">Close</string>
-    <string name="setup_back">Back</string>
-    <string name="setup_skip">Skip</string>
-    <string name="setup_next">Next</string>
     <string name="setup_done">Done</string>
-    <string name="setup_step_mode">Mode</string>
     <string name="setup_step_connection">Connection</string>
-    <string name="setup_step_key">Key</string>
     <string name="setup_step_voice">Voice</string>
-    <string name="setup_step_recognition">Recognition</string>
     <string name="setup_step_button">Button</string>
-    <string name="setup_step_test">Test</string>
-    <string name="setup_mode_q">How should the assistant work?</string>
-    <string name="setup_mode_hint">You can change this anytime.</string>
-    <string name="setup_conn_q">How do you want to connect?</string>
-    <string name="setup_conn_hint">You only enter a key once. You pay only for your requests.</string>
     <string name="setup_key_q_openrouter">OpenRouter key</string>
     <string name="setup_key_q_google">Google key</string>
-    <string name="setup_key_q_custom">Custom connection</string>
-    <string name="setup_key_hint">Scan the code with your phone or enter the key manually.</string>
-    <string name="setup_voice_q">Which voice should reply?</string>
-    <string name="setup_voice_hint">Tap a voice to select it. The button on the right plays a sample.</string>
-    <string name="setup_asr_q">Speech recognition</string>
-    <string name="setup_asr_hint">So the assistant understands you offline.</string>
     <string name="setup_btn_q">Steering wheel button</string>
     <string name="setup_btn_hint">Press this button to wake the assistant.</string>
-    <string name="setup_test_q">Quick test</string>
-    <string name="setup_test_hint">Press the steering wheel button and say a phrase.</string>
-    <string name="setup_mode_offline_title">Car commands only</string>
     <string name="setup_mode_offline_badge">offline</string>
-    <string name="setup_mode_offline_desc">Windows, climate, seat heating, music. Free and works offline.</string>
-    <string name="setup_mode_smart_title">Smart assistant</string>
-    <string name="setup_mode_smart_badge">recommended</string>
-    <string name="setup_mode_smart_desc">Understands any phrase, answers questions, finds chargers, and builds routes. Needs a key and internet.</string>
-    <string name="setup_conn_openrouter_desc">One key for the smart assistant and the Gemini and Seed online voices. Top up your own balance.</string>
     <string name="setup_conn_google_title">Google direct</string>
-    <string name="setup_conn_google_desc">Free daily quota from Google.</string>
     <string name="setup_conn_google_warn">Not available in all countries: where Google blocks access, the key will not connect.</string>
-    <string name="setup_conn_custom_title">Custom connection</string>
-    <string name="setup_conn_custom_desc">For advanced users: server URL, key, and model.</string>
-    <string name="setup_conn_no_key_prompt">No key yet? Tap to show a code: your phone opens the page where you can get one.</string>
-    <string name="setup_conn_no_key_qr_hint">Point your phone camera: the page to get a key will open</string>
     <string name="setup_key_wifi_caption">Phone and car on the same Wi-Fi network</string>
     <string name="setup_key_qr_troubleshoot_hint">Won\'t open? Turn off VPN on your phone. If the phone is on the car\'s hotspot, turn off mobile data for a minute.</string>
     <string name="setup_key_no_wifi">Connect the car to Wi-Fi or turn on its hotspot to send the key from a phone.</string>
@@ -2422,23 +2390,11 @@
     <string name="tts_seed_voice_emoserafima">Serafima</string>
     <string name="tts_seed_voice_cs902">CS902</string>
     <string name="tts_seed_voice_natasha">Natasha</string>
-    <string name="setup_asr_desc">Russian and English speech recognition model, 153 MB. Downloaded once.</string>
-    <string name="setup_asr_desc_es">Spanish speech recognition model Canary 180M, 147 MB. Downloaded once.</string>
-    <string name="setup_asr_desc_zh">Chinese speech recognition model SenseVoice, 155 MB. Downloaded once; if there is not enough space, Paraformer-small (74 MB) is used instead.</string>
-    <string name="setup_asr_background_hint">You can continue: the download finishes in the background.</string>
-    <string name="setup_asr_done">Ready</string>
-    <string name="setup_asr_retry">Retry</string>
     <string name="setup_btn_prompt">Press the steering wheel button you want to use to call the assistant.</string>
     <string name="setup_btn_current_label">Current</string>
     <string name="setup_btn_remembered">Saved. Press another button to change it.</string>
     <string name="setup_btn_mic_needed">Without microphone access the assistant cannot hear you</string>
     <string name="setup_btn_mic_allow">Allow</string>
-    <string name="setup_test_say_heading">Say</string>
-    <string name="setup_test_sample_phrase">\"What is the battery charge?\"</string>
-    <string name="setup_test_heard_heading">Assistant heard</string>
-    <string name="setup_test_ok">It works!</string>
-    <string name="setup_test_answer_quoted">\"%1$s\"</string>
-    <string name="setup_test_failed_generic">Did not work. Press the button and say it again.</string>
 
     <!-- Assistant settings pages & custom currency -->
     <string name="settings_assistant_status_on">Assistant is on</string>
@@ -2477,14 +2433,7 @@
     <string name="settings_currency_custom_example">Example: 0.45 %1$s per kWh</string>
     <string name="settings_currency_custom_save">Save</string>
     <string name="setup_step_language">Language</string>
-    <string name="setup_lang_q">Which language to speak with the assistant?</string>
-    <string name="setup_lang_hint">You can change it later in settings.</string>
     <string name="setup_lang_online_badge">online</string>
-    <string name="setup_mode_offline_disabled_lang">This language works online only</string>
-    <string name="setup_conn_disabled_online_lang">Speech recognition for this language uses an OpenRouter key</string>
-    <string name="setup_asr_desc_online">Speech in this language is recognized in the cloud with your OpenRouter key. We will only download the speech detector, 2 MB.</string>
-    <string name="setup_asr_hint_online">So the assistant hears when you start and finish speaking.</string>
-    <string name="setup_asr_vad_ready">Speech detector is ready</string>
     <string name="setup_asr_vad_failed">Failed to download speech detector</string>
     <string name="settings_assistant_lang_offline_and_online">offline and online</string>
     <string name="settings_assistant_lang_online_only">online only</string>
@@ -2495,7 +2444,6 @@
     <string name="settings_lang_need_voice">Voice download is needed</string>
     <string name="settings_lang_action_download">Download</string>
     <string name="settings_lang_ready">Everything is ready for this language</string>
-    <string name="settings_agent_locked_desc">For this language the assistant works online only</string>
 
     <!-- Setup presets (dika_setup_*.json) -->
     <string name="settings_preset_header">Settings preset</string>
@@ -2529,8 +2477,6 @@
     <string name="settings_preset_warn_adb_restore_unsupported">ADB restore after reboot is not supported on this Android version — skipped</string>
     <string name="settings_preset_warn_direct_projection_forced">Cluster projection mode is fixed on this car — skipped</string>
     <string name="settings_preset_warn_reboot_required">A head-unit reboot may be required for some projection or split-screen changes</string>
-    <string name="settings_preset_warn_voice_lang_agent_and_voice">Assistant language \"%1$s\" will toggle the voice agent mode and select a matching voice</string>
-    <string name="settings_preset_warn_voice_lang_agent">Assistant language \"%1$s\" will change the voice agent mode</string>
     <string name="settings_preset_warn_voice_lang_voice">Assistant language \"%1$s\" will select a matching TTS voice</string>
     <string name="settings_preset_warn_unknown_keys">Skipped unknown parameters: %1$d (possibly from another app version)</string>
 

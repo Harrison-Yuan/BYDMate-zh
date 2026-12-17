@@ -270,6 +270,22 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
     }
 
     /**
+     * Provisions what the voice loop needs on an install that never downloaded anything: the shared
+     * speech detector and the recognition model for [language]. The assistant is on from the first
+     * launch, so a driver must never have to hunt for a download button to get an answer.
+     *
+     * [wifiAvailable] gates it — 74 MB is not a transfer to start silently on the head unit's
+     * cellular link, where it lands on the owner's data plan. Files already on disk and downloads
+     * already running are left alone, so this is safe to call on every service start.
+     */
+    fun autoProvision(language: VoiceLanguage, wifiAvailable: Boolean) {
+        if (!wifiAvailable) return
+        if (!gigaAm.isVadReady()) downloadVad()
+        val spec = AsrModelSpec.runnableForLanguage(language) { asrManager(it).isReady() } ?: return
+        if (!asrManager(spec).isReady()) downloadAsr(spec)
+    }
+
+    /**
      * Migrates an existing Russian GigaAM v3 install to v4 in the background:
      * - v4 already ready: deletes leftover v3 files (keeping shared VAD) only once v4 has loaded
      *   successfully in native code, so a corrupt v4 unpack can still fall back to v3.

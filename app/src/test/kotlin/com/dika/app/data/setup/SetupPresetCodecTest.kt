@@ -713,7 +713,6 @@ class SetupPresetCodecTest {
             ignoredKeys = listOf("app.openrouter_api_key"),
         )
         val env = SetupEnvironment(
-            voiceLanguageTogglesAgent = { it == "en" },
             voiceLanguageSwitchesVoice = { it == "en" },
         )
         val preview = SetupPresetCodec.preview(
@@ -725,7 +724,6 @@ class SetupPresetCodecTest {
         assertTrue(
             SetupWarning.VoiceLanguageSideEffects(
                 languageCode = "en",
-                togglesAgent = true,
                 switchesVoice = true,
             ) in preview.warnings,
         )

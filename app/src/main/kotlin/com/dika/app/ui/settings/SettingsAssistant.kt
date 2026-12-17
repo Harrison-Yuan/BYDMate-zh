@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -79,7 +78,6 @@ import com.dika.app.ui.components.BydPrimaryButton
 import com.dika.app.ui.components.BydSecondaryButton
 import com.dika.app.ui.components.BydSegmentedChip
 import com.dika.app.ui.components.bydSwitchColors
-import com.dika.app.ui.setup.SetupSecondaryButton
 import com.dika.app.ui.theme.BydTheme
 import com.dika.app.voice.AgentPersona
 import com.dika.app.voice.TtsGender
@@ -109,7 +107,6 @@ internal fun VoiceSettingsContent(
     console: AssistantConsoleViewModel,
     onNavigateToVoiceJournal: () -> Unit,
     onNavigateToAgentChat: () -> Unit,
-    onOpenAssistantSetup: () -> Unit = {},
     onTeach: (String) -> Unit = {},
     paneScrollState: ScrollState? = null,
 ) {
@@ -199,10 +196,6 @@ internal fun VoiceSettingsContent(
             AssistantStatusCard(
                 state = state,
                 onToggleAssistant = toggleAssistant,
-                onOpenWizard = {
-                    Trace.event(TraceArea.USER, "settings_open_assistant_setup")
-                    onOpenAssistantSetup()
-                },
                 onOpenPage = openPage,
             )
             RecentRoundCard(
@@ -332,7 +325,6 @@ internal fun AssistantBackRow(onBack: () -> Unit) {
 private fun AssistantStatusCard(
     state: SettingsUiState,
     onToggleAssistant: (Boolean) -> Unit,
-    onOpenWizard: () -> Unit,
     onOpenPage: (AssistantPage) -> Unit,
 ) {
     val colors = BydTheme.colors
@@ -375,11 +367,6 @@ private fun AssistantStatusCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                SetupSecondaryButton(
-                    text = stringResource(R.string.settings_assistant_setup_again),
-                    icon = Icons.Outlined.RestartAlt,
-                    onClick = onOpenWizard,
-                )
                 Switch(
                     checked = state.voiceEnabled,
                     onCheckedChange = onToggleAssistant,
@@ -408,7 +395,7 @@ private fun AssistantKeyStatusPill(
     val colors = BydTheme.colors
     val locale = activeLocale()
     val primaryId = state.primaryConn.ifBlank { LlmConnectionResolver.ID_OPENROUTER }
-    val pill = if (!state.agentEnabled) {
+    val pill = if (!state.agentConnConfigured) {
         KeyPillSpec(
             icon = Icons.Outlined.CloudOff,
             iconTint = colors.textSecondary,
@@ -495,7 +482,7 @@ private fun AssistantSummaryTiles(
     onOpenPage: (AssistantPage) -> Unit,
 ) {
     val primaryId = state.primaryConn.ifBlank { LlmConnectionResolver.ID_OPENROUTER }
-    val connValue = if (state.agentEnabled) {
+    val connValue = if (state.agentConnConfigured) {
         when (primaryId) {
             LlmConnectionResolver.ID_GOOGLE -> stringResource(R.string.setup_conn_google_title)
             LlmConnectionResolver.ID_CUSTOM -> state.customName.ifBlank {
@@ -506,7 +493,7 @@ private fun AssistantSummaryTiles(
     } else {
         stringResource(R.string.settings_assistant_tile_offline)
     }
-    val connSecondLine = if (state.agentEnabled) {
+    val connSecondLine = if (state.agentConnConfigured) {
         when (primaryId) {
             LlmConnectionResolver.ID_GOOGLE -> state.googleModel.ifBlank { LlmConnectionResolver.DEFAULT_GOOGLE_MODEL }
             LlmConnectionResolver.ID_CUSTOM -> state.customModel.ifBlank { null }

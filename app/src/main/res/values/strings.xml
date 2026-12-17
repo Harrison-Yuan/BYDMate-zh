@@ -1377,6 +1377,7 @@
 
     <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
     <string name="settings_asr_gigaam_title">Распознавание речи</string>
+    <string name="settings_asr_upgrade_desc">Точнее слышит акцент и смесь с английским; ещё %1$d МБ</string>
     <string name="settings_asr_gigaam_ready">Модель готова</string>
     <string name="settings_asr_gigaam_download">Скачать (%1$s)</string>
     <string name="settings_asr_size_mb">%1$d МБ</string>
@@ -1468,13 +1469,12 @@
     <string name="settings_agent_memory_slot_nav">Навигация</string>
 
     <!-- Voice agent (Phase 1) -->
-    <string name="agent_enable_desc">С интернетом отвечает на любые вопросы своими словами. Без него работают только команды машине.</string>
     <string name="agent_model_shared_caption">Ключ и модель настраиваются на странице «Подключение» раздела «Помощник».</string>
     <string name="agent_chat_open">Чат с агентом (отладка)</string>
     <string name="agent_test_model_button">Тест модели</string>
     <string name="agent_test_model_running">Проверка модели...</string>
     <string name="agent_test_model_result">%1$s: ответ за %2$.1f с - \"%3$s\"</string>
-    <string name="agent_test_model_disabled">Сначала включите умного помощника и задайте ключ на странице «Подключение».</string>
+    <string name="agent_test_model_disabled">Сначала задайте ключ на странице «Подключение».</string>
     <string name="agent_exa_api_key_label">Exa API Key (веб-поиск)</string>
 
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
@@ -1955,7 +1955,7 @@
     <string name="dispatch_voice_speak_failed">озвучка не запустилась</string>
     <string name="dispatch_agent_query_cooldown">запрос агенту не чаще раза в %1$d секунд</string>
     <string name="dispatch_agent_timeout">агент не ответил вовремя</string>
-    <string name="dispatch_agent_off">агент выключен в настройках</string>
+    <string name="dispatch_agent_off">в помощнике нет ключа, добавьте его в Настройки → Подключение</string>
     <!-- Telegram reports (3.19) -->
     <string name="tg_report_field_location">Место на карте</string>
     <string name="tg_report_field_soc">Заряд</string>
@@ -2500,50 +2500,18 @@
     <string name="keypage_reason_server_busy">сервер занят</string>
 
     <!-- Assistant setup wizard -->
-    <string name="setup_title">Настройка помощника</string>
-    <string name="setup_step_counter">Шаг %1$d из %2$d</string>
     <string name="setup_close_cd">Закрыть</string>
-    <string name="setup_back">Назад</string>
-    <string name="setup_skip">Пропустить</string>
-    <string name="setup_next">Далее</string>
     <string name="setup_done">Готово</string>
-    <string name="setup_step_mode">Как работать</string>
     <string name="setup_step_connection">Подключение</string>
-    <string name="setup_step_key">Ключ</string>
     <string name="setup_step_voice">Голос</string>
-    <string name="setup_step_recognition">Распознавание</string>
     <string name="setup_step_button">Кнопка</string>
-    <string name="setup_step_test">Проверка</string>
-    <string name="setup_mode_q">Как будет работать помощник?</string>
-    <string name="setup_mode_hint">Выбор можно поменять в любой момент.</string>
-    <string name="setup_conn_q">Через кого подключаться?</string>
-    <string name="setup_conn_hint">Ключ нужен один раз. Деньги списываются только за ваши запросы.</string>
     <string name="setup_key_q_openrouter">Ключ OpenRouter</string>
     <string name="setup_key_q_google">Ключ Google</string>
-    <string name="setup_key_q_custom">Своё подключение</string>
-    <string name="setup_key_hint">Отсканируйте код телефоном или введите ключ вручную.</string>
-    <string name="setup_voice_q">Каким голосом отвечать?</string>
-    <string name="setup_voice_hint">Нажмите на голос, чтобы выбрать. Кнопка справа включает пример.</string>
-    <string name="setup_asr_q">Распознавание речи</string>
-    <string name="setup_asr_hint">Чтобы помощник понимал вас без интернета.</string>
     <string name="setup_btn_q">Кнопка на руле</string>
     <string name="setup_btn_hint">Этой кнопкой вы будете звать помощника.</string>
-    <string name="setup_test_q">Проверим</string>
-    <string name="setup_test_hint">Нажмите кнопку на руле и скажите фразу.</string>
-    <string name="setup_mode_offline_title">Только команды машине</string>
     <string name="setup_mode_offline_badge">без интернета</string>
-    <string name="setup_mode_offline_desc">Окна, климат, подогрев, музыка. Бесплатно, работает без интернета.</string>
-    <string name="setup_mode_smart_title">Умный помощник</string>
-    <string name="setup_mode_smart_badge">рекомендуем</string>
-    <string name="setup_mode_smart_desc">Понимает любые фразы, отвечает на вопросы, ищет зарядки и строит маршруты. Нужен ключ и интернет.</string>
-    <string name="setup_conn_openrouter_desc">Один ключ для умного помощника и онлайн-голосов Gemini и Seed. Счёт пополняете сами.</string>
     <string name="setup_conn_google_title">Google напрямую</string>
-    <string name="setup_conn_google_desc">Бесплатный дневной лимит от Google.</string>
     <string name="setup_conn_google_warn">Работает не во всех странах: где Google закрыл доступ, ключ не подключится.</string>
-    <string name="setup_conn_custom_title">Своё подключение</string>
-    <string name="setup_conn_custom_desc">Для опытных: адрес сервера, ключ и модель.</string>
-    <string name="setup_conn_no_key_prompt">Нет ключа? Нажмите, на экране появится код: телефон откроет страницу, где ключ получить.</string>
-    <string name="setup_conn_no_key_qr_hint">Наведите камеру телефона: откроется страница, где получить ключ</string>
     <string name="setup_key_wifi_caption">Телефон и машина в одной сети Wi-Fi</string>
     <string name="setup_key_qr_troubleshoot_hint">Не открывается? Выключите VPN на телефоне. Если телефон подключён к точке доступа машины, на минуту выключите на нём мобильный интернет.</string>
     <string name="setup_key_no_wifi">Подключите машину к Wi-Fi или включите точку доступа, чтобы передать ключ с телефона.</string>
@@ -2591,23 +2559,11 @@
     <string name="tts_seed_voice_emoserafima">Серафима</string>
     <string name="tts_seed_voice_cs902">CS902</string>
     <string name="tts_seed_voice_natasha">Наташа</string>
-    <string name="setup_asr_desc">Модель распознавания русской и английской речи, 153 МБ. Скачивается один раз.</string>
-    <string name="setup_asr_desc_es">Модель распознавания испанской речи Canary 180M, 147 МБ. Скачивается один раз.</string>
-    <string name="setup_asr_desc_zh">Модель распознавания китайской речи SenseVoice, 155 МБ. Скачивается один раз; если места не хватает, берётся Paraformer-small — 74 МБ.</string>
-    <string name="setup_asr_background_hint">Можно идти дальше: загрузка продолжится сама.</string>
-    <string name="setup_asr_done">Готово</string>
-    <string name="setup_asr_retry">Повторить</string>
     <string name="setup_btn_prompt">Нажмите на руле кнопку, которой будете звать помощника.</string>
     <string name="setup_btn_current_label">Сейчас</string>
     <string name="setup_btn_remembered">Запомнил. Нажмите другую, если хотите сменить.</string>
     <string name="setup_btn_mic_needed">Без доступа к микрофону помощник вас не услышит</string>
     <string name="setup_btn_mic_allow">Разрешить</string>
-    <string name="setup_test_say_heading">Скажите</string>
-    <string name="setup_test_sample_phrase">«Какой заряд батареи?»</string>
-    <string name="setup_test_heard_heading">Помощник услышал</string>
-    <string name="setup_test_ok">Работает!</string>
-    <string name="setup_test_answer_quoted">«%1$s»</string>
-    <string name="setup_test_failed_generic">Не получилось. Нажмите кнопку и скажите ещё раз.</string>
 
     <!-- Assistant settings pages & custom currency -->
     <string name="settings_assistant_status_on">Помощник включён</string>
@@ -2646,14 +2602,7 @@
     <string name="settings_currency_custom_example">Пример: 0,45 %1$s за кВт·ч</string>
     <string name="settings_currency_custom_save">Сохранить</string>
     <string name="setup_step_language">Язык</string>
-    <string name="setup_lang_q">На каком языке говорить с помощником?</string>
-    <string name="setup_lang_hint">Сменить можно потом в настройках.</string>
     <string name="setup_lang_online_badge">через интернет</string>
-    <string name="setup_mode_offline_disabled_lang">Для этого языка только с интернетом</string>
-    <string name="setup_conn_disabled_online_lang">Для этого языка распознавание речи работает через ключ OpenRouter</string>
-    <string name="setup_asr_desc_online">Речь на этом языке распознаётся в облаке через ключ OpenRouter. Скачаем только детектор речи, 2 МБ.</string>
-    <string name="setup_asr_hint_online">Чтобы помощник слышал начало и конец фразы.</string>
-    <string name="setup_asr_vad_ready">Детектор речи готов</string>
     <string name="setup_asr_vad_failed">Не удалось скачать детектор речи</string>
     <string name="settings_assistant_lang_offline_and_online">без интернета и с интернетом</string>
     <string name="settings_assistant_lang_online_only">только с интернетом</string>
@@ -2664,7 +2613,6 @@
     <string name="settings_lang_need_voice">Нужно скачать голос</string>
     <string name="settings_lang_action_download">Скачать</string>
     <string name="settings_lang_ready">Всё готово для этого языка</string>
-    <string name="settings_agent_locked_desc">Для этого языка помощник работает только с интернетом</string>
 
     <!-- Setup presets (dika_setup_*.json) -->
     <string name="settings_preset_header">Пресет настроек</string>
@@ -2698,8 +2646,6 @@
     <string name="settings_preset_warn_adb_restore_unsupported">Восстановление ADB после перезагрузки недоступно на этой версии Android — пропущено</string>
     <string name="settings_preset_warn_direct_projection_forced">Режим вывода на приборку зафиксирован на этой машине — пропущено</string>
     <string name="settings_preset_warn_reboot_required">Для части настроек проекции или разделения экрана может потребоваться перезагрузка мультимедиа</string>
-    <string name="settings_preset_warn_voice_lang_agent_and_voice">Язык помощника «%1$s» переключит режим агента и подберёт подходящий голос</string>
-    <string name="settings_preset_warn_voice_lang_agent">Язык помощника «%1$s» изменит режим работы голосового агента</string>
     <string name="settings_preset_warn_voice_lang_voice">Язык помощника «%1$s» подберёт подходящий голос озвучки</string>
     <string name="settings_preset_warn_unknown_keys">Пропущено незнакомых параметров: %1$d (возможно, из другой версии приложения)</string>
 

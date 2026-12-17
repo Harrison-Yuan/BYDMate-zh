@@ -113,12 +113,10 @@ class Wave5BSchemaAndPassportTest {
         carPassport: () -> String? = { null },
         liveVehicleTag: () -> String? = { null },
     ): AgentOrchestrator {
-        coEvery { settingsRepository.isAgentEnabled() } returns true
         coEvery { toolsMock.schemas() } returns JSONArray()
         return AgentOrchestrator(
             backend = backend,
             tools = toolsMock,
-            settingsRepository = settingsRepository,
             identity = { AgentIdentity("", AgentPersona.NAVIGATOR, TtsGender.MALE, VoiceLanguage.RU) },
             carPassport = carPassport,
             liveVehicleTag = liveVehicleTag,

@@ -1,6 +1,5 @@
 package com.dika.app.agent
 
-import com.dika.app.data.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -13,9 +12,8 @@ import org.junit.Test
 /** askDetached(): automation-origin agent turn — isolated from the live conversation. */
 class AgentOrchestratorDetachedTest {
 
-    // Reuse the fake backend / settings factory pattern from AgentOrchestratorTest.kt:
-    // a stub AgentBackend whose chat() returns a scripted reply, mockk SettingsRepository
-    // with isAgentEnabled() true, mockk AgentTools with schemas() returning JSONArray().
+    // Reuse the fake backend pattern from AgentOrchestratorTest.kt: a stub AgentBackend whose
+    // chat() returns a scripted reply, mockk AgentTools with schemas() returning JSONArray().
 
     private class FakeBackend(
         var configured: Boolean = true,
@@ -41,15 +39,11 @@ class AgentOrchestratorDetachedTest {
 
     private fun makeOrchestrator(
         reply: Result<AgentReply>? = null,
-        agentEnabled: Boolean = true,
         configured: Boolean = true,
         tools: AgentTools = defaultTools(),
         backend: FakeBackend = FakeBackend(configured = configured, reply = reply),
-    ): AgentOrchestrator {
-        val repo = mockk<SettingsRepository>()
-        coEvery { repo.isAgentEnabled() } returns agentEnabled
-        return AgentOrchestrator(backend, tools, repo, isMoving = { moving }).also { it.nowMs = { clock } }
-    }
+    ): AgentOrchestrator =
+        AgentOrchestrator(backend, tools, isMoving = { moving }).also { it.nowMs = { clock } }
 
     private var moving = false
     private var clock = java.util.Calendar.getInstance().apply {
@@ -61,10 +55,8 @@ class AgentOrchestratorDetachedTest {
     @Test
     fun `detached prompt carries no driver memory block`() = runTest {
         val backend = FakeBackend(reply = answer("ок"))
-        val repo = mockk<SettingsRepository>()
-        coEvery { repo.isAgentEnabled() } returns true
         val orch = AgentOrchestrator(
-            backend, defaultTools(), repo, isMoving = { false },
+            backend, defaultTools(), isMoving = { false },
             memoryBlock = { "\nО ВОДИТЕЛЕ (факты):\n- Водителя зовут Андрей" },
         )
         orch.askDetached("сводка")
@@ -86,12 +78,6 @@ class AgentOrchestratorDetachedTest {
         val orch = makeOrchestrator(reply = answer("Какое окно?"))  // ends with "?"
         orch.askDetached("открой окно")
         assertFalse(orch.expectsFollowUp())
-    }
-
-    @Test
-    fun `disabled agent returns Disabled`() = runTest {
-        val orch = makeOrchestrator(agentEnabled = false)
-        assertEquals(AgentResult.Disabled, orch.askDetached("привет"))
     }
 
     @Test

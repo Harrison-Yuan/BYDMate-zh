@@ -1,11 +1,8 @@
 package com.dika.app.ui.settings
 
 import com.dika.app.data.autoservice.AdbVerdict
-import com.dika.app.voice.VoiceLanguage
-import com.dika.app.voice.hasOfflineCommands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -22,11 +19,9 @@ class VoiceReadinessTest {
         microphoneGranted = true,
         overlayGranted = true,
         nativeAssistantOff = true,
-        language = VoiceLanguage.ZH,
         recognitionModelMissing = false,
         speechDetectorMissing = false,
         ttsVoiceMissing = false,
-        agentEnabled = true,
         agentConnConfigured = true,
     )
 
@@ -91,16 +86,10 @@ class VoiceReadinessTest {
     }
 
     @Test
-    fun `a missing recognizer blocks even an offline language`() {
+    fun `a missing recognizer blocks the loop even when the rest is ready`() {
         // The phrase table is matched against a transcript, so with no model there is nothing to match.
-        VoiceLanguage.entries.forEach { language ->
-            val readiness = ready { copy(language = language, recognitionModelMissing = true) }
-            assertEquals(
-                "language ${language.code}",
-                ReadinessStatus.BLOCKING,
-                readiness.statusOf(ReadinessItem.RECOGNITION),
-            )
-        }
+        val readiness = ready { copy(recognitionModelMissing = true) }
+        assertEquals(ReadinessStatus.BLOCKING, readiness.statusOf(ReadinessItem.RECOGNITION))
     }
 
     @Test
@@ -139,32 +128,17 @@ class VoiceReadinessTest {
     }
 
     @Test
-    fun `an agent left off is fine for a language with a phrase table, fatal without one`() {
-        // The line between "vehicle commands only" and a dead assistant: RU/EN/ES/ZH answer from their
-        // built-in table, every other language sends each phrase to the agent.
-        val offlineLanguages = VoiceLanguage.entries.filter { it.hasOfflineCommands }
-        val cloudLanguages = VoiceLanguage.entries.toSet() - offlineLanguages.toSet()
-        assertTrue("expected both kinds to exist", offlineLanguages.isNotEmpty() && cloudLanguages.isNotEmpty())
-
-        offlineLanguages.forEach { language ->
-            val readiness = ready { copy(language = language, agentEnabled = false) }
-            assertEquals("language ${language.code}", ReadinessStatus.READY, readiness.statusOf(ReadinessItem.AGENT))
-            assertNull(readiness.blocker)
-        }
-        cloudLanguages.forEach { language ->
-            val readiness = ready { copy(language = language, agentEnabled = false) }
-            assertEquals(
-                "language ${language.code}",
-                ReadinessStatus.BLOCKING,
-                readiness.statusOf(ReadinessItem.AGENT),
-            )
-        }
+    fun `a configured agent connection reports the agent ready`() {
+        val readiness = ready { copy(agentConnConfigured = true) }
+        assertEquals(ReadinessStatus.READY, readiness.statusOf(ReadinessItem.AGENT))
+        assertNull(readiness.blocker)
     }
 
     @Test
-    fun `an agent switched on without a usable connection only degrades`() {
-        // Phrases the built-in table covers still work; only the open-ended ones are lost.
-        val readiness = ready { copy(agentEnabled = true, agentConnConfigured = false) }
+    fun `an agent with no connection only degrades because the offline phrase table still drives the car`() {
+        // There is no agent switch to turn off: without a key the open-ended phrases are lost, but the
+        // built-in table keeps the vehicle commands working, so a missing key never blocks the loop.
+        val readiness = ready { copy(agentConnConfigured = false) }
         assertEquals(ReadinessStatus.DEGRADED, readiness.statusOf(ReadinessItem.AGENT))
         assertNull(readiness.blocker)
     }

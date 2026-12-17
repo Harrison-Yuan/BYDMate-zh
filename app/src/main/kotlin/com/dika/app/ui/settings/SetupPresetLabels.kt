@@ -282,13 +282,7 @@ object SetupPresetLabels {
         warning: SetupWarning.VoiceLanguageSideEffects,
     ): String {
         val langName = VoiceLanguage.fromCode(warning.languageCode).nativeName
-        val resId = when {
-            warning.togglesAgent && warning.switchesVoice ->
-                R.string.settings_preset_warn_voice_lang_agent_and_voice
-            warning.togglesAgent -> R.string.settings_preset_warn_voice_lang_agent
-            else -> R.string.settings_preset_warn_voice_lang_voice
-        }
-        return context.getString(resId, langName)
+        return context.getString(R.string.settings_preset_warn_voice_lang_voice, langName)
     }
 }
 

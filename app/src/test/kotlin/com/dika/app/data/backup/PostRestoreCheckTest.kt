@@ -30,7 +30,7 @@ class PostRestoreCheckTest {
 
     private class FakeProbes : PostRestoreProbes {
         var toggles = RestoredToggles(
-            widget = false, blindSpot = false, voice = false, agent = false, tts = false, ttsOffline = true,
+            widget = false, blindSpot = false, voice = false, tts = false, ttsOffline = true,
             ttsVoiceId = "dmitri", nativeAssistantDisabled = false,
         )
         var overlay = true
@@ -110,7 +110,7 @@ class PostRestoreCheckTest {
     @Test
     fun `daemon grant fails - overlay item, marker kept`() = runBlocking {
         markPending()
-        probes.toggles = probes.toggles.copy(agent = true)
+        probes.toggles = probes.toggles.copy(widget = true)
         probes.overlay = false
         val c = check
 
@@ -155,14 +155,6 @@ class PostRestoreCheckTest {
         val report = check.runIfPending()!!
 
         assertEquals(listOf(PostRestoreItem.Mic, PostRestoreItem.AsrModel), report.items)
-    }
-
-    @Test
-    fun `agent on without contacts - no contacts item (row hidden, name calls unavailable)`() = runBlocking {
-        markPending()
-        probes.toggles = probes.toggles.copy(agent = true)
-
-        assertEquals(emptyList<PostRestoreItem>(), check.runIfPending()!!.items)
     }
 
     @Test

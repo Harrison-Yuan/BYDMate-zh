@@ -3056,83 +3056,10 @@ class SettingsViewModelTest {
         verify(exactly = 1) { ruEngine.speakOffline("Маршрут построен. Через двести метров поверните направо.") }
     }
 
-    // --- Round E: agentLocked and auto-enabling the agent for online-only voice languages ---
+    // --- Round E: voice language switching persists the language and reconciles the voice source ---
 
     @Test
-    fun `agentLocked reflects offline capability when loaded from prefs and after setVoiceLanguage`() = runTest {
-        val prefs = voicePrefs()
-
-        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
-        val ruVm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(ruVm.uiState.value.agentLocked)
-
-        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "en").commit()
-        val enVm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(enVm.uiState.value.agentLocked)
-
-        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "de").commit()
-        val deVm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(deVm.uiState.value.agentLocked)
-
-        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "kk").commit()
-        val kkVm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(kkVm.uiState.value.agentLocked)
-
-        prefs.edit().clear().commit()
-        val switchVm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(switchVm.uiState.value.agentLocked)
-
-        switchVm.setVoiceLanguage("de")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(switchVm.uiState.value.agentLocked)
-
-        switchVm.setVoiceLanguage("en")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(switchVm.uiState.value.agentLocked)
-
-        switchVm.setVoiceLanguage("kk")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(switchVm.uiState.value.agentLocked)
-
-        switchVm.setVoiceLanguage("ru")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(switchVm.uiState.value.agentLocked)
-    }
-
-    @Test
-    fun `setVoiceLanguage to online-only turns agent on and back to English turns it off again`() = runTest {
-        val prefs = voicePrefs()
-        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
-
-        val vmOff = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vmOff.uiState.value.agentEnabled)
-        assertNull(settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
-
-        vmOff.setVoiceLanguage("en")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vmOff.uiState.value.agentEnabled)
-        assertNull(settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
-
-        vmOff.setVoiceLanguage("de")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vmOff.uiState.value.agentEnabled)
-        assertEquals("true", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
-
-        // The agent came on only because of the online language: back to English it goes off again.
-        vmOff.setVoiceLanguage("en")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vmOff.uiState.value.agentEnabled)
-        assertEquals("false", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
-    }
-
-    @Test
-    fun `setAgentEnabled false is ignored while voice language is online-only and works for Russian`() = runTest {
+    fun `setVoiceLanguage persists the active language to prefs and uiState`() = runTest {
         val prefs = voicePrefs()
         prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
 
@@ -3141,19 +3068,13 @@ class SettingsViewModelTest {
 
         vm.setVoiceLanguage("de")
         testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.agentEnabled)
-
-        vm.setAgentEnabled(false)
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.agentEnabled)
-        assertEquals("true", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
+        assertEquals("de", vm.uiState.value.voiceLanguage)
+        assertEquals("de", prefs.getString(VoiceLanguage.PREF_KEY, null))
 
         vm.setVoiceLanguage("ru")
         testDispatcher.scheduler.advanceUntilIdle()
-        vm.setAgentEnabled(false)
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.agentEnabled)
-        assertEquals("false", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
+        assertEquals("ru", vm.uiState.value.voiceLanguage)
+        assertEquals("ru", prefs.getString(VoiceLanguage.PREF_KEY, null))
     }
 
     @Test
@@ -3174,70 +3095,6 @@ class SettingsViewModelTest {
 
         assertEquals(OnlineVoiceCatalog.GEMINI, vm.uiState.value.ttsSource)
         assertEquals(OnlineVoiceCatalog.GEMINI, prefs.getString("tts_source", null))
-    }
-
-    @Test
-    fun `online-only language turns agent on only while active when user left agent off`() = runTest {
-        val prefs = voicePrefs()
-        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
-
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.agentEnabled)
-
-        vm.setVoiceLanguage("pl")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.agentEnabled)
-        assertEquals("true", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
-
-        vm.setVoiceLanguage("ru")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.agentEnabled)
-        assertEquals("false", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
-    }
-
-    @Test
-    fun `switching between online-only languages keeps agent on and turns it off on switch to EN`() = runTest {
-        val prefs = voicePrefs()
-        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
-
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.agentEnabled)
-
-        vm.setVoiceLanguage("pl")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.agentEnabled)
-
-        vm.setVoiceLanguage("uk")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.agentEnabled)
-
-        vm.setVoiceLanguage("en")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.agentEnabled)
-        assertEquals("false", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
-    }
-
-    @Test
-    fun `user-enabled agent stays on after switching to online-only language and back to RU`() = runTest {
-        val prefs = voicePrefs()
-        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
-
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        vm.setAgentEnabled(true)
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.agentEnabled)
-
-        vm.setVoiceLanguage("pl")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.agentEnabled)
-
-        vm.setVoiceLanguage("ru")
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.agentEnabled)
-        assertEquals("true", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
     }
 
     @Test

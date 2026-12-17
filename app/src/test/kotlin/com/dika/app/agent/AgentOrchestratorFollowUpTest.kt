@@ -1,6 +1,5 @@
 package com.dika.app.agent
 
-import com.dika.app.data.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -26,13 +25,11 @@ class AgentOrchestratorFollowUpTest {
     }
 
     private val tools = mockk<AgentTools>()
-    private val repo = mockk<SettingsRepository>()
     private var clock = 1_000_000L
 
     private fun orchestrator(backend: AgentBackend): AgentOrchestrator {
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { tools.schemas() } returns JSONArray()
-        return AgentOrchestrator(backend, tools, repo).also { it.nowMs = { clock } }
+        return AgentOrchestrator(backend, tools).also { it.nowMs = { clock } }
     }
 
     private fun answer(text: String) = Result.success(AgentReply(text, emptyList()))

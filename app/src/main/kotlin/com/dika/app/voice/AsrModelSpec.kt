@@ -107,28 +107,40 @@ data class AsrModelSpec(
         fun forLanguage(language: VoiceLanguage): AsrModelSpec? = when (language) {
             VoiceLanguage.RU, VoiceLanguage.EN -> GIGAAM_V4_RU_EN
             VoiceLanguage.ES -> CANARY_ES
+            VoiceLanguage.ZH -> PARAFORMER_ZH_SMALL
+            else -> null
+        }
+
+        /**
+         * The better Chinese recogniser, offered as an upgrade rather than the default: it is twice
+         * the download and needs twice the free space, which a head unit should not have to give up
+         * before it can answer its first command.
+         */
+        fun upgradeForLanguage(language: VoiceLanguage): AsrModelSpec? = when (language) {
             VoiceLanguage.ZH -> SENSEVOICE_ZH
             else -> null
         }
 
         /**
          * Recognition model to run for [language] given what is ready on disk:
+         * Chinese runs SenseVoice once it arrives, and the smaller Paraformer until then.
          * Russian runs v4 once ready, keeps running an existing v3 install until v4 arrives,
-         * and otherwise targets v4. Chinese runs SenseVoice once ready and falls back to an
-         * installed Paraformer-small. Every other language runs [forLanguage].
+         * and otherwise targets v4. Every other language runs [forLanguage].
          */
         fun runnableForLanguage(
             language: VoiceLanguage,
             isReady: (AsrModelSpec) -> Boolean,
         ): AsrModelSpec? {
             val target = forLanguage(language) ?: return null
+            // The upgrade is probed first because it beats the default outright. Readiness checks
+            // hit the disk, and callers poll them per session, so nothing further is probed once
+            // one of the two answers.
+            val upgrade = upgradeForLanguage(language)
+            if (upgrade != null && isReady(upgrade)) return upgrade
             val fallback = when (language) {
                 VoiceLanguage.RU -> GIGAAM_V3_RU
-                VoiceLanguage.ZH -> PARAFORMER_ZH_SMALL
                 else -> return target
             }
-            // The target is probed first and the fallback only when it is missing: readiness checks
-            // hit the disk, and callers poll them per session.
             return if (isReady(target) || !isReady(fallback)) target else fallback
         }
     }

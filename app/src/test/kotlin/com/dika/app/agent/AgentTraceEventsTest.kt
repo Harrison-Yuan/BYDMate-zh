@@ -1,6 +1,5 @@
 package com.dika.app.agent
 
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.diagnostics.Trace
 import com.dika.app.diagnostics.TraceArea
 import com.dika.app.diagnostics.TraceRecorder
@@ -37,10 +36,8 @@ class AgentTraceEventsTest {
             Result.success(replies.removeFirst())
     }
 
-    private val repo = mockk<SettingsRepository>().also { coEvery { it.isAgentEnabled() } returns true }
-
     private fun orchestrator(tools: AgentTools) =
-        AgentOrchestrator(ScriptedBackend(), tools, repo).also { it.nowMs = { 1_000_000L } }
+        AgentOrchestrator(ScriptedBackend(), tools).also { it.nowMs = { 1_000_000L } }
 
     private fun realTools() = agentTools().also { it.gpsFixProvider = { AgentTools.GpsFix(54.0, 27.0, ageMs = 5_000L, live = true) } }
 
@@ -84,7 +81,7 @@ class AgentTraceEventsTest {
         coEvery { tools.schemas() } returns JSONArray().put(toolSchema("where_am_i"))
         coEvery { tools.execute(any(), any()) } returns """{"ok":true}"""
 
-        AgentOrchestrator(backend, tools, repo).also { it.nowMs = { 1_000_000L } }.ask("кто ты")
+        AgentOrchestrator(backend, tools).also { it.nowMs = { 1_000_000L } }.ask("кто ты")
 
         assertEquals(
             listOf(

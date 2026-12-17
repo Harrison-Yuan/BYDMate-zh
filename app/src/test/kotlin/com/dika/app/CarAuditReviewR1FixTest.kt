@@ -32,7 +32,6 @@ import com.dika.app.data.headunit.HuProcessSort
 import com.dika.app.data.local.LocalePreferences
 import com.dika.app.data.local.dao.RuleDao
 import com.dika.app.data.nativestack.VehicleKindMonitor
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.vehicle.HelperBootstrap
 import com.dika.app.data.vehicle.HelperClient
 import com.dika.app.diagnostics.LogRecorder
@@ -293,8 +292,6 @@ class CarAuditReviewR1FixTest {
     @Test
     fun `C7 AgentOrchestrator expectsFollowUp stays enabled after get_app_changelog`() = runTest {
         val mockTools = mockk<AgentTools>()
-        val repo = mockk<SettingsRepository>()
-        coEvery { repo.isAgentEnabled() } returns true
         coEvery { mockTools.schemas() } returns JSONArray()
         coEvery { mockTools.execute(any(), any()) } returns """{"current_version":"4.7.1","releases":[]}"""
 
@@ -309,7 +306,6 @@ class CarAuditReviewR1FixTest {
         val orchestrator = AgentOrchestrator(
             backend = backend,
             tools = mockTools,
-            settingsRepository = repo,
             identity = { AgentIdentity("", AgentPersona.NAVIGATOR, language = VoiceLanguage.RU) },
         )
 

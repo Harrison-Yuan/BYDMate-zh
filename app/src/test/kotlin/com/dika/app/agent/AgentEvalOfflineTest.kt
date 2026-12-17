@@ -32,8 +32,6 @@ class AgentEvalOfflineTest {
         ): Result<AgentReply> = scripted[index++]
     }
 
-    private val repo = mockk<SettingsRepository>()
-
     private fun realTools() = agentTools(
         ruleDao = mockk<RuleDao>().also {
             coEvery { it.getEnabled() } returns emptyList()
@@ -72,7 +70,6 @@ class AgentEvalOfflineTest {
     // The harness, not the model: a scripted tool call must actually reach AgentTools and come
     // back as an answer, for every acting case in the set.
     @Test fun an_acting_case_runs_through_the_loop() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         val tools = mockk<AgentTools>()
         coEvery { tools.schemas() } returns JSONArray()
         val calls = mutableListOf<String>()
@@ -89,7 +86,7 @@ class AgentEvalOfflineTest {
                 listOf(toolReply, Result.success(AgentReply("Готово", emptyList())))
             }
             val backend = FakeBackend(replies)
-            val result = AgentOrchestrator(backend, tools, repo).ask(case.utterance)
+            val result = AgentOrchestrator(backend, tools).ask(case.utterance)
             assertTrue(case.utterance, result is AgentResult.Answer)
         }
         assertEquals(AgentEvalCases.ACT.map { it.tool }, calls)
@@ -97,12 +94,11 @@ class AgentEvalOfflineTest {
 
     // A "don't act" case that the model answers in words must leave the car alone.
     @Test fun a_no_act_case_touches_nothing() = runTest {
-        coEvery { repo.isAgentEnabled() } returns true
         val tools = mockk<AgentTools>()
         coEvery { tools.schemas() } returns JSONArray()
         for (case in AgentEvalCases.NO_ACT) {
             val backend = FakeBackend(listOf(Result.success(AgentReply("Понял", emptyList()))))
-            val result = AgentOrchestrator(backend, tools, repo).ask(case.utterance)
+            val result = AgentOrchestrator(backend, tools).ask(case.utterance)
             assertEquals(case.utterance, "Понял", (result as AgentResult.Answer).text)
         }
         // tools.execute is not stubbed at all: any call would fail the test with a mockk error.

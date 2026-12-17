@@ -147,6 +147,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestPermissionsIfNeeded() {
         val permissions = mutableListOf<String>()
+        // The assistant is on from the first launch, so the microphone is the one thing that actually
+        // blocks it. Asking here rather than waiting for the readiness panel's fix button is the
+        // difference between "install it and press the wheel key" and "install it and go hunting".
+        if (getSharedPreferences("voice", MODE_PRIVATE).getBoolean("voice_enabled", true) &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissions.add(Manifest.permission.RECORD_AUDIO)
+        }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
         ) {

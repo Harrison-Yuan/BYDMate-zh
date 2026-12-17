@@ -37,7 +37,6 @@ data class RestoredToggles(
     val widget: Boolean,
     val blindSpot: Boolean,
     val voice: Boolean,
-    val agent: Boolean,
     val tts: Boolean,
     /** TTS speaks through the downloaded offline voice (not an online backend). */
     val ttsOffline: Boolean,
@@ -113,7 +112,7 @@ class PostRestoreCheck(
         }
     }
 
-    private fun needsOverlay(t: RestoredToggles) = t.widget || t.blindSpot || t.voice || t.agent
+    private fun needsOverlay(t: RestoredToggles) = t.widget || t.blindSpot || t.voice
 
     private fun evaluate(t: RestoredToggles, overlay: Boolean): PostRestoreReport {
         val items = buildList {

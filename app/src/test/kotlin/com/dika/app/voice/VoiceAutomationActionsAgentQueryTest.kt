@@ -81,13 +81,13 @@ class VoiceAutomationActionsAgentQueryTest {
         verify(exactly = 1) { tts.speak("Солнечно") }
     }
 
-    @Test fun `agent disabled maps to failure with reason`() = runTest {
+    @Test fun `agent without a key maps to failure with reason`() = runTest {
         val orch = mockk<AgentOrchestrator>()
         coEvery { orch.askDetached(any()) } returns AgentResult.Disabled
         val (actions, _) = makeActions(orchestrator = orch)
         val r = actions.agentQuery("тест")
         assertFalse(r.success)
-        assertEquals("агент выключен в настройках", r.reason)
+        assertEquals("в помощнике нет ключа, добавьте его в Настройки → Подключение", r.reason)
     }
 
     @Test fun `blank prompt - refused without calling the agent`() = runTest {

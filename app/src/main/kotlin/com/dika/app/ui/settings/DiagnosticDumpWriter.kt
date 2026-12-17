@@ -864,7 +864,7 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                 val voiceCompanions = voiceCompanionsFromCsv(
                     voicePrefs.getString(SettingsRepository.KEY_VOICE_COMPANIONS, null))
                 appendLine(
-                    "voice_ptt: enabled=${voicePrefs.getBoolean("voice_enabled", false)} " +
+                    "voice_ptt: enabled=${voicePrefs.getBoolean("voice_enabled", true)} " +
                         "keycode=${voicePrefs.getInt("voice_keycode", DEFAULT_VOICE_KEYCODE)} " +
                         "companions=${voiceCompanionsToCsv(voiceCompanions).ifEmpty { "-" }}"
                 )

@@ -1338,6 +1338,7 @@
 
     <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
     <string name="settings_asr_gigaam_title">语音识别</string>
+    <string name="settings_asr_upgrade_desc">识别更准，听得懂口音和中英夹杂，需再下载 %1$d MB</string>
     <string name="settings_asr_gigaam_ready">模型已就绪</string>
     <string name="settings_asr_gigaam_download">下载（%1$s）</string>
     <string name="settings_asr_size_mb">%1$d MB</string>
@@ -1429,13 +1430,12 @@
     <string name="settings_agent_memory_slot_nav">导航</string>
 
     <!-- Voice agent (Phase 1) -->
-    <string name="agent_enable_desc">联网后可用自然语言回答任意问题；关闭时仅支持离线控车指令。</string>
     <string name="agent_model_shared_caption">密钥和模型在「助手」的「连接」页面中配置。</string>
     <string name="agent_chat_open">智能体聊天（调试）</string>
     <string name="agent_test_model_button">测试模型</string>
     <string name="agent_test_model_running">正在测试模型...</string>
     <string name="agent_test_model_result">%1$s：%2$.1f 秒后回复 - \"%3$s\"</string>
-    <string name="agent_test_model_disabled">请先开启智能助手，并在「连接」页面中设置密钥。</string>
+    <string name="agent_test_model_disabled">请先在「连接」页面中设置密钥。</string>
     <string name="agent_exa_api_key_label">Exa API Key（网络搜索）</string>
 
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
@@ -1904,7 +1904,7 @@
     <string name="dispatch_voice_speak_failed">朗读未能启动</string>
     <string name="dispatch_agent_query_cooldown">向助手提问最多每 %1$d 秒一次</string>
     <string name="dispatch_agent_timeout">助手未及时回答</string>
-    <string name="dispatch_agent_off">助手已在设置中关闭</string>
+    <string name="dispatch_agent_off">助手还未配置，请在设置→连接里填写密钥</string>
     <!-- Telegram reports (3.19) -->
     <string name="tg_report_field_location">地图位置</string>
     <string name="tg_report_field_soc">电量</string>
@@ -2433,50 +2433,18 @@
     <string name="keypage_reason_server_busy">服务器繁忙</string>
 
     <!-- Assistant setup wizard -->
-    <string name="setup_title">助手向导</string>
-    <string name="setup_step_counter">第 %1$d 步，共 %2$d 步</string>
     <string name="setup_close_cd">关闭</string>
-    <string name="setup_back">上一步</string>
-    <string name="setup_skip">跳过</string>
-    <string name="setup_next">下一步</string>
     <string name="setup_done">完成</string>
-    <string name="setup_step_mode">工作模式</string>
     <string name="setup_step_connection">连接方式</string>
-    <string name="setup_step_key">密钥</string>
     <string name="setup_step_voice">语音</string>
-    <string name="setup_step_recognition">语音识别</string>
     <string name="setup_step_button">按键</string>
-    <string name="setup_step_test">测试</string>
-    <string name="setup_mode_q">助手以哪种方式工作？</string>
-    <string name="setup_mode_hint">之后可随时修改。</string>
-    <string name="setup_conn_q">通过哪种服务连接？</string>
-    <string name="setup_conn_hint">密钥只需输入一次，仅按实际请求计费。</string>
     <string name="setup_key_q_openrouter">OpenRouter 密钥</string>
     <string name="setup_key_q_google">Google 密钥</string>
-    <string name="setup_key_q_custom">自定义连接</string>
-    <string name="setup_key_hint">用手机扫码输入，或直接在车机上输入密钥。</string>
-    <string name="setup_voice_q">选择回复语音</string>
-    <string name="setup_voice_hint">点击语音即可选中，右侧按钮可试听示例。</string>
-    <string name="setup_asr_q">语音识别</string>
-    <string name="setup_asr_hint">让助手离线也能听懂您的话。</string>
     <string name="setup_btn_q">方向盘按键</string>
     <string name="setup_btn_hint">用此按键唤醒助手。</string>
-    <string name="setup_test_q">试一下</string>
-    <string name="setup_test_hint">按下方向盘按键并说出这句话。</string>
-    <string name="setup_mode_offline_title">仅车辆控制命令</string>
     <string name="setup_mode_offline_badge">无需联网</string>
-    <string name="setup_mode_offline_desc">车窗、空调、加热、音乐。免费，离线可用。</string>
-    <string name="setup_mode_smart_title">智能助手</string>
-    <string name="setup_mode_smart_badge">推荐</string>
-    <string name="setup_mode_smart_desc">听懂自然表达、回答问题、找充电站并规划路线。需要密钥和网络。</string>
-    <string name="setup_conn_openrouter_desc">一个密钥同时用于智能助手和 Gemini、Seed 在线语音，余额自行充值。</string>
     <string name="setup_conn_google_title">直连 Google</string>
-    <string name="setup_conn_google_desc">Google 提供免费每日额度。</string>
     <string name="setup_conn_google_warn">并非所有国家可用：在 Google 受限地区无法连接。</string>
-    <string name="setup_conn_custom_title">自定义连接</string>
-    <string name="setup_conn_custom_desc">高级选项：填写服务器地址、密钥和模型。</string>
-    <string name="setup_conn_no_key_prompt">还没有密钥？点击显示二维码，用手机打开获取页面。</string>
-    <string name="setup_conn_no_key_qr_hint">用手机相机扫码即可打开获取密钥的页面</string>
     <string name="setup_key_wifi_caption">手机和车机需在同一 Wi-Fi 网络</string>
     <string name="setup_key_qr_troubleshoot_hint">打不开？请关闭手机上的 VPN。如果手机连接了车机热点，请暂时关闭手机移动数据一分钟。</string>
     <string name="setup_key_no_wifi">请将车机连接 Wi-Fi 或开启热点，以便从手机发送密钥。</string>
@@ -2524,23 +2492,11 @@
     <string name="tts_seed_voice_emoserafima">谢拉菲玛</string>
     <string name="tts_seed_voice_cs902">CS902</string>
     <string name="tts_seed_voice_natasha">娜塔莎</string>
-    <string name="setup_asr_desc">俄语和英语离线语音识别模型，约 153 MB，只需下载一次。</string>
-    <string name="setup_asr_desc_es">西班牙语离线语音识别模型 Canary 180M，约 147 MB，只需下载一次。</string>
-    <string name="setup_asr_desc_zh">中文语音识别模型 SenseVoice，下载约 155 MB，只需下载一次；空间不够时会改用 Paraformer-small（74 MB）。</string>
-    <string name="setup_asr_background_hint">可以先继续下一步，下载会在后台完成。</string>
-    <string name="setup_asr_done">已完成</string>
-    <string name="setup_asr_retry">重试</string>
     <string name="setup_btn_prompt">请按下方向盘上用于唤醒助手的按键。</string>
     <string name="setup_btn_current_label">当前</string>
     <string name="setup_btn_remembered">已记住。如需更换，直接按另一个按键。</string>
     <string name="setup_btn_mic_needed">没有麦克风权限，助手无法听到您说话</string>
     <string name="setup_btn_mic_allow">允许</string>
-    <string name="setup_test_say_heading">请说</string>
-    <string name="setup_test_sample_phrase">“电池电量是多少？”</string>
-    <string name="setup_test_heard_heading">助手听到了</string>
-    <string name="setup_test_ok">正常！</string>
-    <string name="setup_test_answer_quoted">“%1$s”</string>
-    <string name="setup_test_failed_generic">未能识别，请再按一次按键并重试。</string>
 
     <!-- Assistant settings pages & custom currency -->
     <string name="settings_assistant_status_on">助手已开启</string>
@@ -2579,14 +2535,7 @@
     <string name="settings_currency_custom_example">示例：0.45 %1$s / kWh</string>
     <string name="settings_currency_custom_save">保存</string>
     <string name="setup_step_language">语言</string>
-    <string name="setup_lang_q">用哪种语言与助手对话？</string>
-    <string name="setup_lang_hint">之后可在设置中更改。</string>
     <string name="setup_lang_online_badge">需联网</string>
-    <string name="setup_mode_offline_disabled_lang">此语言仅支持联网使用</string>
-    <string name="setup_conn_disabled_online_lang">此语言的语音识别需要通过 OpenRouter 密钥运行</string>
-    <string name="setup_asr_desc_online">此语言的语音通过 OpenRouter 密钥在云端识别。只需下载语音检测器，2 MB。</string>
-    <string name="setup_asr_hint_online">让助手识别说话的开始和结束。</string>
-    <string name="setup_asr_vad_ready">语音检测器已就绪</string>
     <string name="setup_asr_vad_failed">下载语音检测器失败</string>
     <string name="settings_assistant_lang_offline_and_online">离线和在线</string>
     <string name="settings_assistant_lang_online_only">仅在线</string>
@@ -2597,7 +2546,6 @@
     <string name="settings_lang_need_voice">需要下载语音</string>
     <string name="settings_lang_action_download">下载</string>
     <string name="settings_lang_ready">此语言已全部就绪</string>
-    <string name="settings_agent_locked_desc">此语言下助手仅支持联网工作</string>
 
     <!-- Setup presets (dika_setup_*.json) -->
     <string name="settings_preset_header">设置预设</string>
@@ -2631,8 +2579,6 @@
     <string name="settings_preset_warn_adb_restore_unsupported">当前 Android 版本不支持重启后恢复 ADB，已跳过</string>
     <string name="settings_preset_warn_direct_projection_forced">此车型的仪表投屏模式已固定，已跳过</string>
     <string name="settings_preset_warn_reboot_required">部分投屏或分屏设置可能需要重启车机后生效</string>
-    <string name="settings_preset_warn_voice_lang_agent_and_voice">助手语言“%1$s”将切换语音代理模式并选择匹配的语音</string>
-    <string name="settings_preset_warn_voice_lang_agent">助手语言“%1$s”将更改语音代理的工作模式</string>
     <string name="settings_preset_warn_voice_lang_voice">助手语言“%1$s”将选择匹配的播报语音</string>
     <string name="settings_preset_warn_unknown_keys">已跳过 %1$d 个未知参数（可能来自其他版本的应用）</string>
 

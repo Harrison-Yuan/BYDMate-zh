@@ -384,7 +384,7 @@ A voice assistant built into DiKa that speaks twelve languages. In Russian, Engl
 
 ### Languages
 
-The assistant language is picked in the first wizard step or with the "Language" tile in **Settings → Assistant**, Simplified Chinese by default. It does not depend on the interface language.
+The assistant language is picked with the "Language" tile in **Settings → Assistant**, Simplified Chinese by default. It does not depend on the interface language.
 
 | Language | Offline | Where speech is recognized | Wait for recognition |
 |----------|---------|----------------------------|----------------------|
@@ -409,45 +409,56 @@ The assistant language is picked in the first wizard step or with the "Language"
 
 ### Getting an OpenRouter Key
 
-1. On your phone or computer open [openrouter.ai/keys](https://openrouter.ai/keys) and sign up. In the wizard the "No key yet?" hint on the "Connection" step opens this page: a QR code appears on the screen, point your phone camera at it.
+1. On your phone or computer open [openrouter.ai/keys](https://openrouter.ai/keys) and sign up. In **Settings → Assistant → Connection**, the "No key yet?" hint opens this page on your phone: a QR code appears on the car screen, point your phone camera at it.
 2. Top up your balance under Credits. A question to the assistant costs a fraction of a cent, you pay only for your own requests.
 3. On the Keys page create a key (Create Key) and copy it. The key starts with `sk-or-`.
 
 This one key works for the agent, for the Gemini and Seed online voices, and for speech recognition in the eight online languages.
 
-### Setup with the Wizard
+### It Works Straight After Install
 
-The wizard walks you step by step to a working assistant. The list of steps is on the left, the current step on the right. You can go back to a step with "Back".
+There is no wizard and there is no switch to find. Install it, allow the microphone, press the voice button on the wheel, and the assistant answers:
 
-1. **Open the wizard.** **Settings → Assistant → "Set up again"**.
-2. **Language.** Pick the language you will speak. Each language is marked "offline" or "online".
+1. **The voice assistant is on by default**, and so are its spoken replies. You can turn either off under **Settings → Assistant** at any time.
+2. **The recognition model downloads itself.** Once the head unit joins a Wi-Fi network, DiKa fetches the 74 MB Paraformer-small model and the 2 MB speech detector in the background; you can watch the progress under **Settings → Assistant → Speech recognition**. It never starts on a cellular connection, so it will not eat your data plan.
+3. **The assistant speaks Simplified Chinese by default.** The other eleven languages are one tap away under **Settings → Assistant → Language**. This is independent of the interface language.
+4. **The wheel button** is the car's own voice key, so there is nothing to learn. To use a different button, teach it under **Settings → Assistant → Button**.
 
-   <img src="docs/screenshots/assistant-setup-language-en.jpg" alt="Assistant setup wizard, Language step: twelve languages marked offline and online" width="800">
+At this point windows, climate, seat heating, volume and the other everyday commands already work — no key, no internet.
 
-3. **Mode.** "Car commands only" works offline and for free. "Smart assistant" understands any phrase and answers questions, it needs a key and internet. For an online language the wizard picks the smart assistant right away: such languages have no other option.
-4. **Connection.** Choose what the agent runs through. We recommend OpenRouter. Google direct has a free daily limit but does not work in every country: where Google closed access, the key will not connect. "Custom connection" is for experienced users: the address of an OpenAI-compatible server, a key and a model. For an online language OpenRouter is selected and cannot be changed in the wizard.
+### To Let It Answer Anything
 
-   <img src="docs/screenshots/assistant-setup-connection-en.jpg" alt="Connection step: OpenRouter, Google direct, custom connection and the No key yet hint" width="800">
+The agent has no on/off switch: it is available exactly as far as the key you enter. Fill one in and free questions, routes, charger search and web lookups turn on; leave it empty and only the offline phrase table runs.
 
-5. **Key.** Send the key one of two ways.
-   - **From phone.** The car and the phone must be on the same Wi-Fi network, the car's hotspot works too. Point the phone camera at the QR code, paste the key on the page that opens and tap "Send to car".
-   - **In the car.** Tap "Paste" if the key is already copied on the head unit, or type it into the "Enter key" field, then tap "Check".
+1. Open **Settings → Assistant → Connection**. We recommend OpenRouter. Google direct has a free daily limit but does not work in every country. "Custom connection" is for experienced users: the address of an OpenAI-compatible server, a key and a model.
+2. Enter the key when asked. If you have not signed up yet, the key screen shows a QR code — point your phone camera at it to open [openrouter.ai/keys](https://openrouter.ai/keys) on your phone, paste the key there and tap "Send to car". Typing on the head unit is awkward, so this is the recommended way. You can also tap "Paste" or type the key in the car and press "Check".
 
-   *What should happen:* you see "Key works". If the key is wrong, the reason shows on the screen and on the phone, and the key is not saved. If the check could not run, for example with no connection, the key is saved together with the reason, and you can check it again on the "Connection" page. For a language with its own phrase list (Russian, English, Spanish, Chinese) the step can be skipped and done later, for the other languages it cannot.
+   *What should happen:* you see "Key works". A wrong key shows the reason and is not saved. If the check could not run, for example with no connection, the key is saved together with the reason and you can check it again on the same page.
 
-   <img src="docs/screenshots/assistant-setup-key-en.jpg" alt="Key step: a QR code to send the key from a phone and a field to enter the key in the car" width="800">
+   <img src="docs/screenshots/assistant-setup-key-en.jpg" alt="Key screen: a QR code to send the key from a phone and a field to enter the key in the car" width="800">
 
-6. **Voice.** A "Male / Female" switch. Offline voices on the left, downloaded once. Online voices on the right sound livelier but need internet and a key. The lists show only voices that speak the chosen language. The button next to a voice plays a sample.
+3. Ask whatever you like. The agent answers in the assistant language.
 
-   <img src="docs/screenshots/assistant-setup-voice-en.jpg" alt="Voice step: offline voices on the left, online voices on the right, each with a sample button" width="800">
+The eight online languages (Polish, Romanian, German, Turkish, Arabic, Ukrainian, Kazakh, Uzbek) have no local phrase list, and their speech recognition itself goes through the OpenRouter key, so for those two steps above come first.
 
-7. **Recognition.** Russian and English download a 153 MB model, Wi-Fi is better. Other languages download only the 2 MB speech detector: it hears where a phrase starts and ends. You can move on, the download continues by itself.
-8. **Button.** Allow the microphone and press the wheel button you will use to call the assistant. On Leopard 3 the voice button is already assigned.
-9. **Test.** Press the wheel button and say the test phrase, the wizard shows it in the assistant language. In English it is "What is the battery charge?". *What should happen:* the screen shows what the assistant heard and its answer.
+On the **Settings → Assistant → Connection** page you can also pick a fallback model: if the main one fails, the agent switches to it by itself. Rare settings live under **"More"**: model test and a text chat with the agent to check it without the microphone, the voice journal, disabling BYD's built-in assistant.
 
-Everything chosen in the wizard shows up in **Settings → Assistant**. The "Language", "Connection", "Voice" and "Button" tiles open their own pages, you do not need the wizard for changes. The "Assistant language" page shows what the chosen language still lacks: the recognition model, the speech detector, the OpenRouter key or the voice, each with its own button. On the "Connection" page you can pick a fallback model: if the main one fails, the agent switches to it by itself. Rare settings live under **"More"**: model test and a text chat with the agent to check it without the microphone, the voice journal, disabling BYD's built-in assistant.
+<details>
+<summary>Upgrading the recognition model to SenseVoice</summary>
+
+SenseVoice (155 MB) hears better than Paraformer-small — accents, mixed Chinese and English — and it writes "twenty-two degrees" as "22 度" on the spot, which is what the phrase table and number slots want. It is optional and never downloads itself: tap "Download (155 MB)" under **Settings → Assistant → Speech recognition**. Once it lands, the assistant switches to it and keeps Paraformer-small on disk. On a head unit short on space, stay with the 74 MB default.
+
+</details>
+
+<details>
+<summary>What else is on the Assistant pages</summary>
+
+The "Language", "Connection", "Voice" and "Button" tiles open their own pages. The language page lists what the current language still lacks: the recognition model, the speech detector, the OpenRouter key or the voice pack, each with its own button. The voice page has offline voices on the left (downloaded once) and livelier online voices on the right (they need internet and a key); only voices that speak the chosen language are listed, each with a sample button.
+
+</details>
 
 <img src="docs/screenshots/settings-assistant-en.jpg" alt="Settings → Assistant: status, language, connection, voice and button" width="800">
+
 
 ### If Something Goes Wrong
 

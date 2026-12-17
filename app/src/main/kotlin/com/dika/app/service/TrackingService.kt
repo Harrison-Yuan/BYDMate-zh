@@ -119,6 +119,7 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var continuousAsr: com.dika.app.voice.ContinuousAsr
     @Inject lateinit var asrLoadGuard: com.dika.app.voice.AsrLoadGuard
     @Inject lateinit var asrModels: com.dika.app.voice.AsrModels
+    @Inject lateinit var voiceModelDownloads: com.dika.app.voice.VoiceModelDownloads
     @Inject lateinit var openRouterSttClient: com.dika.app.voice.online.OpenRouterSttClient
     @Inject lateinit var voiceGate: com.dika.app.voice.VoiceGate
     @Named("ttsLoadGuard") @Inject lateinit var ttsLoadGuard: com.dika.app.voice.AsrLoadGuard
@@ -806,6 +807,10 @@ class TrackingService : Service(), LocationListener {
                 val spec = asrModels.runnableSpec(voiceLang)
                 val selectedManager = spec?.let { asrModels.manager(it) }
                 val vadManager = asrModels.vadManager()
+                // The assistant is on from the first launch, so the files that make it able to hear
+                // have to arrive without the owner asking for them. Gated on Wi-Fi: 74 MB is not a
+                // transfer to start on the head unit's cellular link, where it hits their data plan.
+                voiceModelDownloads.autoProvision(voiceLang, onWifi())
                 // A tripped guard means the last ASR model loads did not finish: a corrupt .onnx
                 // aborting the process from native code (SIGABRT, no Java exception), or just a
                 // process kill mid-load. The files are checked against their known-good hashes
@@ -1984,6 +1989,18 @@ class TrackingService : Service(), LocationListener {
             Log.w(TAG, "Wi-Fi callback registration failed: ${e.message}")
         }
     }
+
+    /**
+     * True when any attached or configured network is a Wi-Fi one. Deliberately not "the default
+     * network is Wi-Fi": a head unit often keeps a cellular default while the owner's hotspot is
+     * what carries the big transfers, and it is the transfer, not the route, that costs them.
+     */
+    private fun onWifi(): Boolean = runCatching {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        cm.allNetworks.any { network ->
+            cm.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
+    }.getOrDefault(false)
 
     private fun unregisterWifiRestoreCallback() {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager

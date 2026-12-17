@@ -149,7 +149,6 @@ sealed class SetupWarning {
     object RebootMayBeRequired : SetupWarning()
     data class VoiceLanguageSideEffects(
         val languageCode: String,
-        val togglesAgent: Boolean,
         val switchesVoice: Boolean,
     ) : SetupWarning()
     data class IgnoredUnknownKeys(val keys: List<String>) : SetupWarning()
@@ -164,7 +163,6 @@ data class SetupEnvironment(
     val adbRestoreSupported: Boolean = true,
     val directProjectionForced: Boolean = false,
     val platformizedSplitFirmware: Boolean = false,
-    val voiceLanguageTogglesAgent: (String) -> Boolean = { false },
     val voiceLanguageSwitchesVoice: (String) -> Boolean = { false },
 )
 

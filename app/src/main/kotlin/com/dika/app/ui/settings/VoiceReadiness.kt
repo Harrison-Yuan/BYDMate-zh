@@ -7,8 +7,6 @@ import android.view.accessibility.AccessibilityManager
 import com.dika.app.data.autoservice.AdbVerdict
 import com.dika.app.helper.HelperBinderProtocol
 import com.dika.app.cluster.SteeringWheelKeyService
-import com.dika.app.voice.VoiceLanguage
-import com.dika.app.voice.hasOfflineCommands
 
 /**
  * One prerequisite of the voice loop, listed in the order a press of the steering-wheel key
@@ -66,11 +64,9 @@ data class ReadinessInput(
     val microphoneGranted: Boolean,
     val overlayGranted: Boolean,
     val nativeAssistantOff: Boolean,
-    val language: VoiceLanguage,
     val recognitionModelMissing: Boolean,
     val speechDetectorMissing: Boolean,
     val ttsVoiceMissing: Boolean,
-    val agentEnabled: Boolean,
     val agentConnConfigured: Boolean,
 )
 
@@ -144,24 +140,14 @@ fun voiceReadiness(input: ReadinessInput): VoiceReadiness {
         if (input.ttsVoiceMissing) ReadinessStatus.DEGRADED else ReadinessStatus.READY,
     )
 
-    add(ReadinessItem.AGENT, agentStatus(input).status)
-
-    return VoiceReadiness(rows)
-}
-
-private fun agentStatus(input: ReadinessInput): ReadinessRow {
-    // Agent off is a choice, not a fault: the offline phrase table still answers. Only a language
-    // with no table at all turns "no agent" into a dead loop.
-    if (!input.agentEnabled) {
-        return ReadinessRow(
-            ReadinessItem.AGENT,
-            if (input.language.hasOfflineCommands) ReadinessStatus.READY else ReadinessStatus.BLOCKING,
-        )
-    }
-    return ReadinessRow(
+    // There is no agent switch to be off: the loop is degraded until a key is filled in, and the
+    // offline phrase table still drives the car the whole time, so a missing key is never blocking.
+    add(
         ReadinessItem.AGENT,
         if (input.agentConnConfigured) ReadinessStatus.READY else ReadinessStatus.DEGRADED,
     )
+
+    return VoiceReadiness(rows)
 }
 
 /**

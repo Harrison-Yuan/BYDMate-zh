@@ -250,7 +250,6 @@ class CodexR1Batch1SafetyAndAgentTest {
 
     @Test
     fun `R1-28 forget_fact all=true terminates turn immediately without 2nd LLM round in RU and EN`() = runTest {
-        coEvery { settingsRepository.isAgentEnabled() } returns true
         for (lang in listOf(VoiceLanguage.RU, VoiceLanguage.EN)) {
             val driver = DriverMemory(prefs = null).apply { remember("Водителя зовут Андрей") }
             val day = DayMemory(prefs = null).apply { record("какой заряд?", "80%", NOW_MS - 60_000L) }
@@ -264,7 +263,6 @@ class CodexR1Batch1SafetyAndAgentTest {
             val orch = AgentOrchestrator(
                 backend = backend,
                 tools = tools,
-                settingsRepository = settingsRepository,
                 identity = { AgentIdentity("", AgentPersona.NAVIGATOR, language = lang) },
                 memoryBlock = { driver.promptBlock() },
                 dayMemory = day,
@@ -287,7 +285,6 @@ class CodexR1Batch1SafetyAndAgentTest {
 
     @Test
     fun `R1-29 System 0 and System 1 stay byte-identical across turns even on DayMemory eviction and midnight`() = runTest {
-        coEvery { settingsRepository.isAgentEnabled() } returns true
         val day = DayMemory(prefs = null)
         day.record("Q1", "A1", localAt(23, 10))
         day.record("Q2", "A2", localAt(23, 20))
@@ -304,7 +301,6 @@ class CodexR1Batch1SafetyAndAgentTest {
         val orch = AgentOrchestrator(
             backend = backend,
             tools = toolsMock,
-            settingsRepository = settingsRepository,
             dayMemory = day,
         ).also { it.nowMs = { clock } }
 
@@ -336,7 +332,6 @@ class CodexR1Batch1SafetyAndAgentTest {
 
     @Test
     fun `R1-30 compacted Cyrillic tool result fits 320 UTF-8 bytes and stays byte-identical on later turns`() = runTest {
-        coEvery { settingsRepository.isAgentEnabled() } returns true
         val largeCyrillicJson = """{"stations":[{"name":"${"Ж".repeat(600)}"}]}"""
         assertTrue(largeCyrillicJson.toByteArray(Charsets.UTF_8).size > 1000)
 
@@ -351,7 +346,7 @@ class CodexR1Batch1SafetyAndAgentTest {
             Result.success(AgentReply("Четвёртый ответ.", emptyList())),
             Result.success(AgentReply("Пятый ответ.", emptyList())),
         )))
-        val orch = AgentOrchestrator(backend, toolsMock, settingsRepository).also { it.nowMs = { NOW_MS } }
+        val orch = AgentOrchestrator(backend, toolsMock).also { it.nowMs = { NOW_MS } }
 
         orch.ask("найди зарядки")
         orch.ask("подробнее")
@@ -588,7 +583,6 @@ class CodexR1Batch1SafetyAndAgentTest {
 
     @Test
     fun `Read2-2 askDetached keeps vehicle passport model kind units but omits places and automations`() = runTest {
-        coEvery { settingsRepository.isAgentEnabled() } returns true
         val passport = CarPassportBuilder.build(
             CarPassportInput(
                 modelName = "Leopard 3",
@@ -610,7 +604,6 @@ class CodexR1Batch1SafetyAndAgentTest {
         val orch = AgentOrchestrator(
             backend = backend,
             tools = toolsMock,
-            settingsRepository = settingsRepository,
             carPassport = { passport },
         ).also { it.nowMs = { NOW_MS } }
 
