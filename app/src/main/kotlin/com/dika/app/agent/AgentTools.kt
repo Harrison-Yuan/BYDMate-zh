@@ -854,7 +854,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         return nativeSearch(query)
     }
 
-    /** Native search of the PRIMARY connection; Google direct and custom connections have none. */
+    /** Native search of the PRIMARY connection; custom connections have none. */
     private suspend fun nativeSearch(query: String): String {
         val conn = runCatchingCancellable { llmConnections.primary() }.getOrNull() ?: return SEARCH_ERROR
         return when (conn.id) {

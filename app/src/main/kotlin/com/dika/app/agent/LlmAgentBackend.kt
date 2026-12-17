@@ -14,7 +14,7 @@ import javax.inject.Singleton
 class LlmError(val userMessage: String, cause: Throwable? = null) : Exception(userMessage, cause)
 
 /**
- * OpenAI-compatible [AgentBackend] over configurable connections (OpenRouter / Google /
+ * OpenAI-compatible [AgentBackend] over configurable connections (OpenRouter /
  * custom). The primary connection is retried once on transient failures (timeout, 429,
  * 5xx); any remaining failure hands over to the fallback connection when one is set.
  * Both extra attempts are budgeted from the start of the turn ([RETRY_BUDGET_MS] /
@@ -52,8 +52,8 @@ class LlmAgentBackend @Inject constructor(
         // requirement: a model or upstream that rejects them with 400 gets the plain request
         // once, so a field the provider does not know can never silence the agent.
         suspend fun attempt(conn: LlmConnection): Result<AgentReply> {
-            // The cache breakpoint is OpenRouter/Anthropic wire syntax; a custom endpoint or
-            // Google direct gets the plain string content it understands. Gemini gets none either: there
+            // The cache breakpoint is OpenRouter/Anthropic wire syntax; a custom endpoint gets
+            // the plain string content it understands. Gemini gets none either: there
             // the breakpoint creates the cache synchronously inside the request (+1.3 s to the
             // first token, measured 2026-09-25), the cache lives 5 minutes from that write, and a
             // read saves only ~60 ms over no cache at all, so every turn after a pause paid the write.
@@ -186,9 +186,6 @@ class LlmAgentBackend @Inject constructor(
                 .put("provider", JSONObject().put("sort", "latency"))
                 // stream_options is only legal alongside stream=true; a non-streaming request
                 // carrying it is rejected as an invalid request by OpenAI-compatible endpoints.
-                .also { if (streaming) it.put("stream_options", JSONObject().put("include_usage", true)) }
-            LlmConnectionResolver.ID_GOOGLE -> JSONObject()
-                .put("reasoning_effort", "minimal")
                 .also { if (streaming) it.put("stream_options", JSONObject().put("include_usage", true)) }
             LlmConnectionResolver.ID_CUSTOM -> parseExtraJson(conn.extraJson).also {
                 if (it == null && conn.extraJson.isNotBlank()) Log.w(TAG, "custom extra params ignored: not a JSON object")

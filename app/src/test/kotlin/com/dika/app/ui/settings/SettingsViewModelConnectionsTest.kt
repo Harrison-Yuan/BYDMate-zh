@@ -337,18 +337,18 @@ class SettingsViewModelConnectionsTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.selectPrimaryConn("google")
+        vm.selectPrimaryConn("custom")
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("google", vm.uiState.value.primaryConn)
-        assertEquals("google", settingsDao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN])
+        assertEquals("custom", vm.uiState.value.primaryConn)
+        assertEquals("custom", settingsDao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN])
     }
 
     @Test fun `selectFallbackConn empty clears fallback`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.selectFallbackConn("google")
+        vm.selectFallbackConn("openrouter")
         testDispatcher.scheduler.advanceUntilIdle()
         vm.selectFallbackConn("")
         testDispatcher.scheduler.advanceUntilIdle()
@@ -657,14 +657,16 @@ class SettingsViewModelConnectionsTest {
     @Test fun `reloadConnections picks up connection keys written behind ViewModel back`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.googleConfigured)
+        assertFalse(vm.uiState.value.customConfigured)
 
-        settingsDao.map[SettingsRepository.KEY_GOOGLE_API_KEY] = "g"
+        settingsDao.map[SettingsRepository.KEY_CUSTOM_BASE_URL] = "https://x/v1"
+        settingsDao.map[SettingsRepository.KEY_CUSTOM_API_KEY] = "ck"
+        settingsDao.map[SettingsRepository.KEY_CUSTOM_MODEL] = "cm"
         vm.reloadConnections()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("g", vm.uiState.value.googleApiKey)
-        assertTrue(vm.uiState.value.googleConfigured)
+        assertEquals("ck", vm.uiState.value.customApiKey)
+        assertTrue(vm.uiState.value.customConfigured)
     }
 
     // --- Step 4c: per-connection check status ---
@@ -683,8 +685,8 @@ class SettingsViewModelConnectionsTest {
             CheckStatus.Ok(fixedAt),
             vm.uiState.value.connChecks[LlmConnectionResolver.ID_OPENROUTER],
         )
-        val googleStatus = vm.uiState.value.connChecks[LlmConnectionResolver.ID_GOOGLE]
-        assertTrue(googleStatus == null || googleStatus == CheckStatus.Unchecked)
+        val customStatus = vm.uiState.value.connChecks[LlmConnectionResolver.ID_CUSTOM]
+        assertTrue(customStatus == null || customStatus == CheckStatus.Unchecked)
     }
 
     @Test fun `testConnection updates connChecks to Ok on success and Failed on network error`() = runTest {
@@ -882,38 +884,14 @@ class SettingsViewModelConnectionsTest {
         assertFalse(vm.uiState.value.connTestResults.containsKey(LlmConnectionResolver.ID_OPENROUTER))
     }
 
-    @Test fun `deleteConnKey clears google key, keeps model, sets Unchecked, and removes test line`() = runTest {
-        val vm = buildViewModel(useRealResolver = true)
-        settingsDao.map[SettingsRepository.KEY_GOOGLE_API_KEY] = "g-1"
-        settingsDao.map[SettingsRepository.KEY_GOOGLE_MODEL] = "gemini-x"
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        val message = JSONObject().put("role", "assistant").put("content", "готов")
-        coEvery {
-            openRouterClient.chatRaw(LlmConnectionResolver.GOOGLE_BASE_URL, "g-1", "gemini-x", any<JSONArray>(), null)
-        } returns Result.success(message)
-        vm.testConnection(LlmConnectionResolver.ID_GOOGLE)
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.connChecks[LlmConnectionResolver.ID_GOOGLE] is CheckStatus.Ok)
-        assertTrue(vm.uiState.value.connTestResults.containsKey(LlmConnectionResolver.ID_GOOGLE))
-
-        vm.deleteConnKey(LlmConnectionResolver.ID_GOOGLE)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_GOOGLE_API_KEY])
-        assertEquals("gemini-x", settingsDao.map[SettingsRepository.KEY_GOOGLE_MODEL])
-        assertEquals("", vm.uiState.value.googleApiKey)
-        assertEquals(CheckStatus.Unchecked, vm.uiState.value.connChecks[LlmConnectionResolver.ID_GOOGLE])
-        assertFalse(vm.uiState.value.connTestResults.containsKey(LlmConnectionResolver.ID_GOOGLE))
-    }
-
     // --- D2: testAgentModel names active primary model ---
 
-    @Test fun `testAgentModel with Google primary names google model and not openRouterModel`() = runTest {
+    @Test fun `testAgentModel with custom primary names custom model and not openRouterModel`() = runTest {
         val vm = buildViewModel(useRealResolver = true)
-        settingsDao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN] = LlmConnectionResolver.ID_GOOGLE
-        settingsDao.map[SettingsRepository.KEY_GOOGLE_API_KEY] = "g-1"
-        settingsDao.map[SettingsRepository.KEY_GOOGLE_MODEL] = "gemini-x"
+        settingsDao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN] = LlmConnectionResolver.ID_CUSTOM
+        settingsDao.map[SettingsRepository.KEY_CUSTOM_BASE_URL] = "https://custom.test/v1"
+        settingsDao.map[SettingsRepository.KEY_CUSTOM_API_KEY] = "ck-1"
+        settingsDao.map[SettingsRepository.KEY_CUSTOM_MODEL] = "custom-x"
         settingsDao.map[SettingsRepository.KEY_OPENROUTER_MODEL] = "or-model"
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -922,7 +900,7 @@ class SettingsViewModelConnectionsTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         val result = vm.uiState.value.modelTestResult ?: ""
-        assertTrue("Expected modelTestResult to contain gemini-x, got: $result", result.contains("gemini-x"))
+        assertTrue("Expected modelTestResult to contain custom-x, got: $result", result.contains("custom-x"))
         assertFalse("Expected modelTestResult not to contain or-model, got: $result", result.contains("or-model"))
     }
 

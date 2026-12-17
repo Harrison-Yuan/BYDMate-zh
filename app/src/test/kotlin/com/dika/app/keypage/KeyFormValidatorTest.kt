@@ -83,7 +83,7 @@ class KeyFormValidatorTest {
 
     @Test
     fun `non-custom slots ignore url and model fields`() {
-        for (slot in listOf(KeySlot.OPENROUTER, KeySlot.GOOGLE, KeySlot.MINIMAX, KeySlot.EXA)) {
+        for (slot in listOf(KeySlot.OPENROUTER, KeySlot.ABRP_TOKEN, KeySlot.MINIMAX, KeySlot.EXA)) {
             val result = KeyFormValidator.validate(
                 slot,
                 mapOf("key" to "sk-test", "url" to "http://not-https", "model" to ""),

@@ -3,7 +3,6 @@ package com.dika.app.keypage
 /** Target credential slot for phone QR intake or manual car entry. */
 enum class KeySlot {
     OPENROUTER,
-    GOOGLE,
     CUSTOM,
     MINIMAX,
     EXA,

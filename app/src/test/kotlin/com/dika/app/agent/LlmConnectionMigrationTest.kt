@@ -1,5 +1,6 @@
 package com.dika.app.agent
 
+import com.dika.app.data.backup.BackupParts
 import com.dika.app.data.local.LocalePreferences
 import com.dika.app.data.local.dao.FakeSettingsDao
 import com.dika.app.data.repository.SettingsRepository
@@ -8,9 +9,17 @@ import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LlmConnectionMigrationTest {
+
+    // History key names of the retired Google-direct slot: the app no longer declares them.
+    private companion object {
+        const val LEGACY_GOOGLE_ID = "google"
+        const val LEGACY_GOOGLE_API_KEY = "google_api_key"
+        const val LEGACY_GOOGLE_MODEL = "google_model"
+    }
 
     private val dao = FakeSettingsDao()
     private val settings = SettingsRepository(dao, mockk<LocalePreferences>(relaxed = true))
@@ -167,5 +176,96 @@ class LlmConnectionMigrationTest {
         migration.run()
 
         assertEquals(afterFirst, dao.map.toMap())
+    }
+
+    @Test
+    fun `google primary is cleared and the agent falls back to openrouter`() = runTest {
+        dao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN] = LEGACY_GOOGLE_ID
+        dao.map[LEGACY_GOOGLE_API_KEY] = "g-1"
+        dao.map[LEGACY_GOOGLE_MODEL] = "gemini-x"
+        dao.map[SettingsRepository.KEY_OPENROUTER_API_KEY] = "or-key"
+        dao.map[SettingsRepository.KEY_OPENROUTER_MODEL] = "or-model"
+
+        migration.run()
+
+        assertEquals("", settings.getString(SettingsRepository.KEY_AGENT_PRIMARY_CONN, ""))
+        assertEquals("", settings.getString(LEGACY_GOOGLE_API_KEY, ""))
+        assertEquals("", settings.getString(LEGACY_GOOGLE_MODEL, ""))
+        assertEquals(LlmConnectionResolver.ID_OPENROUTER, resolver.primary()!!.id)
+    }
+
+    @Test
+    fun `google fallback is cleared while a live primary stays`() = runTest {
+        dao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN] = LlmConnectionResolver.ID_OPENROUTER
+        dao.map[SettingsRepository.KEY_AGENT_FALLBACK_CONN] = LEGACY_GOOGLE_ID
+        dao.map[LEGACY_GOOGLE_API_KEY] = "g-1"
+        dao.map[SettingsRepository.KEY_OPENROUTER_API_KEY] = "or-key"
+        dao.map[SettingsRepository.KEY_OPENROUTER_MODEL] = "or-model"
+
+        migration.run()
+
+        assertEquals(
+            LlmConnectionResolver.ID_OPENROUTER,
+            settings.getString(SettingsRepository.KEY_AGENT_PRIMARY_CONN, ""),
+        )
+        assertEquals("", settings.getString(SettingsRepository.KEY_AGENT_FALLBACK_CONN, ""))
+        assertEquals("", settings.getString(LEGACY_GOOGLE_API_KEY, ""))
+        assertEquals(
+            "or-key",
+            settings.getString(SettingsRepository.KEY_OPENROUTER_API_KEY, ""),
+        )
+    }
+
+    @Test
+    fun `leftover google fields are wiped when no selector points at them`() = runTest {
+        dao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN] = LlmConnectionResolver.ID_CUSTOM
+        dao.map[LEGACY_GOOGLE_API_KEY] = "g-1"
+        dao.map[LEGACY_GOOGLE_MODEL] = "gemini-x"
+        dao.map[SettingsRepository.KEY_CUSTOM_NAME] = "Mine"
+
+        migration.run()
+
+        assertEquals("", settings.getString(LEGACY_GOOGLE_API_KEY, ""))
+        assertEquals("", settings.getString(LEGACY_GOOGLE_MODEL, ""))
+        assertEquals(
+            LlmConnectionResolver.ID_CUSTOM,
+            settings.getString(SettingsRepository.KEY_AGENT_PRIMARY_CONN, ""),
+        )
+        assertEquals("Mine", settings.getString(SettingsRepository.KEY_CUSTOM_NAME, ""))
+    }
+
+    @Test
+    fun `no google leftovers and no zai data write nothing`() = runTest {
+        dao.map[SettingsRepository.KEY_OPENROUTER_API_KEY] = "or-key"
+        dao.map[SettingsRepository.KEY_OPENROUTER_MODEL] = "or-model"
+        dao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN] = LlmConnectionResolver.ID_OPENROUTER
+        dao.map[SettingsRepository.KEY_AGENT_FALLBACK_CONN] = LlmConnectionResolver.ID_CUSTOM
+        val before = dao.map.toMap()
+
+        migration.run()
+
+        assertEquals(before, dao.map.toMap())
+    }
+
+    @Test
+    fun `google migration is idempotent and survives a second run`() = runTest {
+        dao.map[SettingsRepository.KEY_AGENT_PRIMARY_CONN] = LEGACY_GOOGLE_ID
+        dao.map[LEGACY_GOOGLE_API_KEY] = "g-1"
+        dao.map[LEGACY_GOOGLE_MODEL] = "gemini-x"
+
+        migration.run()
+        val afterFirst = dao.map.toMap()
+
+        migration.run()
+
+        assertEquals(afterFirst, dao.map.toMap())
+    }
+
+    // The settings part is "every key not listed elsewhere": a secret missing from the keys
+    // list would silently travel with the ordinary settings a user may share. The legacy z.ai
+    // key must stay in the keys part, otherwise this migration never sees it after a restore.
+    @Test
+    fun `a legacy z_ai key in an old backup is still restored so the migration can move it`() {
+        assertTrue(SettingsRepository.KEY_ZAI_API_KEY in BackupParts.KEYS_SETTINGS_KEYS)
     }
 }

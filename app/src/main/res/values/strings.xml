@@ -2506,12 +2506,9 @@
     <string name="setup_step_voice">Голос</string>
     <string name="setup_step_button">Кнопка</string>
     <string name="setup_key_q_openrouter">Ключ OpenRouter</string>
-    <string name="setup_key_q_google">Ключ Google</string>
     <string name="setup_btn_q">Кнопка на руле</string>
     <string name="setup_btn_hint">Этой кнопкой вы будете звать помощника.</string>
     <string name="setup_mode_offline_badge">без интернета</string>
-    <string name="setup_conn_google_title">Google напрямую</string>
-    <string name="setup_conn_google_warn">Работает не во всех странах: где Google закрыл доступ, ключ не подключится.</string>
     <string name="setup_key_wifi_caption">Телефон и машина в одной сети Wi-Fi</string>
     <string name="setup_key_qr_troubleshoot_hint">Не открывается? Выключите VPN на телефоне. Если телефон подключён к точке доступа машины, на минуту выключите на нём мобильный интернет.</string>
     <string name="setup_key_no_wifi">Подключите машину к Wi-Fi или включите точку доступа, чтобы передать ключ с телефона.</string>

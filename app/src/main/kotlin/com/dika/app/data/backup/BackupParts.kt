@@ -69,7 +69,6 @@ object BackupParts {
         SettingsRepository.KEY_OPENROUTER_API_KEY,
         SettingsRepository.KEY_EXA_API_KEY,
         SettingsRepository.KEY_ZAI_API_KEY,
-        SettingsRepository.KEY_GOOGLE_API_KEY,
         SettingsRepository.KEY_CUSTOM_API_KEY,
         SettingsRepository.KEY_ALICE_API_KEY,
         SettingsRepository.KEY_ABRP_API_KEY,
@@ -104,6 +103,11 @@ object BackupParts {
         SettingsRepository.KEY_AUTO_BACKUP_PENDING_UPLOAD,
         SettingsRepository.KEY_TG_REPORT_OUTBOX,
         SettingsRepository.KEY_LLM_CONNECTION_CHECKS,
+        // The retired Google-direct slot: nothing reads these any more, and the settings part is
+        // spelled as NOT IN(...), so leaving them out here would export a dead secret into a
+        // shareable backup instead of dropping it.
+        "google_api_key",
+        "google_model",
     )
 
     fun tablesOf(part: BackupPart): List<String> = when (part) {

@@ -246,7 +246,7 @@ fun KeyEntryPanel(
                         },
                     )
 
-                    val isCheckableSlot = slot == KeySlot.OPENROUTER || slot == KeySlot.GOOGLE || slot == KeySlot.CUSTOM
+                    val isCheckableSlot = slot == KeySlot.OPENROUTER || slot == KeySlot.CUSTOM
                     SetupGhostButton(
                         text = stringResource(
                             if (isCheckableSlot) R.string.setup_key_check else R.string.setup_key_save,

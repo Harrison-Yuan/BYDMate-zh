@@ -123,11 +123,11 @@ class AgentToolsSearchTest {
         assertEquals("найдено", out)
     }
 
-    // (3) Exa key set, primary = Google -> Exa result returned.
-    @Test fun execute_web_search_with_exa_primary_google_returns_exa_result() = runTest {
+    // (3) Exa key set, primary = custom -> Exa result returned.
+    @Test fun execute_web_search_with_exa_primary_custom_returns_exa_result() = runTest {
         coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns "exa-key-123"
         val conn = LlmConnection(
-            LlmConnectionResolver.ID_GOOGLE, "Google", LlmConnectionResolver.GOOGLE_BASE_URL, "g-key", LlmConnectionResolver.DEFAULT_GOOGLE_MODEL,
+            LlmConnectionResolver.ID_CUSTOM, "Своё", "https://example.com/v1", "ck", "custom-model",
         )
         coEvery { llmConnections.primary() } returns conn
         coEvery { exa.search("exa-key-123", "погода в Минске") } returns Result.success("""{"results":[]}""")
@@ -160,19 +160,7 @@ class AgentToolsSearchTest {
         assertEquals("в Москве +20", out)
     }
 
-    // (5) No Exa key, primary = Google -> fixed error (Google direct has no native search).
-    @Test fun execute_web_search_without_exa_primary_google_reports_fixed_error() = runTest {
-        coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
-        val conn = LlmConnection(
-            LlmConnectionResolver.ID_GOOGLE, "Google", LlmConnectionResolver.GOOGLE_BASE_URL, "g-key", LlmConnectionResolver.DEFAULT_GOOGLE_MODEL,
-        )
-        coEvery { llmConnections.primary() } returns conn
-        val out = JSONObject(tools().execute(AgentToolCall("1", "web_search", """{"query":"x"}""")))
-        assertEquals("поиск недоступен", out.getString("error"))
-        coVerify(exactly = 0) { openRouterClient.chatRaw(any(), any(), any(), any(), any(), any()) }
-    }
-
-    // (6) No Exa key, primary = custom -> fixed error (custom connections have no native search).
+    // (5) No Exa key, primary = custom -> fixed error (custom connections have no native search).
     @Test fun execute_web_search_without_exa_primary_custom_reports_fixed_error() = runTest {
         coEvery { settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "") } returns ""
         val conn = LlmConnection(LlmConnectionResolver.ID_CUSTOM, "Своё", "https://example.com/v1", "ck", "custom-model")

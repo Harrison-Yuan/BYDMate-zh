@@ -27,7 +27,6 @@ class IntegrationKeySlotsTest {
     fun `KeySlot includes existing LLM slots and new integration slots`() {
         val expected = setOf(
             KeySlot.OPENROUTER,
-            KeySlot.GOOGLE,
             KeySlot.CUSTOM,
             KeySlot.MINIMAX,
             KeySlot.EXA,

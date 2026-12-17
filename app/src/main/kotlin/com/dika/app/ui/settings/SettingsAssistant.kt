@@ -95,7 +95,6 @@ private data class KeyPillSpec(
 )
 
 private fun primaryKeyBlank(state: SettingsUiState, primaryId: String): Boolean = when (primaryId) {
-    LlmConnectionResolver.ID_GOOGLE -> state.googleApiKey.isBlank()
     LlmConnectionResolver.ID_CUSTOM -> state.customApiKey.isBlank()
     else -> state.openRouterApiKey.isBlank()
 }
@@ -484,7 +483,6 @@ private fun AssistantSummaryTiles(
     val primaryId = state.primaryConn.ifBlank { LlmConnectionResolver.ID_OPENROUTER }
     val connValue = if (state.agentConnConfigured) {
         when (primaryId) {
-            LlmConnectionResolver.ID_GOOGLE -> stringResource(R.string.setup_conn_google_title)
             LlmConnectionResolver.ID_CUSTOM -> state.customName.ifBlank {
                 stringResource(R.string.settings_conn_custom_title)
             }
@@ -495,7 +493,6 @@ private fun AssistantSummaryTiles(
     }
     val connSecondLine = if (state.agentConnConfigured) {
         when (primaryId) {
-            LlmConnectionResolver.ID_GOOGLE -> state.googleModel.ifBlank { LlmConnectionResolver.DEFAULT_GOOGLE_MODEL }
             LlmConnectionResolver.ID_CUSTOM -> state.customModel.ifBlank { null }
             else -> state.openRouterModelName.ifBlank { state.openRouterModel }.ifBlank { null }
         }

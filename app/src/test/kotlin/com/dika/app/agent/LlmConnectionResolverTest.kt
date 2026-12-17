@@ -10,6 +10,12 @@ import org.junit.Test
 
 class LlmConnectionResolverTest {
 
+    // History key names of the retired Google-direct slot; its SettingsRepository constants are gone.
+    private companion object {
+        const val LEGACY_GOOGLE_API_KEY = "google_api_key"
+        const val LEGACY_GOOGLE_MODEL = "google_model"
+    }
+
     private val settings = mockk<SettingsRepository>()
     private val resolver = LlmConnectionResolver(settings)
 
@@ -38,36 +44,15 @@ class LlmConnectionResolverTest {
     }
 
     @Test
-    fun `google needs only a key and defaults to gemini-3_5-flash-lite`() = runTest {
-        stub(SettingsRepository.KEY_GOOGLE_API_KEY to "g")
-        val c = resolver.get(LlmConnectionResolver.ID_GOOGLE)
-        assertEquals(
-            LlmConnection(
-                id = "google",
-                label = "Google",
-                baseUrl = LlmConnectionResolver.GOOGLE_BASE_URL,
-                apiKey = "g",
-                model = LlmConnectionResolver.DEFAULT_GOOGLE_MODEL,
-            ),
-            c,
-        )
-        assertEquals("https://generativelanguage.googleapis.com/v1beta/openai", c!!.baseUrl)
-        assertEquals("gemini-3.5-flash-lite", c.model)
-    }
-
-    @Test
-    fun `google uses custom model when configured`() = runTest {
+    fun `retired google slot never resolves, even with a leftover key and model`() = runTest {
         stub(
-            SettingsRepository.KEY_GOOGLE_API_KEY to "g",
-            SettingsRepository.KEY_GOOGLE_MODEL to "gemini-4-hydrogen",
+            SettingsRepository.KEY_AGENT_PRIMARY_CONN to "google",
+            SettingsRepository.KEY_AGENT_FALLBACK_CONN to "google",
+            LEGACY_GOOGLE_API_KEY to "g",
+            LEGACY_GOOGLE_MODEL to "gemini-4-hydrogen",
         )
-        assertEquals("gemini-4-hydrogen", resolver.get(LlmConnectionResolver.ID_GOOGLE)!!.model)
-    }
-
-    @Test
-    fun `google without key is not configured`() = runTest {
-        stub(SettingsRepository.KEY_GOOGLE_MODEL to "gemini-4-hydrogen")
-        assertNull(resolver.get(LlmConnectionResolver.ID_GOOGLE))
+        assertNull(resolver.get("google"))
+        assertEquals(emptyList<LlmConnection>(), resolver.configured())
     }
 
     @Test
@@ -114,26 +99,31 @@ class LlmConnectionResolverTest {
     fun `primary falls back when the chosen slot is not configured`() = runTest {
         stub(
             SettingsRepository.KEY_AGENT_PRIMARY_CONN to LlmConnectionResolver.ID_OPENROUTER,
-            SettingsRepository.KEY_GOOGLE_API_KEY to "g",
+            SettingsRepository.KEY_CUSTOM_BASE_URL to "https://x/v1",
+            SettingsRepository.KEY_CUSTOM_API_KEY to "ck",
+            SettingsRepository.KEY_CUSTOM_MODEL to "cm",
         )
-        assertEquals(LlmConnectionResolver.ID_GOOGLE, resolver.primary()!!.id)
+        assertEquals(LlmConnectionResolver.ID_CUSTOM, resolver.primary()!!.id)
     }
 
     @Test
-    fun `primary resolves google when selected and configured`() = runTest {
+    fun `primary resolves custom when selected and configured`() = runTest {
         stub(
-            SettingsRepository.KEY_AGENT_PRIMARY_CONN to LlmConnectionResolver.ID_GOOGLE,
-            SettingsRepository.KEY_GOOGLE_API_KEY to "g",
+            SettingsRepository.KEY_AGENT_PRIMARY_CONN to LlmConnectionResolver.ID_CUSTOM,
+            SettingsRepository.KEY_CUSTOM_BASE_URL to "https://x/v1",
+            SettingsRepository.KEY_CUSTOM_API_KEY to "ck",
+            SettingsRepository.KEY_CUSTOM_MODEL to "cm",
         )
-        assertEquals(LlmConnectionResolver.ID_GOOGLE, resolver.primary()!!.id)
+        assertEquals(LlmConnectionResolver.ID_CUSTOM, resolver.primary()!!.id)
     }
 
     @Test
     fun `fallback null when same as primary or unconfigured`() = runTest {
         stub(
-            SettingsRepository.KEY_AGENT_PRIMARY_CONN to LlmConnectionResolver.ID_GOOGLE,
-            SettingsRepository.KEY_AGENT_FALLBACK_CONN to LlmConnectionResolver.ID_GOOGLE,
-            SettingsRepository.KEY_GOOGLE_API_KEY to "g",
+            SettingsRepository.KEY_AGENT_PRIMARY_CONN to LlmConnectionResolver.ID_OPENROUTER,
+            SettingsRepository.KEY_AGENT_FALLBACK_CONN to LlmConnectionResolver.ID_OPENROUTER,
+            SettingsRepository.KEY_OPENROUTER_API_KEY to "sk",
+            SettingsRepository.KEY_OPENROUTER_MODEL to "m",
         )
         assertNull(resolver.fallback())
     }
@@ -141,9 +131,11 @@ class LlmConnectionResolverTest {
     @Test
     fun `fallback resolves distinct configured connection`() = runTest {
         stub(
-            SettingsRepository.KEY_AGENT_PRIMARY_CONN to LlmConnectionResolver.ID_GOOGLE,
+            SettingsRepository.KEY_AGENT_PRIMARY_CONN to LlmConnectionResolver.ID_CUSTOM,
             SettingsRepository.KEY_AGENT_FALLBACK_CONN to LlmConnectionResolver.ID_OPENROUTER,
-            SettingsRepository.KEY_GOOGLE_API_KEY to "g",
+            SettingsRepository.KEY_CUSTOM_BASE_URL to "https://x/v1",
+            SettingsRepository.KEY_CUSTOM_API_KEY to "ck",
+            SettingsRepository.KEY_CUSTOM_MODEL to "cm",
             SettingsRepository.KEY_OPENROUTER_API_KEY to "sk",
             SettingsRepository.KEY_OPENROUTER_MODEL to "m",
         )
@@ -155,7 +147,6 @@ class LlmConnectionResolverTest {
         stub(
             SettingsRepository.KEY_OPENROUTER_API_KEY to "sk",
             SettingsRepository.KEY_OPENROUTER_MODEL to "or-m",
-            SettingsRepository.KEY_GOOGLE_API_KEY to "g",
             SettingsRepository.KEY_CUSTOM_BASE_URL to "https://x/v1",
             SettingsRepository.KEY_CUSTOM_API_KEY to "ck",
             SettingsRepository.KEY_CUSTOM_MODEL to "cm",
@@ -163,7 +154,6 @@ class LlmConnectionResolverTest {
         assertEquals(
             listOf(
                 LlmConnectionResolver.ID_OPENROUTER,
-                LlmConnectionResolver.ID_GOOGLE,
                 LlmConnectionResolver.ID_CUSTOM,
             ),
             resolver.configured().map { it.id },

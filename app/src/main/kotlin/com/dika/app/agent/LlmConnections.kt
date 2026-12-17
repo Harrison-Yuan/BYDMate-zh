@@ -16,9 +16,8 @@ data class LlmConnection(
 )
 
 /**
- * Resolves the three connection slots (OpenRouter / Google / custom) from the settings
- * table. A connection is "configured" when every field it needs is non-blank; Google
- * defaults to [DEFAULT_GOOGLE_MODEL] when its model is blank so only the key is required.
+ * Resolves the two connection slots (OpenRouter / custom) from the settings table.
+ * A connection is "configured" when every field it needs is non-blank.
  */
 @Singleton
 class LlmConnectionResolver @Inject constructor(
@@ -31,17 +30,6 @@ class LlmConnectionResolver @Inject constructor(
             val model = str(SettingsRepository.KEY_OPENROUTER_MODEL)
             if (key.isBlank() || model.isBlank()) null
             else LlmConnection(ID_OPENROUTER, "OpenRouter", OPENROUTER_BASE_URL, key, model)
-        }
-        ID_GOOGLE -> {
-            val key = str(SettingsRepository.KEY_GOOGLE_API_KEY)
-            if (key.isBlank()) null
-            else LlmConnection(
-                ID_GOOGLE,
-                "Google",
-                GOOGLE_BASE_URL,
-                key,
-                str(SettingsRepository.KEY_GOOGLE_MODEL).ifBlank { DEFAULT_GOOGLE_MODEL },
-            )
         }
         ID_CUSTOM -> {
             val url = str(SettingsRepository.KEY_CUSTOM_BASE_URL).trim().trimEnd('/')
@@ -59,7 +47,7 @@ class LlmConnectionResolver @Inject constructor(
     }
 
     suspend fun configured(): List<LlmConnection> =
-        listOf(ID_OPENROUTER, ID_GOOGLE, ID_CUSTOM).mapNotNull { get(it) }
+        listOf(ID_OPENROUTER, ID_CUSTOM).mapNotNull { get(it) }
 
     /**
      * The chosen primary slot, or — when it is unset or not fully configured — the first
@@ -83,14 +71,11 @@ class LlmConnectionResolver @Inject constructor(
 
     companion object {
         const val ID_OPENROUTER = "openrouter"
-        const val ID_GOOGLE = "google"
         const val ID_CUSTOM = "custom"
         const val OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-        const val GOOGLE_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
         /** Default for new users only: the Lite tier, cheapest and fastest of the current line,
          *  which is what the voice path is tuned for. */
         const val DEFAULT_OPENROUTER_MODEL = "google/gemini-3.5-flash-lite"
-        const val DEFAULT_GOOGLE_MODEL = "gemini-3.5-flash-lite"
         // Selector label when the user left the custom connection unnamed (agent UI is Russian-first).
         internal const val DEFAULT_CUSTOM_LABEL = "Своё"
     }

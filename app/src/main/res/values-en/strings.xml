@@ -2337,12 +2337,9 @@
     <string name="setup_step_voice">Voice</string>
     <string name="setup_step_button">Button</string>
     <string name="setup_key_q_openrouter">OpenRouter key</string>
-    <string name="setup_key_q_google">Google key</string>
     <string name="setup_btn_q">Steering wheel button</string>
     <string name="setup_btn_hint">Press this button to wake the assistant.</string>
     <string name="setup_mode_offline_badge">offline</string>
-    <string name="setup_conn_google_title">Google direct</string>
-    <string name="setup_conn_google_warn">Not available in all countries: where Google blocks access, the key will not connect.</string>
     <string name="setup_key_wifi_caption">Phone and car on the same Wi-Fi network</string>
     <string name="setup_key_qr_troubleshoot_hint">Won\'t open? Turn off VPN on your phone. If the phone is on the car\'s hotspot, turn off mobile data for a minute.</string>
     <string name="setup_key_no_wifi">Connect the car to Wi-Fi or turn on its hotspot to send the key from a phone.</string>

@@ -92,32 +92,34 @@ class LlmConnectionCheckTest {
     }
 
     @Test
-    fun `checking google keeps openrouter status separate`() = runTest {
+    fun `checking custom keeps openrouter status separate`() = runTest {
         dao.map[SettingsRepository.KEY_OPENROUTER_API_KEY] = "sk-or-test-key"
         dao.map[SettingsRepository.KEY_OPENROUTER_MODEL] = "openai/gpt-4o-mini"
-        dao.map[SettingsRepository.KEY_GOOGLE_API_KEY] = "g-test-key"
+        dao.map[SettingsRepository.KEY_CUSTOM_BASE_URL] = "https://custom.test/v1"
+        dao.map[SettingsRepository.KEY_CUSTOM_API_KEY] = "ck-test-key"
+        dao.map[SettingsRepository.KEY_CUSTOM_MODEL] = "custom-model"
         coEvery {
             client.chatRaw(LlmConnectionResolver.OPENROUTER_BASE_URL, any(), any(), any(), any(), any())
         } returns Result.success(JSONObject("""{"content":"ok"}"""))
         coEvery {
-            client.chatRaw(LlmConnectionResolver.GOOGLE_BASE_URL, any(), any(), any(), any(), any())
+            client.chatRaw("https://custom.test/v1", any(), any(), any(), any(), any())
         } returns Result.failure(RuntimeException("HTTP 403"))
 
         now = 1000L
         checker.check(LlmConnectionResolver.ID_OPENROUTER)
         now = 2000L
-        checker.check(LlmConnectionResolver.ID_GOOGLE)
+        checker.check(LlmConnectionResolver.ID_CUSTOM)
 
         assertEquals(CheckStatus.Ok(1000L), checker.status(LlmConnectionResolver.ID_OPENROUTER))
-        assertEquals(CheckStatus.Failed(2000L), checker.status(LlmConnectionResolver.ID_GOOGLE))
+        assertEquals(CheckStatus.Failed(2000L), checker.status(LlmConnectionResolver.ID_CUSTOM))
     }
 
     @Test
     fun `unconfigured connection fails check without calling chatRaw and stays Unchecked`() = runTest {
-        val result = checker.check(LlmConnectionResolver.ID_GOOGLE)
+        val result = checker.check(LlmConnectionResolver.ID_CUSTOM)
 
         assertTrue(result.isFailure)
-        assertEquals(CheckStatus.Unchecked, checker.status(LlmConnectionResolver.ID_GOOGLE))
+        assertEquals(CheckStatus.Unchecked, checker.status(LlmConnectionResolver.ID_CUSTOM))
         coVerify(exactly = 0) { client.chatRaw(any(), any(), any(), any(), any(), any()) }
     }
 

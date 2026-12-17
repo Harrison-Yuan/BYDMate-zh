@@ -296,9 +296,7 @@ data class SettingsUiState(
     val agentMemoryFacts: List<String> = emptyList(),
     val agentMemorySlots: Map<com.dika.app.agent.DriverMemory.Slot, String> = emptyMap(),
     val agentMemoryEntries: List<com.dika.app.agent.DriverMemory.FactEntry> = emptyList(),
-    // Multi-provider LLM connections (OpenRouter / Google / custom)
-    val googleApiKey: String = "",
-    val googleModel: String = "",
+    // LLM connections (OpenRouter / custom)
     val customName: String = "",
     val customBaseUrl: String = "",
     val customApiKey: String = "",
@@ -320,11 +318,9 @@ data class SettingsUiState(
 
 ) {
     val openRouterConfigured: Boolean get() = openRouterApiKey.isNotBlank() && openRouterModel.isNotBlank()
-    val googleConfigured: Boolean get() = googleApiKey.isNotBlank()
     val customConfigured: Boolean get() =
         customBaseUrl.isNotBlank() && customApiKey.isNotBlank() && customModel.isNotBlank()
     val agentConnConfigured: Boolean get() = when (primaryConn.ifBlank { LlmConnectionResolver.ID_OPENROUTER }) {
-        LlmConnectionResolver.ID_GOOGLE -> googleConfigured
         LlmConnectionResolver.ID_CUSTOM -> customConfigured
         else -> openRouterConfigured
     }
@@ -703,8 +699,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         val openRouterModelName: String,
         val exaApiKey: String,
         val minimaxKeySet: Boolean,
-        val googleApiKey: String,
-        val googleModel: String,
         val customName: String,
         val customBaseUrl: String,
         val customApiKey: String,
@@ -717,7 +711,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
 
     private suspend fun readConnectionChecks(): Map<String, CheckStatus> = mapOf(
         LlmConnectionResolver.ID_OPENROUTER to llmConnectionCheck.status(LlmConnectionResolver.ID_OPENROUTER),
-        LlmConnectionResolver.ID_GOOGLE to llmConnectionCheck.status(LlmConnectionResolver.ID_GOOGLE),
         LlmConnectionResolver.ID_CUSTOM to llmConnectionCheck.status(LlmConnectionResolver.ID_CUSTOM),
     )
 
@@ -726,8 +719,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         val openRouterModel = settingsRepository.getString(SettingsRepository.KEY_OPENROUTER_MODEL, "")
         val exaApiKey = settingsRepository.getString(SettingsRepository.KEY_EXA_API_KEY, "")
         val minimaxKeySet = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_KEY, "").isNotBlank()
-        val googleApiKey = settingsRepository.getString(SettingsRepository.KEY_GOOGLE_API_KEY, "")
-        val googleModel = settingsRepository.getString(SettingsRepository.KEY_GOOGLE_MODEL, "")
         val customName = settingsRepository.getString(SettingsRepository.KEY_CUSTOM_NAME, "")
         val customBaseUrl = settingsRepository.getString(SettingsRepository.KEY_CUSTOM_BASE_URL, "")
         val customApiKey = settingsRepository.getString(SettingsRepository.KEY_CUSTOM_API_KEY, "")
@@ -742,8 +733,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             openRouterModelName = openRouterModel.substringAfterLast("/").substringBefore(":"),
             exaApiKey = exaApiKey,
             minimaxKeySet = minimaxKeySet,
-            googleApiKey = googleApiKey,
-            googleModel = googleModel,
             customName = customName,
             customBaseUrl = customBaseUrl,
             customApiKey = customApiKey,
@@ -761,8 +750,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         openRouterModelName = c.openRouterModelName,
         exaApiKey = c.exaApiKey,
         minimaxKeySet = c.minimaxKeySet,
-        googleApiKey = c.googleApiKey,
-        googleModel = c.googleModel,
         customName = c.customName,
         customBaseUrl = c.customBaseUrl,
         customApiKey = c.customApiKey,
@@ -1049,7 +1036,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    // Multi-provider LLM connections (OpenRouter / Google / custom)
+    // LLM connections (OpenRouter / custom)
 
     fun saveCustomName(value: String) = saveConnField(value, SettingsRepository.KEY_CUSTOM_NAME) { s, v -> s.copy(customName = v) }
     fun saveCustomBaseUrl(value: String) = saveConnField(value, SettingsRepository.KEY_CUSTOM_BASE_URL, LlmConnectionResolver.ID_CUSTOM) { s, v -> s.copy(customBaseUrl = v, customModelList = emptyList(), customModelsError = null) }
@@ -1077,29 +1064,16 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    /** Clears the stored API key for OpenRouter or Google while preserving its chosen model. */
+    /** Clears the stored API key for OpenRouter while preserving its chosen model. */
     fun deleteConnKey(id: String) {
-        when (id) {
-            LlmConnectionResolver.ID_OPENROUTER -> {
-                _uiState.update {
-                    it.copy(openRouterApiKey = "", connTestResults = it.connTestResults - id)
-                }
-                viewModelScope.launch {
-                    settingsRepository.setString(SettingsRepository.KEY_OPENROUTER_API_KEY, "")
-                    val status = llmConnectionCheck.status(id)
-                    _uiState.update { it.copy(connChecks = it.connChecks + (id to status)) }
-                }
-            }
-            LlmConnectionResolver.ID_GOOGLE -> {
-                _uiState.update {
-                    it.copy(googleApiKey = "", connTestResults = it.connTestResults - id)
-                }
-                viewModelScope.launch {
-                    settingsRepository.setString(SettingsRepository.KEY_GOOGLE_API_KEY, "")
-                    val status = llmConnectionCheck.status(id)
-                    _uiState.update { it.copy(connChecks = it.connChecks + (id to status)) }
-                }
-            }
+        if (id != LlmConnectionResolver.ID_OPENROUTER) return
+        _uiState.update {
+            it.copy(openRouterApiKey = "", connTestResults = it.connTestResults - id)
+        }
+        viewModelScope.launch {
+            settingsRepository.setString(SettingsRepository.KEY_OPENROUTER_API_KEY, "")
+            val status = llmConnectionCheck.status(id)
+            _uiState.update { it.copy(connChecks = it.connChecks + (id to status)) }
         }
     }
 

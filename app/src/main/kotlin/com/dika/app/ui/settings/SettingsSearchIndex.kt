@@ -232,7 +232,6 @@ object SettingsSearchIndex {
                 "озвучка",
                 "распознавание",
                 "openrouter",
-                "google",
                 "модель",
                 "voice",
                 "assistant",

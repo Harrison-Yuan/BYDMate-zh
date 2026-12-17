@@ -92,40 +92,6 @@ class KeyIntakeTest {
     }
 
     @Test
-    fun `google probes the Google endpoint with the default model, then stores the key`() = runTest {
-        coEvery {
-            client.chatRaw(
-                LlmConnectionResolver.GOOGLE_BASE_URL,
-                "AIza-new",
-                LlmConnectionResolver.DEFAULT_GOOGLE_MODEL,
-                any(),
-                any(),
-                any(),
-            )
-        } returns Result.success(JSONObject("""{"content":"ok"}"""))
-
-        val outcome = intake.submit(KeySlot.GOOGLE, KeySubmission(key = "AIza-new"))
-
-        assertEquals(KeyOutcome.Working, outcome)
-        assertEquals("AIza-new", dao.map[SettingsRepository.KEY_GOOGLE_API_KEY])
-        assertEquals(CheckStatus.Ok(5000L), check.status(LlmConnectionResolver.ID_GOOGLE))
-    }
-
-    @Test
-    fun `google rejected on 400 and 403 stores nothing`() = runTest {
-        for (code in listOf(400, 403)) {
-            dao.map.clear()
-            coEvery { client.chatRaw(any(), any(), any(), any(), any(), any()) } returns
-                Result.failure(LlmHttpException(code))
-
-            val outcome = intake.submit(KeySlot.GOOGLE, KeySubmission(key = "bad-google-$code"))
-
-            assertTrue("Expected Rejected for HTTP $code, got $outcome", outcome is KeyOutcome.Rejected)
-            assertNull(dao.map[SettingsRepository.KEY_GOOGLE_API_KEY])
-        }
-    }
-
-    @Test
     fun `openrouter transient failures store key and leave status Unchecked`() = runTest {
         val transientFailures: List<Throwable> = listOf(
             UnknownHostException("offline"),
@@ -260,29 +226,6 @@ class KeyIntakeTest {
     }
 
     @Test
-    fun `google HTTP codes reject with expected reason and store nothing`() = runTest {
-        val cases = listOf(
-            400 to KeyFailReason.KEY_INVALID,
-            401 to KeyFailReason.KEY_INVALID,
-            402 to KeyFailReason.NO_CREDIT,
-            404 to KeyFailReason.MODEL_OR_ADDRESS,
-            418 to KeyFailReason.HTTP_OTHER,
-        )
-        for ((code, reason) in cases) {
-            dao.map.clear()
-            coEvery { client.chatRaw(any(), any(), any(), any(), any(), any()) } returns
-                Result.failure(LlmHttpException(code))
-
-            val outcome = intake.submit(KeySlot.GOOGLE, KeySubmission(key = "AIza-$code"))
-            val r = outcome as? KeyOutcome.Rejected
-                ?: error("Google HTTP $code: expected Rejected, got $outcome")
-            assertEquals(reason, r.reason)
-            if (code == 418) assertEquals(418, r.httpCode)
-            assertNull(dao.map[SettingsRepository.KEY_GOOGLE_API_KEY])
-        }
-    }
-
-    @Test
     fun `custom HTTP codes reject with expected reason and store nothing`() = runTest {
         val cases = listOf(
             401 to KeyFailReason.KEY_INVALID,
@@ -317,7 +260,7 @@ class KeyIntakeTest {
             Triple(LlmHttpException(429), KeyFailReason.SERVER_BUSY, 429),
             Triple(LlmHttpException(503), KeyFailReason.SERVER_ERROR, 503),
         )
-        for (slot in listOf(KeySlot.OPENROUTER, KeySlot.GOOGLE, KeySlot.CUSTOM)) {
+        for (slot in listOf(KeySlot.OPENROUTER, KeySlot.CUSTOM)) {
             for ((cause, expectedReason, expectedHttpCode) in causes) {
                 val localDao = FakeSettingsDao()
                 val localSettings = SettingsRepository(localDao, mockk<LocalePreferences>(relaxed = true))
@@ -339,7 +282,6 @@ class KeyIntakeTest {
 
                 when (slot) {
                     KeySlot.OPENROUTER -> assertEquals("k-1", localDao.map[SettingsRepository.KEY_OPENROUTER_API_KEY])
-                    KeySlot.GOOGLE -> assertEquals("k-1", localDao.map[SettingsRepository.KEY_GOOGLE_API_KEY])
                     KeySlot.CUSTOM -> {
                         assertEquals("k-1", localDao.map[SettingsRepository.KEY_CUSTOM_API_KEY])
                         assertEquals("https://x/v1", localDao.map[SettingsRepository.KEY_CUSTOM_BASE_URL])

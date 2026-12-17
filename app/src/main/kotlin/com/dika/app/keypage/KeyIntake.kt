@@ -38,7 +38,7 @@ class KeyIntake @Inject constructor(
         KeySlot.TELEGRAM_BOT -> submitTelegramBot(submission)
         KeySlot.ABRP_TOKEN -> saveDirect(slot, SettingsRepository.KEY_ABRP_USER_TOKEN, submission.key)
         KeySlot.WEBHOOK_URL -> saveDirect(slot, SettingsRepository.KEY_WEBHOOK_URL, submission.key)
-        KeySlot.OPENROUTER, KeySlot.GOOGLE, KeySlot.CUSTOM -> submitLlm(slot, submission)
+        KeySlot.OPENROUTER, KeySlot.CUSTOM -> submitLlm(slot, submission)
     }
 
     private suspend fun submitTelegramBot(submission: KeySubmission): KeyOutcome {
@@ -132,18 +132,6 @@ class KeyIntake @Inject constructor(
             }
             conn to values
         }
-        KeySlot.GOOGLE -> {
-            val model = settings.getString(SettingsRepository.KEY_GOOGLE_MODEL, "")
-                .ifBlank { LlmConnectionResolver.DEFAULT_GOOGLE_MODEL }
-            val conn = LlmConnection(
-                id = LlmConnectionResolver.ID_GOOGLE,
-                label = "Google",
-                baseUrl = LlmConnectionResolver.GOOGLE_BASE_URL,
-                apiKey = submission.key,
-                model = model,
-            )
-            conn to mapOf(SettingsRepository.KEY_GOOGLE_API_KEY to submission.key)
-        }
         KeySlot.CUSTOM -> {
             val url = submission.baseUrl.trim().trimEnd('/')
             val name = settings.getString(SettingsRepository.KEY_CUSTOM_NAME, "")
@@ -210,7 +198,6 @@ private object KeyIntakeFailureClassifier {
             code == HTTP_TOO_MANY_REQUESTS -> FailureClassification(store = true, reason = KeyFailReason.SERVER_BUSY, httpCode = code)
             code !in HTTP_CLIENT_ERROR_RANGE -> FailureClassification(store = true, reason = KeyFailReason.SERVER_ERROR, httpCode = code)
             slot == KeySlot.OPENROUTER -> classifyOpenRouter4xx(code)
-            slot == KeySlot.GOOGLE -> classifyGoogle4xx(code)
             else -> classifyCustom4xx(code)
         }
     }
@@ -244,17 +231,6 @@ private object KeyIntakeFailureClassifier {
             FailureClassification(store = true, reason = KeyFailReason.MODEL_OR_ADDRESS, httpCode = code)
         else ->
             FailureClassification(store = true, reason = KeyFailReason.HTTP_OTHER, httpCode = code)
-    }
-
-    private fun classifyGoogle4xx(code: Int): FailureClassification = when (code) {
-        HTTP_BAD_REQUEST, HTTP_UNAUTHORIZED, HTTP_FORBIDDEN ->
-            FailureClassification(store = false, reason = KeyFailReason.KEY_INVALID, httpCode = code)
-        HTTP_PAYMENT_REQUIRED ->
-            FailureClassification(store = false, reason = KeyFailReason.NO_CREDIT, httpCode = code)
-        HTTP_NOT_FOUND ->
-            FailureClassification(store = false, reason = KeyFailReason.MODEL_OR_ADDRESS, httpCode = code)
-        else ->
-            FailureClassification(store = false, reason = KeyFailReason.HTTP_OTHER, httpCode = code)
     }
 
     private fun classifyCustom4xx(code: Int): FailureClassification = when (code) {

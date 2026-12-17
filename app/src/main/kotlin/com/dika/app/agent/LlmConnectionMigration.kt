@@ -6,10 +6,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * One-time migration off the retired z.ai connection slot: moves a saved z.ai key into the
- * custom connection slot when custom is not already fully configured, redirects primary/fallback
- * selectors accordingly, and clears the legacy z.ai key. Safe to run on every startup (and after
- * restoring an older backup, which restarts the process).
+ * One-time migration off the two retired connection slots (z.ai and Google direct): moves a saved
+ * z.ai key into the custom connection slot when custom is not already fully configured, redirects
+ * primary/fallback selectors away from both retired ids, and clears their legacy keys. Safe to run
+ * on every startup (and after restoring an older backup, which restarts the process).
  */
 @Singleton
 class LlmConnectionMigration @Inject constructor(
@@ -17,9 +17,14 @@ class LlmConnectionMigration @Inject constructor(
 ) {
     suspend fun run() {
         val zaiKey = settingsRepository.getString(SettingsRepository.KEY_ZAI_API_KEY, "")
+        val googleKey = settingsRepository.getString(LEGACY_GOOGLE_API_KEY, "")
+        val googleModel = settingsRepository.getString(LEGACY_GOOGLE_MODEL, "")
         val primary = settingsRepository.getString(SettingsRepository.KEY_AGENT_PRIMARY_CONN, "")
         val fallback = settingsRepository.getString(SettingsRepository.KEY_AGENT_FALLBACK_CONN, "")
-        if (zaiKey.isBlank() && primary != LEGACY_ZAI_ID && fallback != LEGACY_ZAI_ID) return
+        val zaiTouched = zaiKey.isNotBlank() || primary == LEGACY_ZAI_ID || fallback == LEGACY_ZAI_ID
+        val googleTouched = googleKey.isNotBlank() || googleModel.isNotBlank() ||
+            primary == LEGACY_GOOGLE_ID || fallback == LEGACY_GOOGLE_ID
+        if (!zaiTouched && !googleTouched) return
 
         val migrateIntoCustom = zaiKey.isNotBlank() && !isCustomSlotConfigured()
         val updates = buildMap {
@@ -30,16 +35,23 @@ class LlmConnectionMigration @Inject constructor(
                 put(SettingsRepository.KEY_CUSTOM_MODEL, ZAI_MODEL)
                 put(SettingsRepository.KEY_CUSTOM_EXTRA_JSON, ZAI_EXTRA_JSON)
             }
-            val replacement = if (migrateIntoCustom) LlmConnectionResolver.ID_CUSTOM else ""
-            if (primary == LEGACY_ZAI_ID) put(SettingsRepository.KEY_AGENT_PRIMARY_CONN, replacement)
-            if (fallback == LEGACY_ZAI_ID) put(SettingsRepository.KEY_AGENT_FALLBACK_CONN, replacement)
+            val zaiReplacement = if (migrateIntoCustom) LlmConnectionResolver.ID_CUSTOM else ""
+            if (primary == LEGACY_ZAI_ID) put(SettingsRepository.KEY_AGENT_PRIMARY_CONN, zaiReplacement)
+            if (fallback == LEGACY_ZAI_ID) put(SettingsRepository.KEY_AGENT_FALLBACK_CONN, zaiReplacement)
             if (zaiKey.isNotEmpty()) put(SettingsRepository.KEY_ZAI_API_KEY, "")
+            // A retired primary/fallback selection is cleared, not rewritten: an empty primary falls
+            // back to OpenRouter in LlmConnectionResolver, which is the only path left that works here.
+            if (primary == LEGACY_GOOGLE_ID) put(SettingsRepository.KEY_AGENT_PRIMARY_CONN, "")
+            if (fallback == LEGACY_GOOGLE_ID) put(SettingsRepository.KEY_AGENT_FALLBACK_CONN, "")
+            if (googleKey.isNotEmpty()) put(LEGACY_GOOGLE_API_KEY, "")
+            if (googleModel.isNotEmpty()) put(LEGACY_GOOGLE_MODEL, "")
         }
         settingsRepository.setStrings(updates)
         val summary = when {
             migrateIntoCustom -> "migrated legacy z.ai connection into custom slot"
             zaiKey.isNotBlank() -> "cleared legacy z.ai key and selectors (custom slot already configured)"
-            else -> "cleared stale legacy z.ai selectors"
+            zaiTouched -> "cleared stale legacy z.ai selectors"
+            else -> "cleared retired Google-direct key, model and selectors"
         }
         Log.i(TAG, summary)
     }
@@ -54,6 +66,11 @@ class LlmConnectionMigration @Inject constructor(
     companion object {
         private const val TAG = "LlmConnectionMigration"
         private const val LEGACY_ZAI_ID = "zai"
+        private const val LEGACY_GOOGLE_ID = "google"
+        /** History key names of the retired Google-direct slot: its SettingsRepository constants are
+         *  gone, so the literals live here only to wipe leftovers from an old install or backup. */
+        private const val LEGACY_GOOGLE_API_KEY = "google_api_key"
+        private const val LEGACY_GOOGLE_MODEL = "google_model"
         const val ZAI_LABEL = "z.ai"
         const val ZAI_BASE_URL = "https://api.z.ai/api/paas/v4"
         const val ZAI_MODEL = "glm-4.7-flash"

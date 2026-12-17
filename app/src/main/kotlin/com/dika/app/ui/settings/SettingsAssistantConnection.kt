@@ -65,7 +65,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 
-private enum class ConnectionPanel { NONE, OPENROUTER_KEY, GOOGLE_KEY, CUSTOM_FORM, EXA_KEY }
+private enum class ConnectionPanel { NONE, OPENROUTER_KEY, CUSTOM_FORM, EXA_KEY }
 
 @Composable
 internal fun AssistantConnectionPage(
@@ -120,7 +120,6 @@ internal fun AssistantConnectionPage(
             Trace.event(TraceArea.USER, "settings_conn_delete_key", "slot" to id)
             val panelForSlot = when (id) {
                 LlmConnectionResolver.ID_OPENROUTER -> ConnectionPanel.OPENROUTER_KEY
-                LlmConnectionResolver.ID_GOOGLE -> ConnectionPanel.GOOGLE_KEY
                 else -> null
             }
             if (openPanel == panelForSlot) {
@@ -149,32 +148,6 @@ internal fun AssistantConnectionPage(
                 if (promoteOnStore == LlmConnectionResolver.ID_OPENROUTER || !state.openRouterConfigured) {
                     promoteOnStore = null
                     viewModel.reloadConnectionsAndSelectPrimary(LlmConnectionResolver.ID_OPENROUTER)
-                } else {
-                    viewModel.reloadConnections()
-                }
-            },
-            onClose = {
-                openPanel = ConnectionPanel.NONE
-                promoteOnStore = null
-            },
-        )
-        ConnectionPanel.GOOGLE_KEY -> ExpandableKeyPanelCard(
-            title = stringResource(R.string.setup_key_q_google),
-            slot = KeySlot.GOOGLE,
-            keyEntryVm = keyEntryVm,
-            savedKey = state.googleApiKey,
-            isConfigured = state.googleConfigured,
-            savedModelLabel = state.googleModel.ifBlank { LlmConnectionResolver.DEFAULT_GOOGLE_MODEL },
-            connTestRunning = state.connTestRunning == LlmConnectionResolver.ID_GOOGLE,
-            connTestResult = state.connTestResults[LlmConnectionResolver.ID_GOOGLE],
-            onTestSaved = {
-                Trace.event(TraceArea.USER, "settings_conn_test", "id" to LlmConnectionResolver.ID_GOOGLE)
-                viewModel.testConnection(LlmConnectionResolver.ID_GOOGLE)
-            },
-            onStored = {
-                if (promoteOnStore == LlmConnectionResolver.ID_GOOGLE || !state.googleConfigured) {
-                    promoteOnStore = null
-                    viewModel.reloadConnectionsAndSelectPrimary(LlmConnectionResolver.ID_GOOGLE)
                 } else {
                     viewModel.reloadConnections()
                 }
@@ -289,44 +262,6 @@ private fun ConnectionSlotCards(
         )
     }
 
-    val googleCard: @Composable (Modifier) -> Unit = { mod ->
-        val hasKey = state.googleApiKey.isNotBlank()
-        val (checkText, checkColor) = connCheckSummary(state.connChecks[LlmConnectionResolver.ID_GOOGLE])
-        val statusText = if (hasKey) {
-            "${maskApiKey(state.googleApiKey)} · $checkText"
-        } else {
-            stringResource(R.string.settings_conn_key_not_set)
-        }
-        ConnectionSlotCard(
-            title = stringResource(R.string.setup_conn_google_title),
-            statusText = statusText,
-            statusColor = if (hasKey) checkColor else colors.textMuted,
-            warningText = stringResource(R.string.setup_conn_google_warn),
-            testResult = state.connTestResults[LlmConnectionResolver.ID_GOOGLE],
-            selected = primaryId == LlmConnectionResolver.ID_GOOGLE,
-            onSelect = {
-                if (state.googleConfigured) {
-                    onSelectPrimary(LlmConnectionResolver.ID_GOOGLE)
-                } else {
-                    onTapUnconfiguredCard(LlmConnectionResolver.ID_GOOGLE, ConnectionPanel.GOOGLE_KEY)
-                }
-            },
-            primaryButtonLabel = stringResource(
-                if (hasKey) R.string.settings_conn_from_phone else R.string.settings_conn_enter_key,
-            ),
-            primaryButtonIcon = Icons.Outlined.QrCode2,
-            onPrimaryAction = { onOpenPanel(ConnectionPanel.GOOGLE_KEY) },
-            showCheckButton = state.googleConfigured,
-            checking = state.connTestRunning == LlmConnectionResolver.ID_GOOGLE,
-            checkEnabled = state.connTestRunning == null,
-            onCheck = { onTest(LlmConnectionResolver.ID_GOOGLE) },
-            onDeleteKey = if (hasKey) {
-                { onDeleteKey(LlmConnectionResolver.ID_GOOGLE) }
-            } else null,
-            modifier = mod,
-        )
-    }
-
     val customCard: @Composable (Modifier) -> Unit = { mod ->
         val configured = state.customConfigured
         val (checkText, checkColor) = connCheckSummary(state.connChecks[LlmConnectionResolver.ID_CUSTOM])
@@ -367,13 +302,11 @@ private fun ConnectionSlotCards(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             openRouterCard(Modifier.weight(1f).fillMaxHeight())
-            googleCard(Modifier.weight(1f).fillMaxHeight())
             customCard(Modifier.weight(1f).fillMaxHeight())
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             openRouterCard(Modifier.fillMaxWidth())
-            googleCard(Modifier.fillMaxWidth())
             customCard(Modifier.fillMaxWidth())
         }
     }

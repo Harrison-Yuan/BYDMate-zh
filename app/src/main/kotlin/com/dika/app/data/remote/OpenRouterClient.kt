@@ -144,7 +144,7 @@ class OpenRouterClient @Inject constructor(
 
     /**
      * Raw chat-completions call for the voice agent: full message history plus optional
-     * tool schemas, against any OpenAI-compatible [baseUrl] (OpenRouter, Google, or a custom
+     * tool schemas, against any OpenAI-compatible [baseUrl] (OpenRouter or a custom
      * endpoint). Returns choices[0].message (content and/or tool_calls). Failures surface
      * as Result.failure — unlike [chat], the agent needs to voice the error.
      */

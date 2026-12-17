@@ -71,9 +71,6 @@ internal fun ModelSelectionCard(state: SettingsUiState, viewModel: SettingsViewM
         if (state.openRouterConfigured) {
             add(LlmConnectionResolver.ID_OPENROUTER to "OpenRouter · ${state.openRouterModelName.ifBlank { state.openRouterModel }}")
         }
-        if (state.googleConfigured) {
-            add(LlmConnectionResolver.ID_GOOGLE to "Google · ${state.googleModel.ifBlank { LlmConnectionResolver.DEFAULT_GOOGLE_MODEL }}")
-        }
         if (state.customConfigured) {
             add(LlmConnectionResolver.ID_CUSTOM to "${state.customName.ifBlank { customTitle }} · ${state.customModel}")
         }
@@ -86,17 +83,6 @@ internal fun ModelSelectionCard(state: SettingsUiState, viewModel: SettingsViewM
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (primaryId) {
-                LlmConnectionResolver.ID_OPENROUTER -> {
-                    SettingActionRow(
-                        title = stringResource(R.string.settings_model_primary),
-                        description = state.openRouterModelName.ifBlank { state.openRouterModel }.ifBlank { null },
-                        buttonLabel = if (state.openRouterModelName.isNotBlank())
-                            stringResource(R.string.settings_openrouter_model_selected, state.openRouterModelName)
-                        else stringResource(R.string.settings_openrouter_model_pick),
-                        onClick = { viewModel.showModelPicker() },
-                        enabled = state.openRouterApiKey.isNotBlank(),
-                    )
-                }
                 LlmConnectionResolver.ID_CUSTOM -> {
                     SettingActionRow(
                         title = stringResource(R.string.settings_model_primary),
@@ -109,10 +95,17 @@ internal fun ModelSelectionCard(state: SettingsUiState, viewModel: SettingsViewM
                         Text(it, color = colors.socRed, fontSize = 12.sp, lineHeight = 16.sp)
                     }
                 }
+                // OpenRouter is the default slot, so it also carries any stale selector value
+                // left over from a retired connection before the startup migration clears it.
                 else -> {
-                    SettingInfoRow(
+                    SettingActionRow(
                         title = stringResource(R.string.settings_model_primary),
-                        description = state.googleModel.ifBlank { LlmConnectionResolver.DEFAULT_GOOGLE_MODEL },
+                        description = state.openRouterModelName.ifBlank { state.openRouterModel }.ifBlank { null },
+                        buttonLabel = if (state.openRouterModelName.isNotBlank())
+                            stringResource(R.string.settings_openrouter_model_selected, state.openRouterModelName)
+                        else stringResource(R.string.settings_openrouter_model_pick),
+                        onClick = { viewModel.showModelPicker() },
+                        enabled = state.openRouterApiKey.isNotBlank(),
                     )
                 }
             }

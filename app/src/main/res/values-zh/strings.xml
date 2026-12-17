@@ -2439,12 +2439,9 @@
     <string name="setup_step_voice">语音</string>
     <string name="setup_step_button">按键</string>
     <string name="setup_key_q_openrouter">OpenRouter 密钥</string>
-    <string name="setup_key_q_google">Google 密钥</string>
     <string name="setup_btn_q">方向盘按键</string>
     <string name="setup_btn_hint">用此按键唤醒助手。</string>
     <string name="setup_mode_offline_badge">无需联网</string>
-    <string name="setup_conn_google_title">直连 Google</string>
-    <string name="setup_conn_google_warn">并非所有国家可用：在 Google 受限地区无法连接。</string>
     <string name="setup_key_wifi_caption">手机和车机需在同一 Wi-Fi 网络</string>
     <string name="setup_key_qr_troubleshoot_hint">打不开？请关闭手机上的 VPN。如果手机连接了车机热点，请暂时关闭手机移动数据一分钟。</string>
     <string name="setup_key_no_wifi">请将车机连接 Wi-Fi 或开启热点，以便从手机发送密钥。</string>

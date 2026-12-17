@@ -125,50 +125,15 @@ class LlmAgentBackendTest {
     }
 
     @Test
-    fun `providerExtras for google streaming sets reasoning_effort minimal and stream_options`() {
-        val googleConn = LlmConnection(
-            LlmConnectionResolver.ID_GOOGLE,
-            "Google",
-            LlmConnectionResolver.GOOGLE_BASE_URL,
-            "g",
-            LlmConnectionResolver.DEFAULT_GOOGLE_MODEL,
+    fun `cachesStaticPrefix is false for a custom connection`() {
+        val customConn = LlmConnection(
+            LlmConnectionResolver.ID_CUSTOM,
+            "Своё",
+            "https://example.test/v1",
+            "k",
+            "custom-model",
         )
-        val extras = LlmAgentBackend.providerExtras(googleConn, streaming = true)!!
-        assertEquals(2, extras.length())
-        assertEquals("minimal", extras.getString("reasoning_effort"))
-        assertEquals(1, extras.getJSONObject("stream_options").length())
-        assertTrue(extras.getJSONObject("stream_options").getBoolean("include_usage"))
-        assertFalse(extras.has("reasoning"))
-        assertFalse(extras.has("provider"))
-    }
-
-    @Test
-    fun `providerExtras for google non-streaming sets only reasoning_effort minimal`() {
-        val googleConn = LlmConnection(
-            LlmConnectionResolver.ID_GOOGLE,
-            "Google",
-            LlmConnectionResolver.GOOGLE_BASE_URL,
-            "g",
-            LlmConnectionResolver.DEFAULT_GOOGLE_MODEL,
-        )
-        val extras = LlmAgentBackend.providerExtras(googleConn, streaming = false)!!
-        assertEquals(1, extras.length())
-        assertEquals("minimal", extras.getString("reasoning_effort"))
-        assertFalse(extras.has("stream_options"))
-        assertFalse(extras.has("reasoning"))
-        assertFalse(extras.has("provider"))
-    }
-
-    @Test
-    fun `cachesStaticPrefix is false for google connection`() {
-        val googleConn = LlmConnection(
-            LlmConnectionResolver.ID_GOOGLE,
-            "Google",
-            LlmConnectionResolver.GOOGLE_BASE_URL,
-            "g",
-            "gemini-3.5-flash-lite",
-        )
-        assertFalse(LlmAgentBackend.cachesStaticPrefix(googleConn))
+        assertFalse(LlmAgentBackend.cachesStaticPrefix(customConn))
     }
 
     // stream_options is only legal with stream=true — a non-streaming turn (askDetached, i.e.

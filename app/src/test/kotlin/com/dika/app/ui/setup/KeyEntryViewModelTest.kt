@@ -325,7 +325,7 @@ class KeyEntryViewModelTest {
         val oldUrl = vm.state.value.qrUrl!!
         assertEquals(200, get(oldUrl).first)
 
-        vm.open(KeySlot.GOOGLE)
+        vm.open(KeySlot.CUSTOM)
         advanceUntilIdle()
         val newUrl = vm.state.value.qrUrl!!
         assertNotEquals(oldUrl, newUrl)
@@ -373,7 +373,7 @@ class KeyEntryViewModelTest {
 
         vmA.open(KeySlot.OPENROUTER)
         advanceUntilIdle()
-        vmB.open(KeySlot.GOOGLE)
+        vmB.open(KeySlot.CUSTOM)
         advanceUntilIdle()
         val urlB = vmB.state.value.qrUrl!!
 
@@ -399,7 +399,7 @@ class KeyEntryViewModelTest {
             assertEquals(200, get("http://127.0.0.1:${sessionA.port}/k/${sessionA.token}").first)
 
             val sessionB = sessions.start(
-                slot = KeySlot.GOOGLE,
+                slot = KeySlot.CUSTOM,
                 texts = KeyPageTexts(),
                 onSubmit = { KeyDecision.Accepted("ok") },
                 onEnded = { endedB += it },
@@ -473,12 +473,12 @@ class KeyEntryViewModelTest {
             runCurrent()
             assertTrue(vm.state.value.busy)
 
-            vm.open(KeySlot.GOOGLE)
+            vm.open(KeySlot.CUSTOM)
             runCurrent()
             gate.complete(KeyOutcome.Working)
             advanceUntilIdle()
 
-            assertEquals(KeySlot.GOOGLE, vm.state.value.slot)
+            assertEquals(KeySlot.CUSTOM, vm.state.value.slot)
             assertNull(vm.state.value.result)
             assertFalse(vm.state.value.busy)
             assertEquals(0, storedCount)
