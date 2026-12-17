@@ -20,10 +20,10 @@ import org.junit.rules.TemporaryFolder
 /**
  * The mirror table and the loop that walks it.
  *
- * Order is the whole feature: a Chinese head unit reaches an academic CDN or ModelScope in seconds
- * and the GitHub origin in hours, so the mirrors must go first and the origin must survive as the
- * last resort. What is pinned here is that order and the rule that a source which serves the wrong
- * bytes is abandoned rather than accepted.
+ * Order is the whole feature: a Chinese head unit reaches its own bucket, an academic CDN or
+ * ModelScope in seconds and the GitHub origin in hours, so the mirrors must go first and the origin
+ * must survive as the last resort. What is pinned here is that order and the rule that a source
+ * which serves the wrong bytes is abandoned rather than accepted.
  */
 class ModelSourcesTest {
 
@@ -35,6 +35,8 @@ class ModelSourcesTest {
     private val paraformer =
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
             "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2"
+
+    private val BUCKET = "https://img.cosvast.com/models/"
 
     /** Answers request *n* with `bodies[min(n, last)]`; null stands for a dead mirror (HTTP 502). */
     private fun client(urls: MutableList<String>, bodies: List<ByteArray?>): OkHttpClient =
@@ -52,19 +54,43 @@ class ModelSourcesTest {
             }
             .build()
 
-    @Test fun `a github asset is offered on the proxies before the origin`() {
-        assertEquals(listOf("https://gh-proxy.com/$vad", "https://ghproxy.net/$vad", vad), ModelSources.candidates(vad))
+    @Test fun `a github asset is offered on the bucket and the proxies before the origin`() {
+        assertEquals(
+            listOf(BUCKET + "silero_vad.onnx", "https://gh-proxy.com/$vad", "https://ghproxy.net/$vad", vad),
+            ModelSources.candidates(vad),
+        )
     }
 
-    @Test fun `an archive with a ModelScope copy is offered there first and the origin stays last`() {
+    @Test fun `an archive with a ModelScope copy is offered there after the bucket and the origin stays last`() {
         val candidates = ModelSources.candidates(paraformer)
+        assertEquals(BUCKET + "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2", candidates.first())
         assertEquals(
             "https://www.modelscope.cn/models/ZhaoChaoqun/sherpa-onnx-asr-models/resolve/master/" +
                 "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2",
-            candidates.first(),
+            candidates[1],
         )
         assertEquals(paraformer, candidates.last())
         assertEquals(candidates, candidates.distinct())
+    }
+
+    /** A TTS archive is reached the same way as an ASR one: the bucket is flat and keyed by name. */
+    @Test fun `a mirrored tts archive is served from the bucket before anything else`() {
+        val aishell3 =
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-icefall-zh-aishell3.tar.bz2"
+        val candidates = ModelSources.candidates(aishell3)
+        assertEquals(BUCKET + "vits-icefall-zh-aishell3.tar.bz2", candidates.first())
+        assertEquals(aishell3, candidates.last())
+    }
+
+    /** An object nobody uploaded must not stall the download on a 404: the mirror table only ever
+     *  lists what the bucket holds, so the public mirrors stay in front of the origin as before. */
+    @Test fun `an asset the bucket does not hold is not sent there`() {
+        val notUploaded =
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/" +
+                "vits-icefall-zh-baker.tar.bz2"
+        val candidates = ModelSources.candidates(notUploaded)
+        assertFalse(candidates.any { it.startsWith(BUCKET) })
+        assertEquals(notUploaded, candidates.last())
     }
 
     /** The app's update feed and cloud endpoints are not GitHub release assets and must not be proxied. */
@@ -78,9 +104,10 @@ class ModelSourcesTest {
         val dest = tmp.newFile("archive.tar.bz2")
         val source = ModelSource(vad, GigaAmModelManager.sha256(tmp.newFile("pin").apply { writeBytes(bytes) }))
 
-        fetchModelArchive(client(urls, listOf(null, null, bytes)), source, dest) { }
+        fetchModelArchive(client(urls, listOf(null, null, null, bytes)), source, dest) { }
 
-        assertEquals(3, urls.size)
+        assertEquals(4, urls.size)
+        assertEquals(vad, urls.last())
         assertContentEquals(bytes, dest)
     }
 

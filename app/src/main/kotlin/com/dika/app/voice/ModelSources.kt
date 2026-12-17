@@ -15,13 +15,33 @@ import kotlin.coroutines.coroutineContext
  * Every archive lives on a GitHub release, and GitHub delivers a 155 MB model at roughly
  * 28 KB/s from a Chinese network (measured on the DiLink head unit's own connection and on a
  * Shenzhen desktop, 2026-12) — long enough that a download interrupted by the car's power-off
- * never finishes. The mirrors below are the domestic paths that serve the *same bytes*: an
- * academic CDN that streams GitHub release assets, and ModelScope repositories that carry a
- * copy of the upstream archive (5 MB/s measured). The origin stays last so a mirror outage,
- * a dead proxy or a rate limit costs nothing but a retry.
+ * never finishes. The mirrors below are the domestic paths that serve the *same bytes*: the
+ * project's own object storage, an academic CDN that streams GitHub release assets, and
+ * ModelScope repositories that carry a copy of the upstream archive (5 MB/s measured). The
+ * origin stays last so a mirror outage, a dead proxy or a rate limit costs nothing but a retry.
  */
 object ModelSources {
     private const val GITHUB = "https://github.com/"
+
+    /** The project's own MinIO bucket, served over a domestic CDN: 483 KB/s measured from a
+     *  Shenzhen desktop on 2026-12-18 against 12 KB/s for the same bytes through the proxy below,
+     *  which is the difference between a model that installs while the car is parked and one that
+     *  never finishes. It is first in line for the throughput and because the project controls its
+     *  availability; the flat layout keeps the asset name, like every other mirror here. */
+    private const val COSVAST = "https://img.cosvast.com/models/"
+
+    /** Files the bucket actually holds, checked on 2026-12-18: each `content-length` equals the
+     *  upstream release asset byte for byte, and `silero_vad.onnx` additionally hashes to the
+     *  [GigaAmModelManager.VAD_SHA256] digest that was pinned against GitHub, which is what shows
+     *  the copy is a verbatim mirror rather than a re-pack. A model that is not listed simply
+     *  keeps the public mirrors below, so adding an object to the bucket needs no code change to
+     *  stay correct — only to become preferred. */
+    private val COSVAST_ASSETS = setOf(
+        "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2",
+        "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2",
+        "silero_vad.onnx",
+        "vits-icefall-zh-aishell3.tar.bz2",
+    )
 
     /** Prefixes that stream any GitHub release asset. Both keep the asset path intact, so a
      *  caller can recognise the file it asked for whatever the host is. */
@@ -35,10 +55,11 @@ object ModelSources {
     )
 
     /** Candidate URLs for [url], domestic first, [url] itself always last. A URL that is not a
-     *  GitHub release asset (the app's own update feed, a cloud endpoint) is returned as is. */
+     *  mirrored model asset (the app's own update feed, a cloud endpoint) is returned as is. */
     fun candidates(url: String): List<String> {
         val name = url.substringBefore('#').substringAfterLast('/')
         val mirrors = buildList {
+            if (name in COSVAST_ASSETS) add(COSVAST + name)
             MODELSCOPE_ASSETS[name]?.let { add("$it/$name") }
             if (url.startsWith(GITHUB)) GITHUB_PROXIES.forEach { add(it + url) }
         }
