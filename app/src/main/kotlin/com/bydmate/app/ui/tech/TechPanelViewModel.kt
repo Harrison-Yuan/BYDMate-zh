@@ -53,7 +53,6 @@ class TechPanelViewModel @Inject constructor(
         observeLiveData()
         viewModelScope.launch { loadBatteryState() }
         viewModelScope.launch { loadAvgSoc() }
-        viewModelScope.launch { loadCardOrder() }
         viewModelScope.launch { loadFullCycles() }
         observeCalibrationMarks()
         observeCarStatus()
@@ -61,7 +60,7 @@ class TechPanelViewModel @Inject constructor(
         observePressureUnit()
         viewModelScope.launch {
             vehicleKindMonitor.kind.collect { kind ->
-                _uiState.update { it.copy(vehicleKind = kind, cardOrder = TechCardOrder.forKind(it.cardOrder, kind)) }
+                _uiState.update { it.copy(vehicleKind = kind) }
             }
         }
     }
@@ -92,35 +91,11 @@ class TechPanelViewModel @Inject constructor(
         _uiState.update { it.copy(openHint = if (it.openHint == key) null else key) }
     }
 
-    /**
-     * Drops [moved] into [target]'s place and persists the new order. The first completed drag
-     * also retires the hint: the driver has just proved they know the gesture. Later drags leave
-     * the flag alone — it is already set.
-     */
-    fun moveCard(moved: TechCard, target: TechCard) {
-        val next = TechCardOrder.move(_uiState.value.cardOrder, moved, target)
-        if (next == _uiState.value.cardOrder) return
-        val retireHint = _uiState.value.showOrderHint
-        _uiState.update { it.copy(cardOrder = next, showOrderHint = false) }
-        viewModelScope.launch {
-            settingsRepository.setTechCardOrder(TechCardOrder.serialize(next))
-            if (retireHint) settingsRepository.setTechOrderHintSeen()
-        }
-    }
-
-    private suspend fun loadCardOrder() {
-        val order = TechCardOrder.parse(settingsRepository.getTechCardOrder())
-        val hintSeen = settingsRepository.isTechOrderHintSeen()
-        _uiState.update {
-            it.copy(cardOrder = TechCardOrder.forKind(order, it.vehicleKind), showOrderHint = !hintSeen)
-        }
-    }
-
     private fun observeLiveData() {
         viewModelScope.launch {
             // The header's online cue must follow the transport, not a single read taken when
             // the screen opened: a car that drops off the bus keeps showing its last numbers,
-            // and coming back has to be visible too (same pairing DashboardViewModel uses).
+            // and coming back has to be visible too (so the two flows are combined, not sampled).
             TrackingService.lastData
                 .combine(TrackingService.vehicleDataConnected) { data, connected -> data to connected }
                 .collect { (data, connected) ->

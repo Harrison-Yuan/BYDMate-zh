@@ -162,7 +162,7 @@ class ThemeColorGuardTest {
     }
 
     @Test
-    fun `Batch 4 dialogs, TripTemperatureScreen, TechTyres, and TripsScreen BarChart meet Design System v5 invariants`() {
+    fun `Batch 4 dialogs and TechTyres meet Design System v5 invariants`() {
         val issues = mutableListOf<String>()
 
         for (path in BATCH_4_CLOSE_DIALOGS) {
@@ -172,28 +172,13 @@ class ThemeColorGuardTest {
             }
         }
 
-        val tripTempPath = "ui/trips/TripTemperatureScreen.kt"
-        val tripTempCode = stripComments(readGuardedFile(tripTempPath))
-        if (!BACK_CONTROL_REGEX.containsMatchIn(tripTempCode)) {
-            issues += "$tripTempPath: missing BydBackButton or SectionBackRow"
-        }
-        if (tripTempCode.contains("\"‹\"")) {
-            issues += "$tripTempPath: must not contain literal \"‹\""
-        }
-
         val techTyresPath = "ui/tech/TechTyres.kt"
         val techTyresCode = stripComments(readGuardedFile(techTyresPath))
         if (LEGACY_CAR_TOP_DRAWABLE_REGEX.containsMatchIn(techTyresCode)) {
             issues += "$techTyresPath: must not reference R.drawable.ic_tech_car_top"
         }
 
-        val tripsScreenPath = "ui/trips/TripsScreen.kt"
-        val tripsScreenCode = stripComments(readGuardedFile(tripsScreenPath))
-        val hexMatch = BARCHART_LEGACY_HEX_REGEX.find(tripsScreenCode)
-        if (hexMatch != null) {
-            issues += "$tripsScreenPath: must not contain hardcoded BarChart hex ${hexMatch.value}"
-        }
-
+        // TripTemperatureScreen and TripsScreen were deleted along with the trip tab.
         assertTrue(
             "Batch 4 Design System v5 invariants failed:\n${issues.joinToString("\n")}",
             issues.isEmpty()
@@ -352,8 +337,7 @@ class ThemeColorGuardTest {
         val BATCH_4_CLOSE_DIALOGS = listOf(
             "ui/tech/DtcScanDialog.kt",
             "ui/tech/EcuFirmwareDialog.kt",
-            "ui/tech/TyreIdsDialog.kt",
-            "ui/charges/ChargeEditDialog.kt"
+            "ui/tech/TyreIdsDialog.kt"
         )
 
         private const val LEGACY_COLOR_NAMES =
@@ -373,11 +357,6 @@ class ThemeColorGuardTest {
         val MODAL_BOTTOM_SHEET_REGEX = Regex("""\bModalBottomSheet\b""")
 
         val LEGACY_CAR_TOP_DRAWABLE_REGEX = Regex("""\bR\.drawable\.ic_tech_car_top\b""")
-
-        val BARCHART_LEGACY_HEX_REGEX = Regex(
-            """\b0x(?:FF64748B|FF1D2940|FF4ADE80|FF94A3B8|FF2A3A52)\b""",
-            RegexOption.IGNORE_CASE
-        )
 
         val RAW_HEX_COLOR_REGEX = Regex("""\bColor\s*\(\s*0x[0-9A-Fa-f]+""")
 

@@ -61,14 +61,25 @@ import com.bydmate.app.ui.theme.BydTheme
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AutomationScreen(
+    pendingVoicePhrase: String? = null,
+    onConsumePendingVoicePhrase: () -> Unit = {},
     viewModel: AutomationViewModel = hiltViewModel()
 ) {
     val colors = BydTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showPlaces by rememberSaveable { mutableStateOf(false) }
+
+    // A phrase handed over from the assistant console opens its rule straight away: landing on the
+    // rule list and making the driver press "create" again would lose the point of the hand-off.
+    LaunchedEffect(pendingVoicePhrase) {
+        val phrase = pendingVoicePhrase ?: return@LaunchedEffect
+        viewModel.openNewVoiceRule(phrase)
+        onConsumePendingVoicePhrase()
+    }
     val filtered = remember(state.rules, state.filter) {
         when (state.filter) {
             RuleFilter.ALL -> state.rules
+            RuleFilter.VOICE -> state.rules.filter { it.isVoiceRule() }
             RuleFilter.ENABLED -> state.rules.filter { it.enabled }
             RuleFilter.DISABLED -> state.rules.filter { !it.enabled }
         }
@@ -100,6 +111,7 @@ fun AutomationScreen(
                     // 40dp visible, the chip's own minimum interactive size makes the touch area 48dp.
                     val chipModifier = Modifier.heightIn(min = 40.dp)
                     AutoChip(stringResource(R.string.automation_filter_all), state.filter == RuleFilter.ALL, chipModifier) { viewModel.setFilter(RuleFilter.ALL) }
+                    AutoChip(stringResource(R.string.automation_filter_voice), state.filter == RuleFilter.VOICE, chipModifier) { viewModel.setFilter(RuleFilter.VOICE) }
                     AutoChip(stringResource(R.string.automation_filter_active), state.filter == RuleFilter.ENABLED, chipModifier) { viewModel.setFilter(RuleFilter.ENABLED) }
                     AutoChip(stringResource(R.string.automation_filter_disabled), state.filter == RuleFilter.DISABLED, chipModifier) { viewModel.setFilter(RuleFilter.DISABLED) }
                 }
@@ -141,7 +153,10 @@ fun AutomationScreen(
                     onDelete = { viewModel.requestDelete(rule.id) },
                 )
             }
-            when (state.viewMode) {
+            // An empty filter would otherwise be a blank pane with no explanation of why.
+            if (filtered.isEmpty()) {
+                EmptyFilterHint(state.filter, Modifier.fillMaxSize())
+            } else when (state.viewMode) {
                 RuleViewMode.LIST -> BoxWithConstraints(Modifier.fillMaxSize()) {
                     // Narrow windows (DiLink 3/4, split screen): the buttons give way before the text.
                     val cellWidths = labelWidths(ruleActions({}, {}, {}, true, {}).map { it.label }, ACTION_LABEL_STYLE)
@@ -319,6 +334,25 @@ fun AutomationScreen(
                 }
             },
             containerColor = colors.cardSurface
+        )
+    }
+}
+
+/** One centred line for a filter that currently matches no rule. */
+@Composable
+private fun EmptyFilterHint(filter: RuleFilter, modifier: Modifier = Modifier) {
+    val label = when (filter) {
+        RuleFilter.VOICE -> stringResource(R.string.automation_empty_voice)
+        RuleFilter.ENABLED -> stringResource(R.string.automation_empty_enabled)
+        RuleFilter.DISABLED -> stringResource(R.string.automation_empty_disabled)
+        RuleFilter.ALL -> stringResource(R.string.automation_empty_all)
+    }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Text(
+            label,
+            color = BydTheme.colors.textSecondary,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(horizontal = 32.dp),
         )
     }
 }

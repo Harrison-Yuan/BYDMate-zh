@@ -66,7 +66,11 @@ import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 
-enum class RuleFilter { ALL, ENABLED, DISABLED }
+enum class RuleFilter { ALL, VOICE, ENABLED, DISABLED }
+
+/** A rule the driver taught the assistant: it fires on a spoken phrase, not on a car signal. */
+internal fun RuleEntity.isVoiceRule(): Boolean =
+    TriggerDef.listFromJson(triggers).any { it.kind == "voice" }
 
 /** How the rule list is drawn: one compact row per rule, or a grid of cards. */
 enum class RuleViewMode {
@@ -350,6 +354,35 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
                 editing = EditingRule(
                     triggers = emptyList(),
                     actions = emptyList()
+                )
+            )
+        }
+        loadRearSeats()
+    }
+
+    /**
+     * Opens the editor on a new rule whose voice trigger already carries [phrase]. Reached from the
+     * assistant console's "teach this phrase", which is the correction loop the product was missing:
+     * a phrase the assistant got wrong used to end in the journal, and acting on it meant building a
+     * rule from scratch — a step no driver takes from the driver's seat.
+     *
+     * [phrase] is what ASR heard, not what the driver meant, so the field opens editable and prefilled:
+     * fixing two characters is the job, recalling and typing the sentence from memory would not be.
+     */
+    fun openNewVoiceRule(phrase: String) {
+        if (_uiState.value.rules.size >= MAX_RULES) {
+            showLimitMessage()
+            return
+        }
+        editorSession++
+        val trimmed = phrase.trim()
+        _uiState.update {
+            it.copy(
+                showEditor = true,
+                editing = EditingRule(
+                    name = trimmed,
+                    triggers = listOf(newVoiceTrigger(context).copy(value = trimmed)),
+                    actions = emptyList(),
                 )
             )
         }

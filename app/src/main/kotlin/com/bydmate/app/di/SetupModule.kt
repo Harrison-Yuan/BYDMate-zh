@@ -2,6 +2,8 @@ package com.bydmate.app.di
 
 import com.bydmate.app.keypage.AndroidCarLanAddressSource
 import com.bydmate.app.keypage.CarLanAddressSource
+import com.bydmate.app.ui.settings.AndroidVoiceLoopProbe
+import com.bydmate.app.ui.settings.VoiceLoopProbe
 import com.bydmate.app.ui.setup.AndroidMicPermission
 import com.bydmate.app.ui.setup.MicPermission
 import dagger.Binds
@@ -21,4 +23,8 @@ abstract class SetupModule {
     @Binds
     @Singleton
     abstract fun bindMicPermission(impl: AndroidMicPermission): MicPermission
+
+    @Binds
+    @Singleton
+    abstract fun bindVoiceLoopProbe(impl: AndroidVoiceLoopProbe): VoiceLoopProbe
 }

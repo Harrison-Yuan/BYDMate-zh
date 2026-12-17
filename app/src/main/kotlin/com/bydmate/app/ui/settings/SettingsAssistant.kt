@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -51,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -62,14 +62,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
 import com.bydmate.app.agent.CheckStatus
 import com.bydmate.app.agent.DriverMemory
 import com.bydmate.app.agent.LlmConnectionResolver
 import com.bydmate.app.cluster.DEFAULT_VOICE_KEYCODE
-import com.bydmate.app.data.automation.RouteNavigatorUris
+import com.bydmate.app.cluster.SteeringWheelKeyService
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
+import com.bydmate.app.service.TrackingService
+import com.bydmate.app.ui.openOverlayPermissionOrToast
 import com.bydmate.app.ui.components.AppAlertDialog
 import com.bydmate.app.ui.components.BydModalHeader
 import com.bydmate.app.ui.components.BydPrimaryButton
@@ -84,7 +87,7 @@ import com.bydmate.app.voice.TtsVoiceCatalog
 import com.bydmate.app.voice.VoiceLanguage
 import com.bydmate.app.voice.online.OnlineVoiceCatalog
 
-private enum class AssistantPage { MAIN, LANGUAGE, CONNECTION, VOICE, BUTTON, MORE }
+private enum class AssistantPage { MAIN, LANGUAGE, CONNECTION, VOICE, BUTTON, NATIVE }
 
 private data class KeyPillSpec(
     val icon: ImageVector,
@@ -103,13 +106,16 @@ private fun primaryKeyBlank(state: SettingsUiState, primaryId: String): Boolean 
 internal fun VoiceSettingsContent(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
+    console: AssistantConsoleViewModel,
     onNavigateToVoiceJournal: () -> Unit,
     onNavigateToAgentChat: () -> Unit,
     onOpenAssistantSetup: () -> Unit = {},
+    onTeach: (String) -> Unit = {},
     paneScrollState: ScrollState? = null,
 ) {
     val context = LocalContext.current
     var page by rememberSaveable { mutableStateOf(AssistantPage.MAIN) }
+    var advancedOpen by rememberSaveable { mutableStateOf(false) }
 
     val openPage: (AssistantPage) -> Unit = { target ->
         if (page != target) {
@@ -135,6 +141,7 @@ internal fun VoiceSettingsContent(
             viewModel.setVoiceEnabled(true)
         }
         pendingVoiceEnable = false
+        console.refresh()
     }
 
     val toggleAssistant: (Boolean) -> Unit = { on ->
@@ -151,8 +158,44 @@ internal fun VoiceSettingsContent(
         }
     }
 
+    // The console's inputs are collected here rather than read inside the view model, so that the
+    // panel recomposes the moment a service comes up or a verdict lands.
+    val serviceRunning by TrackingService.isRunning.collectAsStateWithLifecycle()
+    val adbVerdict by console.adbVerdict.collectAsStateWithLifecycle()
+    val adbChecking by console.adbChecking.collectAsStateWithLifecycle()
+    val probes by console.probes.collectAsStateWithLifecycle()
+    val a11yConnected by SteeringWheelKeyService.connected.collectAsStateWithLifecycle()
+    val voiceUi by console.voiceState.collectAsStateWithLifecycle()
+    val lastRound by console.lastRound.collectAsStateWithLifecycle()
+    val keyLive = a11yConnected || probes.keyInterceptorLive
+    val readiness = console.readinessOf(
+        state = state,
+        serviceRunning = serviceRunning,
+        adbVerdict = adbVerdict,
+        adbChecking = adbChecking,
+        keyInterceptorLive = keyLive,
+        probes = probes,
+    )
+
     when (page) {
         AssistantPage.MAIN -> {
+            VoiceReadinessPanel(
+                readiness = readiness,
+                onFix = { item ->
+                    when (item) {
+                        ReadinessItem.SERVICE -> TrackingService.start(context, "assistant-console")
+                        ReadinessItem.ADB_CHANNEL -> console.recheckAdb()
+                        ReadinessItem.KEY_INTERCEPTOR -> console.repairKeyInterceptor()
+                        ReadinessItem.NATIVE_ASSISTANT -> openPage(AssistantPage.NATIVE)
+                        ReadinessItem.MICROPHONE ->
+                            audioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        ReadinessItem.OVERLAY -> context.openOverlayPermissionOrToast()
+                        ReadinessItem.RECOGNITION, ReadinessItem.SPEECH ->
+                            openPage(AssistantPage.LANGUAGE)
+                        ReadinessItem.AGENT -> openPage(AssistantPage.CONNECTION)
+                    }
+                },
+            )
             AssistantStatusCard(
                 state = state,
                 onToggleAssistant = toggleAssistant,
@@ -162,9 +205,26 @@ internal fun VoiceSettingsContent(
                 },
                 onOpenPage = openPage,
             )
-            SectionHeader(text = stringResource(R.string.settings_assistant_persona_header))
-            AssistantPersonaAndMemory(state = state, viewModel = viewModel)
-            AssistantMoreRow(onClick = { openPage(AssistantPage.MORE) })
+            RecentRoundCard(
+                live = voiceUi,
+                lastRound = lastRound,
+                onTeach = onTeach,
+                onOpenJournal = onNavigateToVoiceJournal,
+            )
+            AdvancedEntryRow(
+                opened = advancedOpen,
+                onToggle = { advancedOpen = !advancedOpen },
+            )
+            if (advancedOpen) {
+                AssistantMoreContent(
+                    state = state,
+                    viewModel = viewModel,
+                    onNavigateToVoiceJournal = onNavigateToVoiceJournal,
+                    onNavigateToAgentChat = onNavigateToAgentChat,
+                )
+                SectionHeader(text = stringResource(R.string.settings_assistant_persona_header))
+                AssistantPersonaAndMemory(state = state, viewModel = viewModel)
+            }
         }
         AssistantPage.LANGUAGE -> AssistantLanguagePage(
             state = state,
@@ -188,12 +248,54 @@ internal fun VoiceSettingsContent(
             viewModel = viewModel,
             onBack = { openPage(AssistantPage.MAIN) },
         )
-        AssistantPage.MORE -> AssistantMorePage(
+        AssistantPage.NATIVE -> NativeAssistantPage(
             state = state,
             viewModel = viewModel,
             onBack = { openPage(AssistantPage.MAIN) },
-            onNavigateToVoiceJournal = onNavigateToVoiceJournal,
-            onNavigateToAgentChat = onNavigateToAgentChat,
+        )
+    }
+}
+
+/**
+ * The collapsed-by-default gate to everything that is configuration rather than operation: model
+ * downloads, the spoken-voice picker, debugging, persona and memory. Left open across a visit to a
+ * sub-page, so coming back from a model download does not fold the section the driver was reading.
+ */
+@Composable
+private fun AdvancedEntryRow(opened: Boolean, onToggle: () -> Unit) {
+    val colors = BydTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.cardSurfaceElevated)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.assistant_advanced_header),
+                color = colors.textPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stringResource(R.string.assistant_advanced_hint),
+                color = colors.textSecondary,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = colors.textMuted,
+            modifier = Modifier
+                .size(24.dp)
+                .rotate(if (opened) 90f else 0f),
         )
     }
 }
@@ -632,29 +734,6 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
                     }
                 }
             }
-            SettingDivider()
-            // AMap is appended last on purpose: the chip index is what these ids map to, so
-            // inserting it earlier would silently re-point an existing saved choice.
-            val routeNavigatorIds = listOf(
-                RouteNavigatorUris.YANDEX,
-                RouteNavigatorUris.DGIS,
-                RouteNavigatorUris.MAPS,
-                RouteNavigatorUris.WAZE,
-                RouteNavigatorUris.AMAP,
-            )
-            SettingChipRow(
-                title = stringResource(R.string.settings_route_navigator_label),
-                description = stringResource(R.string.settings_route_navigator_hint),
-                options = listOf(
-                    stringResource(R.string.settings_route_navigator_yandex),
-                    stringResource(R.string.settings_route_navigator_dgis),
-                    stringResource(R.string.settings_route_navigator_maps),
-                    stringResource(R.string.settings_route_navigator_waze),
-                    stringResource(R.string.settings_route_navigator_amap),
-                ),
-                selectedIndex = routeNavigatorIds.indexOf(state.routeNavigator).coerceAtLeast(0),
-                onSelect = { viewModel.setRouteNavigator(routeNavigatorIds[it]) },
-            )
         }
     }
 
@@ -884,55 +963,4 @@ private fun DriverMemoryEditDialog(
             }
         } else null,
     )
-}
-
-@Composable
-private fun AssistantMoreRow(onClick: () -> Unit) {
-    val colors = BydTheme.colors
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = colors.cardSurfaceElevated,
-        border = BorderStroke(1.dp, colors.cardBorder),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Tune,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(24.dp),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_assistant_more_title),
-                    color = colors.textPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringResource(R.string.settings_assistant_more_hint),
-                    color = colors.textMuted,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
 }

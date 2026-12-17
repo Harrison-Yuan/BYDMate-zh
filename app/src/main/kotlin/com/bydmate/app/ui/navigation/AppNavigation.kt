@@ -35,11 +35,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Route
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -82,22 +79,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import com.bydmate.app.data.docs.ChangelogBadgePolicy
 import com.bydmate.app.data.local.LocalePreferences
-import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.service.UpdateChecker
-import com.bydmate.app.ui.charges.ChargesPeriod
-import com.bydmate.app.ui.charges.ChargesScreen
 import com.bydmate.app.ui.automation.AutomationScreen
 import com.bydmate.app.ui.components.BydModalHeader
-import com.bydmate.app.ui.dashboard.DashboardScreen
 import com.bydmate.app.ui.docs.ChangelogScreen
 import com.bydmate.app.ui.docs.DocsNavigationTarget
 import com.bydmate.app.ui.docs.UserGuideScreen
+import com.bydmate.app.ui.settings.AssistantTabScreen
 import com.bydmate.app.ui.settings.DonateDialog
 import com.bydmate.app.ui.settings.DonateEntry
-import com.bydmate.app.ui.settings.DonationReminder
 import com.bydmate.app.ui.settings.SettingsDestination
 import com.bydmate.app.ui.settings.SettingsScreen
 import com.bydmate.app.ui.settings.SettingsSearchIndex
@@ -107,8 +100,6 @@ import com.bydmate.app.ui.settings.UpdateState
 import com.bydmate.app.ui.setup.AssistantSetupScreen
 import com.bydmate.app.ui.theme.BydTheme
 import com.bydmate.app.ui.theme.ScaledDialogContent
-import com.bydmate.app.ui.trips.TripPeriod
-import com.bydmate.app.ui.trips.TripsScreen
 import com.bydmate.app.ui.welcome.WelcomeScreen
 import com.bydmate.app.ui.yearinreview.YearInReviewScreen
 
@@ -124,14 +115,20 @@ private const val ROUTE_INAPP_CHANGELOG = "inapp_changelog"
 private const val ROUTE_INAPP_GUIDE = "inapp_guide"
 private const val ROUTE_YEAR_IN_REVIEW = "year_in_review_2026"
 
+/**
+ * The three entries the app has. BYDMate is the replacement for the car's own voice assistant, so
+ * what a driver opens is the assistant, what they taught it, and configuration — not a second
+ * instrument cluster: the head unit already shows state, trips and charging, and those readings reach
+ * the driver through the assistant's query tools instead.
+ */
 enum class Screen(val route: String, val labelRes: Int, val icon: ImageVector) {
-    Dashboard("dashboard", R.string.nav_tab_dashboard, Icons.Outlined.Home),
-    Tech("tech_panel", R.string.tech_title, Icons.Outlined.DirectionsCar),
-    Trips("trips", R.string.nav_tab_trips, Icons.Outlined.Route),
-    Charges("charges", R.string.nav_tab_charges, Icons.Outlined.BatteryChargingFull),
+    Assistant("assistant", R.string.settings_section_assistant_title, Icons.Outlined.Mic),
     Automation("automation", R.string.nav_tab_automation, Icons.Outlined.Bolt),
     Settings("settings", R.string.nav_tab_settings, Icons.Outlined.Settings)
 }
+
+/** Bottom navigation entries; all three are tabs. */
+private val NavTabs = Screen.entries
 
 @Composable
 fun AppNavigation(
@@ -145,7 +142,7 @@ fun AppNavigation(
     var startDestination by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        startDestination = if (settingsRepository.isSetupCompleted()) "dashboard" else "welcome"
+        startDestination = if (settingsRepository.isSetupCompleted()) Screen.Assistant.route else "welcome"
     }
 
     if (startDestination == null) return // Loading
@@ -174,7 +171,7 @@ fun AppNavigation(
         showUpdateBadge = ChangelogBadgePolicy.evaluateAndSeedIfCleanInstall(
             localePrefs = localePrefs,
             currentVersion = currentAppVersion,
-            setupCompleted = startDestination == "dashboard",
+            setupCompleted = startDestination == Screen.Assistant.route,
             isUpgrade = isUpgradeInstall,
         )
     }
@@ -182,20 +179,6 @@ fun AppNavigation(
         localePrefs.setLastSeenChangelogVersion(currentAppVersion)
         showUpdateBadge = false
     }
-    // Donation prompt: from the second entry of a new version onward (the first entry is taken
-    // by the post-install reminder), at most once per version, never after opt-out. Shown
-    // before the update dialog — support first, then offer the update once it is dismissed.
-    var showDonation by remember { mutableStateOf(false) }
-    LaunchedEffect(startDestination) {
-        if (startDestination == "dashboard" &&
-            UpdateChecker.getLastSeenVersion(autoCheckContext) == currentAppVersion &&
-            DonationReminder.shouldShow(autoCheckContext, currentAppVersion)
-        ) {
-            DonationReminder.markSeen(autoCheckContext, currentAppVersion)
-            showDonation = true
-        }
-    }
-
     LaunchedEffect(Unit) {
         if (!UpdateChecker.isAutoCheckEnabled(autoCheckContext)) return@LaunchedEffect
         try {
@@ -208,7 +191,7 @@ fun AppNavigation(
             // тихо игнорируем — оффлайн, rate-limit и т.п.
         }
     }
-    if (!showDonation) autoUpdateState?.let { dialogState ->
+    autoUpdateState?.let { dialogState ->
         UpdateDialog(
             currentVersion = currentAppVersion,
             state = dialogState,
@@ -254,17 +237,6 @@ fun AppNavigation(
         )
     }
 
-    if (showDonation) {
-        DonateDialog(
-            entry = DonateEntry.AUTO,
-            onDismiss = { showDonation = false },
-            onAlreadySupported = {
-                DonationReminder.setOptedOut(autoCheckContext)
-                showDonation = false
-            },
-        )
-    }
-
     val hideBottomBar = currentDestination?.route == "welcome" ||
         currentDestination?.route == ROUTE_ASSISTANT_SETUP ||
         currentDestination?.route == ROUTE_INAPP_CHANGELOG ||
@@ -275,17 +247,16 @@ fun AppNavigation(
     // "welcome" which is popped on finish, so findStartDestination() misses and piles up duplicates.
     val switchTab: (String) -> Unit = { route ->
         navController.navigate(route) {
-            popUpTo(Screen.Dashboard.route) {
+            popUpTo(Screen.Assistant.route) {
                 saveState = true
             }
             launchSingleTop = true
             restoreState = true
         }
     }
-    var pendingTripsPeriod by remember { mutableStateOf<TripPeriod?>(null) }
-    var pendingTripDetail by remember { mutableStateOf<TripEntity?>(null) }
-    var pendingChargesPeriod by remember { mutableStateOf<ChargesPeriod?>(null) }
     var pendingSettingsDestination by remember { mutableStateOf<SettingsDestination?>(null) }
+    // A phrase the assistant got wrong, handed from the console to Automation to turn into a rule.
+    var pendingVoicePhrase by remember { mutableStateOf<String?>(null) }
 
     val colors = BydTheme.colors
     if (useRail) {
@@ -314,14 +285,10 @@ fun AppNavigation(
                     navController = navController,
                     startDestination = startDestination!!,
                     switchTab = switchTab,
-                    pendingTripsPeriod = pendingTripsPeriod,
-                    onSetPendingTripsPeriod = { pendingTripsPeriod = it },
-                    pendingTripDetail = pendingTripDetail,
-                    onSetPendingTripDetail = { pendingTripDetail = it },
-                    pendingChargesPeriod = pendingChargesPeriod,
-                    onSetPendingChargesPeriod = { pendingChargesPeriod = it },
                     pendingSettingsDestination = pendingSettingsDestination,
                     onSetPendingSettingsDestination = { pendingSettingsDestination = it },
+                    pendingVoicePhrase = pendingVoicePhrase,
+                    onSetPendingVoicePhrase = { pendingVoicePhrase = it },
                     showUpdateBadge = showUpdateBadge,
                     onMarkChangelogSeen = markChangelogSeen,
                     modifier = Modifier.fillMaxSize(),
@@ -345,7 +312,7 @@ fun AppNavigation(
                         modifier = Modifier.height(navBarHeight),
                         containerColor = colors.navBarBackground
                     ) {
-                        Screen.entries.forEach { screen ->
+                        NavTabs.forEach { screen ->
                             NavigationBarItem(
                                 icon = {
                                     NavTabIconBox(
@@ -383,14 +350,10 @@ fun AppNavigation(
                 navController = navController,
                 startDestination = startDestination!!,
                 switchTab = switchTab,
-                pendingTripsPeriod = pendingTripsPeriod,
-                onSetPendingTripsPeriod = { pendingTripsPeriod = it },
-                pendingTripDetail = pendingTripDetail,
-                onSetPendingTripDetail = { pendingTripDetail = it },
-                pendingChargesPeriod = pendingChargesPeriod,
-                onSetPendingChargesPeriod = { pendingChargesPeriod = it },
                 pendingSettingsDestination = pendingSettingsDestination,
                 onSetPendingSettingsDestination = { pendingSettingsDestination = it },
+                pendingVoicePhrase = pendingVoicePhrase,
+                onSetPendingVoicePhrase = { pendingVoicePhrase = it },
                 showUpdateBadge = showUpdateBadge,
                 onMarkChangelogSeen = markChangelogSeen,
                 modifier = Modifier.padding(paddingValues),
@@ -463,7 +426,7 @@ private fun AppNavigationRail(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Screen.entries.forEach { screen ->
+                    NavTabs.forEach { screen ->
                         renderRailItem(screen, Modifier.heightIn(min = 56.dp))
                     }
                 }
@@ -472,7 +435,7 @@ private fun AppNavigationRail(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Screen.entries.forEach { screen ->
+                    NavTabs.forEach { screen ->
                         renderRailItem(screen, Modifier.weight(1f))
                     }
                 }
@@ -530,14 +493,10 @@ private fun AppNavHost(
     navController: NavHostController,
     startDestination: String,
     switchTab: (String) -> Unit,
-    pendingTripsPeriod: TripPeriod?,
-    onSetPendingTripsPeriod: (TripPeriod?) -> Unit,
-    pendingTripDetail: TripEntity?,
-    onSetPendingTripDetail: (TripEntity?) -> Unit,
-    pendingChargesPeriod: ChargesPeriod?,
-    onSetPendingChargesPeriod: (ChargesPeriod?) -> Unit,
     pendingSettingsDestination: SettingsDestination?,
     onSetPendingSettingsDestination: (SettingsDestination?) -> Unit,
+    pendingVoicePhrase: String?,
+    onSetPendingVoicePhrase: (String?) -> Unit,
     showUpdateBadge: Boolean,
     onMarkChangelogSeen: () -> Unit,
     modifier: Modifier = Modifier,
@@ -550,7 +509,7 @@ private fun AppNavHost(
         composable("welcome") {
             WelcomeScreen(
                 onComplete = { openAssistantSetup ->
-                    navController.navigate(Screen.Dashboard.route) {
+                    navController.navigate(Screen.Assistant.route) {
                         popUpTo("welcome") { inclusive = true }
                     }
                     if (openAssistantSetup) {
@@ -566,65 +525,34 @@ private fun AppNavHost(
                 },
             )
         }
-        composable(Screen.Dashboard.route) {
-            val openSettingsTab = { switchTab(Screen.Settings.route) }
-            val openSettingsStatus = {
-                onSetPendingSettingsDestination(SettingsDestination(SettingsSection.STATUS))
-                switchTab(Screen.Settings.route)
-            }
-            val openTechTab = { switchTab(Screen.Tech.route) }
-            DashboardScreen(
-                onOpenTechPanel = openTechTab,
-                onOpenSettings = openSettingsStatus,
-                // Settings first: the periods screen takes its view model from that entry,
-                // and Back lands on Settings.
-                onOpenTariffPeriods = {
-                    openSettingsTab()
-                    // The restored Settings stack may already end on the periods screen.
-                    navController.navigate("tariff_periods") { launchSingleTop = true }
+        composable(Screen.Assistant.route) {
+            AssistantTabScreen(
+                onNavigateToAgentChat = { navController.navigate("agent_chat") },
+                onNavigateToVoiceJournal = { navController.navigate("voice_journal") },
+                onOpenAssistantSetup = {
+                    navController.navigate(ROUTE_ASSISTANT_SETUP) { launchSingleTop = true }
                 },
-                onOpenTrips = { period ->
-                    onSetPendingTripsPeriod(period.toTripPeriod())
-                    switchTab(Screen.Trips.route)
-                },
-                onOpenTripDetail = { trip ->
-                    onSetPendingTripDetail(trip)
-                    switchTab(Screen.Trips.route)
-                },
-                onOpenCharges = { period ->
-                    onSetPendingChargesPeriod(period.toChargesPeriod())
-                    switchTab(Screen.Charges.route)
-                },
-                onOpenTemperature = {
-                    switchTab(Screen.Trips.route)
-                    navController.navigate("trip_temperature") { launchSingleTop = true }
-                },
-                onOpenYearInReview = {
-                    navController.navigate(ROUTE_YEAR_IN_REVIEW) { launchSingleTop = true }
+                // "Teach this phrase": jump to Automation with the heard phrase prefilled into a new
+                // voice-trigger rule. This is the correction loop -- the alternative today is finding
+                // the phrase in the journal, then building the rule from scratch.
+                onTeach = { phrase ->
+                    onSetPendingVoicePhrase(phrase)
+                    switchTab(Screen.Automation.route)
                 },
             )
         }
-        composable(Screen.Trips.route) {
-            TripsScreen(
-                onOpenTemperature = { navController.navigate("trip_temperature") },
-                pendingPeriod = pendingTripsPeriod,
-                onConsumePendingPeriod = { onSetPendingTripsPeriod(null) },
-                pendingTrip = pendingTripDetail,
-                onConsumePendingTrip = { onSetPendingTripDetail(null) },
+        composable(Screen.Automation.route) {
+            AutomationScreen(
+                pendingVoicePhrase = pendingVoicePhrase,
+                onConsumePendingVoicePhrase = { onSetPendingVoicePhrase(null) },
             )
         }
-        composable(Screen.Charges.route) {
-            ChargesScreen(
-                pendingPeriod = pendingChargesPeriod,
-                onConsumePendingPeriod = { onSetPendingChargesPeriod(null) },
-            )
-        }
-        composable(Screen.Automation.route) { AutomationScreen() }
         composable(Screen.Settings.route) {
             SettingsScreen(
                 onNavigateToAgentChat = { navController.navigate("agent_chat") },
                 onNavigateToVoiceJournal = { navController.navigate("voice_journal") },
                 onNavigateToTariffPeriods = { navController.navigate("tariff_periods") },
+                onOpenAssistantTab = { switchTab(Screen.Assistant.route) },
                 onOpenAssistantSetup = {
                     navController.navigate(ROUTE_ASSISTANT_SETUP) { launchSingleTop = true }
                 },
@@ -687,17 +615,13 @@ private fun AppNavHost(
             YearInReviewScreen(onBack = { navController.popBackStack() })
         }
         composable(ROUTE_ASSISTANT_SETUP) { entry ->
-            val settingsEntry = remember(entry) { navController.getBackStackEntry(Screen.Settings.route) }
+            val settingsEntry = remember(entry) {
+                runCatching { navController.getBackStackEntry(Screen.Settings.route) }.getOrNull() ?: entry
+            }
             AssistantSetupScreen(
                 settingsVm = hiltViewModel(settingsEntry),
                 onClose = { navController.popBackStack() },
             )
-        }
-        composable("trip_temperature") {
-            com.bydmate.app.ui.trips.TripTemperatureScreen(onBack = { navController.popBackStack() })
-        }
-        composable(Screen.Tech.route) {
-            com.bydmate.app.ui.tech.TechPanelScreen()
         }
         composable("tariff_periods") { entry ->
             // The settings entry's own view model: the periods list, the recalc status and

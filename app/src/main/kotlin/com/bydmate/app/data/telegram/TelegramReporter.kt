@@ -552,7 +552,7 @@ class TelegramReporter @Inject constructor(
         return totals
     }
 
-    /** TRIP [n] as the dashboard shows it now (DashboardViewModel.collectTripCounter, read once). */
+    /** TRIP [n] as the app computes it, from the reset markers (read once per report). */
     private suspend fun tripCounter(n: Int, tariff: Double, session: LiveSessionSnapshot): TripCounterUi? {
         val reset = tripCounterResets.state(n).value ?: return null
         val stats = tripDao.observeCounterStats(reset.resetTs, session.startedAt ?: Long.MAX_VALUE).first()

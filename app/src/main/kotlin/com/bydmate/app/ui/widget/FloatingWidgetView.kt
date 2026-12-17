@@ -488,6 +488,6 @@ private fun severity(s: Status): Int = when (s) {
     Status.CRIT -> 2
 }
 
-// Same coloring as DashboardScreen's SOC ring and the widget border (BatteryThresholds).
+// Same coloring as the widget border (BatteryThresholds).
 private fun socColor(soc: Int?, colors: BydColors): Color =
     if (soc == null) colors.textMuted else componentsSocColor(soc, colors)

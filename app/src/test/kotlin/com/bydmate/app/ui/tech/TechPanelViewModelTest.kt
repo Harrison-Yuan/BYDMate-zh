@@ -61,9 +61,6 @@ class TechPanelViewModelTest {
 
     @Before fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        savedOrder = ""
-        hintSeen = false
-        hintFlagWrites = 0
         chargeLog.value = emptyList()
         dtcScanState = MutableStateFlow(DtcScanState())
     }
@@ -95,7 +92,7 @@ class TechPanelViewModelTest {
             .get(null) as MutableStateFlow<DiParsData?>
     }
 
-    /** The scan repository the Diagnostics card reads; [dtcScanState] is the state it reports. */
+    /** The scan repository the diagnostics block reads; [dtcScanState] is the state it reports. */
     private var dtcScanState = MutableStateFlow(DtcScanState())
 
     private fun dtcRepo(): DtcScanRepository = mockk<DtcScanRepository>(relaxed = true).also {
@@ -121,20 +118,10 @@ class TechPanelViewModelTest {
         return ViewModelProvider(store, factory)[TechPanelViewModel::class.java]
     }
 
-    /** The two settings rows the card order lives in, kept in memory across reads and writes. */
-    private var savedOrder = ""
-    private var hintSeen = false
-    private var hintFlagWrites = 0
-
     /** The live charge log the calibration rows observe. */
     private val chargeLog = MutableStateFlow<List<ChargeEntity>>(emptyList())
 
-    private fun settings(): SettingsRepository = mockk<SettingsRepository>(relaxed = true).also { r ->
-        coEvery { r.getTechCardOrder() } answers { savedOrder }
-        coEvery { r.setTechCardOrder(any()) } answers { savedOrder = firstArg() }
-        coEvery { r.isTechOrderHintSeen() } answers { hintSeen }
-        coEvery { r.setTechOrderHintSeen() } answers { hintFlagWrites++; hintSeen = true }
-    }
+    private fun settings(): SettingsRepository = mockk<SettingsRepository>(relaxed = true)
 
     /** The stock provider as the screen sees it: a snapshot, or null when the car has none. */
     private fun carStatusReader(snapshot: CarServiceStatus?): CarStatusReader = mockk<CarStatusReader>().also {
@@ -180,23 +167,6 @@ class TechPanelViewModelTest {
 
     // --- null mapping -------------------------------------------------------
 
-    /** A firmware that answers nothing leaves every card hidden, which is what drives the
-     *  «Машина не отдаёт эти данные» placeholder. */
-    @Test
-    fun `without any live value every card is hidden`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        val state = vm.uiState.value
-        assertFalse(state.showBatteryNow)
-        assertFalse(state.showLimitsAndCells)
-        assertFalse(state.showMotors)
-        assertFalse(state.showClimate)
-        assertFalse(state.showTyres)
-        assertFalse(state.showHistory)
-        assertFalse(state.hasAnyCard)
-    }
-
     /** The header cue follows the live transport flag, both ways — it must not stay on the
      *  value the on-open autoservice read happened to see. */
     @Test
@@ -238,17 +208,11 @@ class TechPanelViewModelTest {
         assertEquals(52, state.avgSocSinceCharge)
         assertEquals(58, state.avgSocAllTime)
         assertEquals(true, state.autoserviceOnline)
-        assertTrue("SoH alone must open the battery card", state.showBatteryNow)
-        assertTrue(state.showHistory)
-        assertTrue(state.hasAnyCard)
-        // Nothing live arrived, so the vehicle-side cards stay hidden.
-        assertFalse(state.showMotors)
-        assertFalse(state.showTyres)
     }
 
-    /** The BMS remaining energy rides the poll snapshot, and alone it opens the battery card. */
+    /** The BMS remaining energy rides the poll snapshot and reaches its own row value. */
     @Test
-    fun `remaining energy from the poll snapshot reaches the battery card`() = runTest {
+    fun `remaining energy from the poll snapshot reaches the state`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
         assertNull(vm.uiState.value.remainKwh)
@@ -257,7 +221,6 @@ class TechPanelViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(72.0, vm.uiState.value.remainKwh!!, 0.001)
-        assertTrue("remaining energy alone must open the battery card", vm.uiState.value.showBatteryNow)
     }
 
     /**
@@ -296,7 +259,6 @@ class TechPanelViewModelTest {
         assertNull(state.remainKwh)
         assertNull(state.inverterTempRear)
         assertEquals(12, state.motorTempRear)
-        assertTrue(state.showBatteryNow)
     }
 
     /** #426: a Qin L DM-i drive, the front motor spinning while the rear axle answers readable zeros. */
@@ -327,7 +289,6 @@ class TechPanelViewModelTest {
         assertNull(state.inverterTempRear)
         assertEquals(20, state.motorTempFront)
         assertEquals(0, state.motorRpmRear)
-        assertTrue(state.showMotors)
     }
 
     @Test
@@ -345,7 +306,7 @@ class TechPanelViewModelTest {
 
     /** Leopard 3, 2026-09-23 on the car: SoC 63%, the BMS reports 42.9 kWh — shown as is. */
     @Test
-    fun `a real remaining energy still reaches the battery card`() = runTest {
+    fun `a real remaining energy still reaches the state`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -436,16 +397,6 @@ class TechPanelViewModelTest {
         assertNull(TechPanelUiState(cellMax = 3.312).cellDelta)
     }
 
-    /** One live reading is enough to draw its card; the others stay hidden. */
-    @Test
-    fun `a single live reading opens only its own card`() {
-        val state = TechPanelUiState(compressorW = 576)
-        assertTrue(state.showClimate)
-        assertFalse(state.showBatteryNow)
-        assertFalse(state.showMotors)
-        assertTrue(state.hasAnyCard)
-    }
-
     /** Idle reads -1 from the front motor fid; reverse really is negative and must survive. */
     @Test
     fun `idle rpm shows as zero and reverse keeps its sign`() {
@@ -496,119 +447,6 @@ class TechPanelViewModelTest {
         assertNull(motorSplitPercent(null, null))
         assertNull(motorSplitPercent(1.0f, null))
         assertNull(motorSplitPercent(null, 1.0f))
-    }
-
-    /** The motor currents alone are enough to draw the motors card. */
-    @Test
-    fun `motor currents open the motors card`() {
-        assertTrue(TechPanelUiState(motorCurrentFront = 7.9f, motorCurrentRear = 45.3f).showMotors)
-    }
-
-    // --- card order ---------------------------------------------------------
-
-    @Test
-    fun `without a saved order the cards keep their factory places`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(TechCardOrder.DEFAULT, vm.uiState.value.cardOrder)
-        assertTrue("first open must explain the gesture", vm.uiState.value.showOrderHint)
-    }
-
-    @Test
-    fun `a saved order is restored on open`() = runTest {
-        savedOrder = "tyres,motors,battery_now,limits,history,climate"
-        hintSeen = true
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(
-            listOf(
-                TechCard.CAR_STATE, TechCard.MOTORS, TechCard.BATTERY_NOW,
-                TechCard.LIMITS, TechCard.HISTORY, TechCard.DIAGNOSTICS,
-            ),
-            vm.uiState.value.cardOrder,
-        )
-        assertFalse("the hint is retired once a drag has happened", vm.uiState.value.showOrderHint)
-    }
-
-    /** A version that adds a card must not drop it just because the stored order predates it;
-     *  an id that no longer exists must not crash the screen either. */
-    @Test
-    fun `cards missing from the saved order are appended, unknown ids ignored`() = runTest {
-        savedOrder = "tyres,ghost_card,motors"
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(
-            listOf(
-                TechCard.CAR_STATE, TechCard.MOTORS, TechCard.BATTERY_NOW,
-                TechCard.LIMITS, TechCard.HISTORY, TechCard.DIAGNOSTICS,
-            ),
-            vm.uiState.value.cardOrder,
-        )
-    }
-
-    @Test
-    fun `a drag persists the new order and retires the hint`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        vm.moveCard(TechCard.CAR_STATE, TechCard.BATTERY_NOW)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(TechCard.CAR_STATE, vm.uiState.value.cardOrder.first())
-        assertEquals("climate,battery_now,limits,history,motors,diagnostics", savedOrder)
-        assertTrue(hintSeen)
-        assertFalse(vm.uiState.value.showOrderHint)
-
-        // The flag is already set: a second drag must not write it again.
-        vm.moveCard(TechCard.DIAGNOSTICS, TechCard.CAR_STATE)
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(1, hintFlagWrites)
-    }
-
-    /** Hidden cards drop out of the grid but keep their place in the stored order. */
-    @Test
-    fun `only the cards with data are laid out`() {
-        val state = TechPanelUiState(
-            cardOrder = listOf(
-                TechCard.CAR_STATE, TechCard.MOTORS, TechCard.BATTERY_NOW,
-                TechCard.LIMITS, TechCard.HISTORY, TechCard.DIAGNOSTICS,
-            ),
-            motorRpmFront = 1200,
-            soc = 43,
-        )
-        assertEquals(listOf(TechCard.MOTORS, TechCard.BATTERY_NOW), state.visibleCards)
-    }
-
-    /** DM-i (#184): a hybrid gets the fuel card appended to an order saved before it, and a drag stores it. */
-    @Test
-    fun `a hybrid appends the fuel card to the saved order and persists it`() = runTest {
-        savedOrder = "tyres,motors,battery_now,limits,history,climate"
-        val vm = buildViewModel(kind = com.bydmate.app.data.nativestack.VehicleKind.HYBRID)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(TechCard.FUEL, vm.uiState.value.cardOrder.last())
-        vm.moveCard(TechCard.FUEL, TechCard.CAR_STATE)
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals("fuel,climate,motors,battery_now,limits,history,diagnostics", savedOrder)
-    }
-
-    /** DM-i (#184): the fuel card needs a confirmed hybrid; an EV never lays it out. */
-    @Test
-    fun `the fuel card shows only on a hybrid with a fuel reading`() {
-        val withFuel = TechPanelUiState(fuelPercent = 54, fuelRangeKm = 512)
-        assertFalse(withFuel.copy(vehicleKind = com.bydmate.app.data.nativestack.VehicleKind.EV).showFuel)
-        assertFalse(withFuel.copy(vehicleKind = com.bydmate.app.data.nativestack.VehicleKind.UNKNOWN).showFuel)
-        assertTrue(withFuel.copy(vehicleKind = com.bydmate.app.data.nativestack.VehicleKind.HYBRID).showFuel)
-        assertFalse(TechPanelUiState(vehicleKind = com.bydmate.app.data.nativestack.VehicleKind.HYBRID).showFuel)
-    }
-
-    @Test
-    fun `an EV keeps today's visible cards`() {
-        val state = TechPanelUiState(motorRpmFront = 1200, soc = 43)
-        assertEquals(listOf(TechCard.BATTERY_NOW, TechCard.MOTORS), state.visibleCards)
     }
 
     // --- full cycles --------------------------------------------------------
@@ -666,20 +504,6 @@ class TechPanelViewModelTest {
         assertNull(vm.uiState.value.bmsLifetimeKwhForCycles)
     }
 
-    /** The row moved into «Батарея · история», so a car whose only number is the logged sum
-     *  must still open that card — otherwise the cycles would disappear with it. */
-    @Test
-    fun `logged charges alone open the history card`() = runTest {
-        val vm = buildViewModel(
-            lifetimeCharged = LifetimeChargingStats(totalKwhAdded = 1557.0, acKwh = 1557.0, dcKwh = 0.0, sessionCount = 40),
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        val state = vm.uiState.value
-        assertNull(state.lifetimeKwh)
-        assertTrue(state.showHistory)
-    }
-
     /** The unplug catch-up lands the charge row up to ~30 s after the gun comes out; a screen
      *  opened in that window must pick the row up instead of keeping the previous full charge. */
     @Test
@@ -707,29 +531,6 @@ class TechPanelViewModelTest {
         val vm = buildViewModel(carStatus = carStatus)
         testDispatcher.scheduler.advanceUntilIdle()
         return vm.uiState.value
-    }
-
-    @Test
-    fun `car-state card shows from tyres alone or climate alone`() = runTest {
-        val cases = listOf(
-            "tyres alone" to noData.copy(tirePressFL = 245),
-            "climate alone" to noData.copy(insideTemp = 22),
-        )
-        for ((label, data) in cases) {
-            assertTrue("case: $label", openWith(data).isVisible(TechCard.CAR_STATE))
-        }
-    }
-
-    @Test
-    fun `car-state card shows from pm25 alone`() = runTest {
-        liveDataFlow().value = noData
-        val vm = buildViewModel(pm25 = pm25Reader(Pm25(8, null, 1, null)))
-        backgroundScope.launch { vm.pollPm25() }
-        testDispatcher.scheduler.advanceTimeBy(1)
-        testDispatcher.scheduler.runCurrent()
-        val state = vm.uiState.value
-        assertEquals(8, state.pm25InShown)
-        assertTrue(state.isVisible(TechCard.CAR_STATE))
     }
 
     @Test
@@ -830,25 +631,11 @@ class TechPanelViewModelTest {
     }
 
     @Test
-    fun `diagnostics card shows with provider rows and zero warnings`() = runTest {
-        val state = openWith(null, CarServiceStatus(faults = 0, daysLeft = null, kmLeft = null))
-        assertEquals(0, state.faultCount)
-        assertTrue(state.isVisible(TechCard.DIAGNOSTICS))
-    }
-
-    @Test
-    fun `diagnostics card carries the service countdown`() = runTest {
+    fun `the stock provider fills the fault count and the service countdown`() = runTest {
         val state = openWith(null, CarServiceStatus(faults = 2, daysLeft = 278, kmLeft = 27609))
         assertEquals(2, state.faultCount)
         assertEquals(278, state.serviceDaysLeft)
         assertEquals(27609, state.serviceKmLeft)
-    }
-
-    @Test
-    fun `diagnostics card is hidden when the provider is absent`() = runTest {
-        val state = openWith(null, null)
-        assertNull(state.faultCount)
-        assertFalse(state.isVisible(TechCard.DIAGNOSTICS))
     }
 
     @Test
@@ -901,13 +688,5 @@ class TechPanelViewModelTest {
         val state = openScan(gear = 1)
         assertFalse(state.canScan)
         assertEquals(DtcScanLabel.SCANNING, state.scanLabel)
-    }
-
-    @Test
-    fun `460 - tyre card stays shown when pressures are zero so unregistered sensors can open the tyre window`() {
-        assertTrue(TechPanelUiState(tirePressFL = 0, tirePressFR = 0, tirePressRL = 0, tirePressRR = 0).showTyres)
-        assertTrue(TechPanelUiState(tirePressFL = 0, tirePressFR = 230, tirePressRL = 230, tirePressRR = 230).showTyres)
-        assertTrue(TechPanelUiState(tirePressFL = 230, tirePressFR = 230, tirePressRL = 230, tirePressRR = 230).showTyres)
-        assertFalse(TechPanelUiState().showTyres)
     }
 }

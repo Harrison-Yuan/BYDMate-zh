@@ -601,16 +601,15 @@ internal fun AssistantButtonPage(
 }
 
 @Composable
-internal fun AssistantMorePage(
+internal fun AssistantMoreContent(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
-    onBack: () -> Unit,
     onNavigateToVoiceJournal: () -> Unit,
     onNavigateToAgentChat: () -> Unit,
 ) {
     val colors = BydTheme.colors
-    AssistantBackRow(onBack = onBack)
-    SectionHeader(text = stringResource(R.string.settings_assistant_more_title))
+    SectionHeader(text = stringResource(R.string.settings_voice_native_assistant_header))
+    NativeAssistantCard(state = state, viewModel = viewModel)
 
     val asrSpec = AsrModelSpec.runnableForLanguage(VoiceLanguage.fromCode(state.voiceLanguage)) {
         it.id in state.asrReady
@@ -662,9 +661,6 @@ internal fun AssistantMorePage(
             SettingHint(stringResource(R.string.agent_model_shared_caption))
         }
     }
-
-    SectionHeader(text = stringResource(R.string.settings_voice_native_assistant_header))
-    NativeAssistantCard(state = state, viewModel = viewModel)
 }
 
 @Composable
@@ -742,6 +738,18 @@ private fun GigaAmModelCard(spec: AsrModelSpec, state: SettingsUiState, viewMode
             }
         }
     }
+}
+
+/**
+ * The stock-assistant step, reachable from the console's readiness tile as well as from the advanced
+ * block. It gets its own page because the readiness verdict flags this one item that has two traps the
+ * driver cannot see from a switch: the change only lands after a reboot, and it outlives an uninstall.
+ */
+@Composable
+internal fun NativeAssistantPage(state: SettingsUiState, viewModel: SettingsViewModel, onBack: () -> Unit) {
+    AssistantBackRow(onBack = onBack)
+    SectionHeader(text = stringResource(R.string.settings_voice_native_assistant_header))
+    NativeAssistantCard(state = state, viewModel = viewModel)
 }
 
 @Composable

@@ -97,13 +97,18 @@ import com.bydmate.app.ui.components.BydSecondaryButton
 import com.bydmate.app.ui.components.QrCode
 import com.bydmate.app.ui.openOverlayPermissionOrToast
 import com.bydmate.app.ui.theme.BydTheme
+import com.bydmate.app.ui.tech.VehicleDiagnosticsBlock
 import com.bydmate.app.ui.widget.WidgetPreferences
 import com.bydmate.app.util.AutostartScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private enum class TrafficTone { OK, WARN, OFF }
+/**
+ * Severity of one readiness tile. [BLOCKED] is kept apart from [WARN] because the assistant console
+ * needs both: something the voice loop cannot work without, and something it works worse with.
+ */
+internal enum class TrafficTone { OK, WARN, OFF, BLOCKED }
 
 private const val MAX_VISIBLE_PROCESS_ROWS = 6
 private const val PROCESS_LIST_HEIGHT_DP = 228
@@ -114,7 +119,12 @@ private val ProcessRamColWidth = 76.dp
 private val ProcessSelfBadgeMinWidth = 380.dp
 private val TrafficThreeColMinWidth = 680.dp
 
-private data class TrafficCardSpec(
+/**
+ * One readiness tile: what it is, whether it works, and the single action that would fix it.
+ * Shared by Settings -> Status and by the assistant console, which lists the voice loop's own
+ * prerequisites in the order a key press travels through them.
+ */
+internal data class TrafficCardSpec(
     val title: String,
     val statusText: String,
     val tone: TrafficTone,
@@ -206,6 +216,10 @@ internal fun StatusMonitorSection(
         sort = processSort,
         onSortChange = statusVm::setProcessSort,
     )
+
+    // The three diagnostics no stock screen offers and no voice command can drive: fault-code erase,
+    // tyre sensor pairing, ECU firmware check. They came here with the «Техника» tab.
+    VehicleDiagnosticsBlock()
 
     SupportAndDiagnosticsCard(
         state = state,
@@ -365,6 +379,16 @@ private fun ServiceTrafficLightCard(
         )
     }
 
+    TrafficCardGrid(specs)
+}
+
+/**
+ * The readiness tiles in two or three columns: three once the window is wide enough for their
+ * labels to keep their touch target, two below that. Shared by the status screen and the assistant
+ * console so a second readiness list cannot drift into a different shape.
+ */
+@Composable
+internal fun TrafficCardGrid(specs: List<TrafficCardSpec>) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val rows = if (maxWidth >= TrafficThreeColMinWidth) specs.chunked(3) else specs.chunked(2)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -390,7 +414,7 @@ private fun ServiceTrafficLightCard(
 }
 
 @Composable
-private fun TrafficCard(
+internal fun TrafficCard(
     spec: TrafficCardSpec,
     modifier: Modifier = Modifier,
 ) {
@@ -399,16 +423,18 @@ private fun TrafficCard(
         TrafficTone.OK -> colors.accentGreen
         TrafficTone.WARN -> colors.accentOrange
         TrafficTone.OFF -> colors.textMuted
+        TrafficTone.BLOCKED -> colors.socRed
     }
     val statusColor: Color = when (spec.tone) {
         TrafficTone.OK -> colors.accentGreen
         TrafficTone.WARN -> colors.accentOrange
         TrafficTone.OFF -> colors.textSecondary
+        TrafficTone.BLOCKED -> colors.socRed
     }
-    val borderColor = if (spec.tone == TrafficTone.WARN) {
-        colors.accentOrange.copy(alpha = 0.45f)
-    } else {
-        colors.cardBorder
+    val borderColor = when (spec.tone) {
+        TrafficTone.WARN -> colors.accentOrange.copy(alpha = 0.45f)
+        TrafficTone.BLOCKED -> colors.socRed.copy(alpha = 0.5f)
+        else -> colors.cardBorder
     }
     val shape = RoundedCornerShape(10.dp)
     val baseModifier = modifier

@@ -32,10 +32,6 @@ data class TechPanelUiState(
     val autoserviceOnline: Boolean? = null,
     /** Key of the single open «?» hint, null when none is open. */
     val openHint: String? = null,
-    /** Cards in the order they are drawn, hidden ones included. */
-    val cardOrder: List<TechCard> = TechCardOrder.DEFAULT,
-    /** Shown until the driver drags a card for the first time. */
-    val showOrderHint: Boolean = false,
     // Батарея · сейчас
     val soc: Int? = null,
     /** Energy left in the pack as the BMS reports it, kWh — not derived from SoC. */
@@ -235,62 +231,6 @@ data class TechPanelUiState(
             val max = batTempMax ?: return null
             return if (min != max) min to max else null
         }
-
-    val showBatteryNow: Boolean
-        get() = anyOf(
-            soc, remainKwh, soh, batTemp, hvVoltage, powerKw, batteryPowerW,
-            voltage12v, insulationKohm,
-        )
-    val showLimitsAndCells: Boolean
-        get() = anyOf(bmsMaxChargeKw, bmsMaxDischargeAllowKw, bmsMaxDischargeKw, cellMin, cellMax)
-    val showMotors: Boolean
-        get() = anyOf(
-            motorTempFront, motorTempRear, inverterTempFront, inverterTempRear,
-            motorRpmFront, motorRpmRear, pedalAccel, pedalBrake,
-            motorCurrentFront, motorCurrentRear, engineRpm,
-        )
-    val showClimate: Boolean
-        get() = anyOf(compressorW, acStatus, insideTemp, exteriorTemp, pm25InShown, pm25OutShown)
-    val showFuel: Boolean
-        get() = isHybrid && anyOf(
-            fuelPercent, fuelRangeKm, evRangeKm, engineRpm, mileageHevKm, mileageEvKm, fuelTotalL,
-        )
-    val showTyres: Boolean
-        get() = anyOf(
-            tirePressFL, tirePressFR, tirePressRL, tirePressRR,
-            tyreTempFL, tyreTempFR, tyreTempRL, tyreTempRR,
-        )
-    /** Provider rows, or a car that reports its gear (the scan needs it), or a saved scan. */
-    val showDiagnostics: Boolean
-        get() = faultCount != null || hasServiceRow || gear != null || dtcSummary != null
-    val showHistory: Boolean
-        get() = anyOf(
-            lifetimeKm, lifetimeKwh, bmsLifetimeKwhForCycles, avgSocSinceCharge, avgSocAllTime,
-            // The «Полных циклов» row lives here; a car that logged charges but answers no
-            // lifetime counter still has a number to show. A zero sum has nothing to divide.
-            lifetimeChargedKwh?.takeIf { it > 0.0 },
-            lastFullChargeTs, lastCalibrationTs,
-        )
-
-    /** [cardOrder] without the cards this car has no data for. */
-    val visibleCards: List<TechCard>
-        get() = cardOrder.filter { isVisible(it) }
-
-    fun isVisible(card: TechCard): Boolean = when (card) {
-        TechCard.BATTERY_NOW -> showBatteryNow
-        TechCard.LIMITS -> showLimitsAndCells
-        TechCard.HISTORY -> showHistory
-        TechCard.MOTORS -> showMotors
-        TechCard.CAR_STATE -> showClimate || showTyres
-        TechCard.FUEL -> showFuel
-        TechCard.DIAGNOSTICS -> showDiagnostics
-    }
-
-    val hasAnyCard: Boolean
-        get() = showBatteryNow || showLimitsAndCells || showMotors ||
-            showClimate || showTyres || showHistory || showFuel || showDiagnostics
-
-    private fun anyOf(vararg values: Any?): Boolean = values.any { it != null }
 
     private companion object {
         /** The sensor's own grades; 0 is its "invalid", so a car without the sensor shows nothing. */

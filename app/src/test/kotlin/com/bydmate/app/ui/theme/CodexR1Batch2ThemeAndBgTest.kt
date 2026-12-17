@@ -22,8 +22,6 @@ import com.bydmate.app.data.car.DashboardBgMode
 import com.bydmate.app.data.dtc.CarAutoType
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.vehicle.HelperClient
-import com.bydmate.app.ui.dashboard.DashboardHeaderStatus
-import com.bydmate.app.ui.dashboard.dashboardHeaderStatus
 import com.bydmate.app.ui.settings.AppearanceViewModel
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -564,37 +562,9 @@ class CodexR1Batch2ThemeAndBgTest {
             assertEquals(260, LocalePreferences(app).getLastDetectedAutoType())
         }
 
-    // ── R1-13: Dashboard header status indicator consistency ─────────────────
-
-    @Test
-    fun `R1-13 dashboardHeaderStatus distinguishes ONLINE, DATA_OFFLINE and OFFLINE`() {
-        assertEquals(
-            DashboardHeaderStatus.ONLINE,
-            dashboardHeaderStatus(isServiceRunning = true, vehicleDataConnected = true),
-        )
-        assertEquals(
-            DashboardHeaderStatus.DATA_OFFLINE,
-            dashboardHeaderStatus(isServiceRunning = true, vehicleDataConnected = false),
-        )
-        assertEquals(
-            DashboardHeaderStatus.OFFLINE,
-            dashboardHeaderStatus(isServiceRunning = false, vehicleDataConnected = false),
-        )
-        assertEquals(
-            DashboardHeaderStatus.OFFLINE,
-            dashboardHeaderStatus(isServiceRunning = false, vehicleDataConnected = true),
-        )
-
-        val dashboardSource = readProjectSource("ui/dashboard/DashboardScreen.kt")
-        assertTrue(
-            "DashboardScreen.kt must use dashboardHeaderStatus(",
-            dashboardSource.contains("dashboardHeaderStatus("),
-        )
-        assertTrue(
-            "DashboardScreen.kt must handle DashboardHeaderStatus.DATA_OFFLINE",
-            dashboardSource.contains("DashboardHeaderStatus.DATA_OFFLINE"),
-        )
-    }
+    // R1-13 (the Dashboard header's ONLINE / DATA_OFFLINE / OFFLINE split) moved to
+    // VoiceReadinessTest: the assistant console now carries that distinction, separating a stopped
+    // service from a service that is up but reading no vehicle data.
 
     // ── Read 2 #3: Dead carTint / photoScrim / dayNightDecision removed ──────
 

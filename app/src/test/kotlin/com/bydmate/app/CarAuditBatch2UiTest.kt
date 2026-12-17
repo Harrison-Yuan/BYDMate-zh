@@ -1,6 +1,4 @@
 package com.bydmate.app
-
-import com.bydmate.app.ui.dashboard.computeLeftColumnPlacement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -47,56 +45,8 @@ class CarAuditBatch2UiTest {
         )
     }
 
-    // ── 2. Dashboard layout at Leopard 3 viewport & equal KPI heights ─────────
-
-    @Test
-    fun `computeLeftColumnPlacement keeps TRIP cards unclipped and rows below gauge at Leopard 3 viewport`() {
-        val targetHeight = 804
-        val rowsHeight = 179
-        val cardsHeight = 307
-        val placement = computeLeftColumnPlacement(
-            width = 480,
-            targetHeight = targetHeight,
-            minGaugePx = 225,
-            maxGaugePx = 270,
-            rowsHeight = rowsHeight,
-            cardsHeight = cardsHeight,
-            rowsToCardsGapPx = 12,
-        )
-
-        assertTrue(
-            "TRIP 1/2 clipped: cardsY=${placement.cardsY} + $cardsHeight > $targetHeight",
-            placement.cardsY + cardsHeight <= targetHeight,
-        )
-        assertTrue(
-            "Rows overlap SOC gauge: rowsY=${placement.rowsY} < gaugeSize=${placement.gaugeSize}",
-            placement.rowsY >= placement.gaugeSize,
-        )
-        assertTrue(
-            "Cards overlap rows: cardsY=${placement.cardsY} < rowsY=${placement.rowsY} + $rowsHeight",
-            placement.cardsY >= placement.rowsY + rowsHeight,
-        )
-    }
-
-    @Test
-    fun `DashboardScreen stat cards Row uses IntrinsicSize Min for equal KPI heights`() {
-        val dashSrc = stripComments(readAppSource("ui/dashboard/DashboardScreen.kt"))
-        val statCardsSection = sliceBetween(dashSrc, "dashboard_period_all", "dashboard_recent_trips_title")
-        assertTrue(
-            "DashboardScreen stat cards Row must use IntrinsicSize.Min",
-            Regex("""Row\s*\([\s\S]*?IntrinsicSize\.Min[\s\S]*?HybridStatCards""").containsMatchIn(statCardsSection),
-        )
-
-        val statCardBody = sliceBetween(dashSrc, "fun StatCard(", "fun PlaceholderText(")
-        val cardsSrc = stripComments(readAppSource("ui/dashboard/DashboardCards.kt"))
-        val hybridCardsBody = sliceBetween(cardsSrc, "fun RowScope.HybridStatCards(", "fun BatteryCell(")
-        val fillsHeight = statCardBody.contains("fillMaxHeight()") ||
-            (statCardsSection.contains("fillMaxHeight()") && hybridCardsBody.contains("fillMaxHeight()"))
-        assertTrue(
-            "StatCard / stat card Row children must fillMaxHeight() for equal KPI heights",
-            fillsHeight,
-        )
-    }
+    // Section 2 (Dashboard left-column placement and equal KPI heights) went with the Dashboard
+    // screen: the app has no second instrument cluster, and the assistant speaks those readings.
 
     // ── 3. Settings clean 2-pane IA & section deduplication ───────────────────
 
@@ -250,22 +200,12 @@ class CarAuditBatch2UiTest {
 
     // ── 5. Cross-screen header deduplication & equal tile heights ─────────────
 
-    @Test
-    fun `TechPanelScreen Header omits redundant tech_title and shows offline indicator only when online == false`() {
-        val src = stripComments(readAppSource("ui/tech/TechPanelScreen.kt"))
-        val headerBody = sliceBetween(src, "private fun Header(", "internal fun TechCard(")
-        assertFalse("TechPanelScreen Header must not render R.string.tech_title", headerBody.contains("R.string.tech_title"))
-        assertFalse("TechPanelScreen Header must not render R.string.tech_status_online", headerBody.contains("R.string.tech_status_online"))
-        assertTrue(
-            "TechPanelScreen Header must only show compact indicator when online == false",
-            Regex("""online\s*==\s*false""").containsMatchIn(headerBody) &&
-                headerBody.contains("R.string.tech_status_offline"),
-        )
-    }
+    // The «Техника» header test went with that tab. TechRow itself survived into TechBlocks.kt — the
+    // diagnostics card is still built from it — so its single-line rule is checked there.
 
     @Test
-    fun `TechPanelScreen TechRow sets maxLines = 1 and softWrap = false on value Text`() {
-        val src = stripComments(readAppSource("ui/tech/TechPanelScreen.kt"))
+    fun `TechRow in TechBlocks sets maxLines = 1 and softWrap = false on value Text`() {
+        val src = stripComments(readAppSource("ui/tech/TechBlocks.kt"))
         val techRowBody = sliceBetween(src, "internal fun TechRow(", "internal fun PairRow(")
         val valueTextBlock = techRowBody.substringAfterLast("Text(")
         assertTrue(
@@ -297,23 +237,7 @@ class CarAuditBatch2UiTest {
         assertTrue("SummaryTile heightIn(min) must be >= 108.dp, found ${minDp}.dp", minDp >= 108)
     }
 
-    @Test
-    fun `TripsScreen ColumnHeaders sets maxLines = 1 and softWrap = false on every header Text`() {
-        val src = stripComments(readAppSource("ui/trips/TripsScreen.kt"))
-        val colHeadersBody = sliceBetween(src, "private fun ColumnHeaders(", "private fun TripRow(")
-        val textCalls = extractCallArgs(colHeadersBody, "Text(")
-        assertTrue("Expected at least 7 ColumnHeaders Text calls, got ${textCalls.size}", textCalls.size >= 7)
-        textCalls.forEachIndexed { index, args ->
-            assertTrue(
-                "ColumnHeaders Text #$index must set maxLines = 1: $args",
-                Regex("""maxLines\s*=\s*1\b""").containsMatchIn(args),
-            )
-            assertTrue(
-                "ColumnHeaders Text #$index must set softWrap = false: $args",
-                Regex("""softWrap\s*=\s*false\b""").containsMatchIn(args),
-            )
-        }
-    }
+    // The TripsScreen column-header test went with that screen.
 
     // ── 6. DonateDialog & Localization completeness ───────────────────────────
 

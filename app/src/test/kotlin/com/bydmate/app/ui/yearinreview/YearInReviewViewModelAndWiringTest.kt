@@ -206,35 +206,11 @@ class YearInReviewViewModelAndWiringTest {
             SettingsSearchIndex.search("year in review").any { it.destination == expectedDestination },
         )
 
-        val dashboardVmSrc = locateAppSource("ui/dashboard/DashboardViewModel.kt").readText()
-        assertTrue(
-            "DashboardViewModel.kt must expose showSeasonal2026 visibility flag",
-            dashboardVmSrc.contains("showSeasonal2026"),
-        )
-
-        val dashboardSrc = locateAppSource("ui/dashboard/DashboardScreen.kt").readText()
-        assertTrue(
-            "DashboardScreen.kt must reference SeasonalSnowflakeButton",
-            dashboardSrc.contains("SeasonalSnowflakeButton"),
-        )
-        assertTrue(
-            "DashboardScreen.kt must reference showSeasonal2026",
-            dashboardSrc.contains("showSeasonal2026"),
-        )
-        assertTrue(
-            "DashboardScreen.kt must place Variant 2B button at Alignment.TopStart",
-            dashboardSrc.contains("Alignment.TopStart"),
-        )
+        // The Dashboard's snowflake entrance went with that screen. Settings -> Help & About is now the
+        // single way into Year-in-Review, which the assertions below cover.
 
         val navSrc = locateAppSource("ui/navigation/AppNavigation.kt").readText()
         assertTrue("AppNavigation.kt must register YearInReviewScreen route", navSrc.contains("YearInReviewScreen"))
-        val dashboardCallBlock = navSrc
-            .substringAfter("DashboardScreen(")
-            .substringBefore("composable(Screen.Trips.route)")
-        assertTrue(
-            "AppNavigation.kt must pass onOpenYearInReview to DashboardScreen",
-            dashboardCallBlock.contains("onOpenYearInReview"),
-        )
         val settingsCallBlock = navSrc
             .substringAfter("SettingsScreen(")
             .substringBefore("composable(ROUTE_INAPP_CHANGELOG)")

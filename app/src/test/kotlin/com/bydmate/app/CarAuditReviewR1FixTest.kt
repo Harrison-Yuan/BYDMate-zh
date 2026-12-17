@@ -694,10 +694,11 @@ class CarAuditReviewR1FixTest {
     }
 
     @Test
-    fun `C20 C21 C22 ServiceTrafficLightCard adds onClickLabel, adaptive BoxWithConstraints, and !adbChecking guard`() {
+    fun `C20 C21 C22 traffic cards add onClickLabel, adaptive BoxWithConstraints, and !adbChecking guard`() {
         val src = stripComments(readAppSource("ui/settings/SettingsStatusMonitor.kt"))
-        val trafficSection = sliceBetween(src, "private fun ServiceTrafficLightCard(", "private fun TrafficCard(")
-        val trafficCard = sliceBetween(src, "private fun TrafficCard(", "private fun HeadUnitMonitorCard(")
+        val trafficSection = sliceBetween(src, "private fun ServiceTrafficLightCard(", "internal fun TrafficCardGrid(")
+        val gridSection = sliceBetween(src, "internal fun TrafficCardGrid(", "internal fun TrafficCard(")
+        val trafficCard = sliceBetween(src, "internal fun TrafficCard(", "private fun HeadUnitMonitorCard(")
 
         // C20: onClickLabel on clickable TrafficCard
         assertTrue(
@@ -705,12 +706,12 @@ class CarAuditReviewR1FixTest {
             Regex("""clickable\s*\([\s\S]*?onClickLabel\s*=""").containsMatchIn(trafficCard),
         )
 
-        // C21: BoxWithConstraints adapting chunked(2) vs chunked(3)
+        // C21: BoxWithConstraints adapting chunked(2) vs chunked(3) — now in the shared grid
         assertTrue(
-            "ServiceTrafficLightCard must adapt columns (chunked(2) vs chunked(3)) inside BoxWithConstraints",
-            trafficSection.contains("BoxWithConstraints") &&
-                trafficSection.contains("chunked(2)") &&
-                trafficSection.contains("chunked(3)"),
+            "TrafficCardGrid must adapt columns (chunked(2) vs chunked(3)) inside BoxWithConstraints",
+            gridSection.contains("BoxWithConstraints") &&
+                gridSection.contains("chunked(2)") &&
+                gridSection.contains("chunked(3)"),
         )
 
         // C22: adbOk = !adbChecking && adbVerdict == AdbVerdict.OK
@@ -791,24 +792,12 @@ class CarAuditReviewR1FixTest {
         )
     }
 
-    @Test
-    fun `C31 TripsScreen reduces row start padding to 28 dp or less for narrow Hybrid widths`() {
-        val src = stripComments(readAppSource("ui/trips/TripsScreen.kt"))
-        val headersAndRows = sliceBetween(src, "private fun ColumnHeaders(", "private fun HybridTripCells(")
-        val startPaddings = Regex("""padding\s*\([^)]*start\s*=\s*(\d+)\.dp""")
-            .findAll(headersAndRows)
-            .map { it.groupValues[1].toInt() }
-            .toList()
-        assertTrue("Expected row start paddings in ColumnHeaders/TripRow", startPaddings.isNotEmpty())
-        assertTrue(
-            "TripsScreen ColumnHeaders/TripRow start padding must be <= 28.dp, found $startPaddings",
-            startPaddings.all { it <= 28 },
-        )
-    }
+    // C31 (TripsScreen row paddings) and C38 (DashboardScreen StatCard) went with the
+    // screens themselves; trips and charges are read out by the assistant now.
 
     @Test
-    fun `C32 TechPanelScreen TechRow allows 2 lines on label and keeps single-line ellipsis on value`() {
-        val src = stripComments(readAppSource("ui/tech/TechPanelScreen.kt"))
+    fun `C32 TechBlocks TechRow allows 2 lines on label and keeps single-line ellipsis on value`() {
+        val src = stripComments(readAppSource("ui/tech/TechBlocks.kt"))
         val techRowBody = sliceBetween(src, "internal fun TechRow(", "internal fun PairRow(")
         val labelBlock = techRowBody.substringAfter("Text(").substringBefore("Text(")
         val valueBlock = techRowBody.substringAfterLast("Text(")
@@ -822,16 +811,6 @@ class CarAuditReviewR1FixTest {
             Regex("""maxLines\s*=\s*1\b""").containsMatchIn(valueBlock) &&
                 Regex("""softWrap\s*=\s*false\b""").containsMatchIn(valueBlock) &&
                 valueBlock.contains("TextOverflow.Ellipsis"),
-        )
-    }
-
-    @Test
-    fun `C38 DashboardScreen StatCard does not hardcode fillMaxHeight internally`() {
-        val dashSrc = stripComments(readAppSource("ui/dashboard/DashboardScreen.kt"))
-        val statCardBody = sliceBetween(dashSrc, "internal fun StatCard(", "private fun PlaceholderText(")
-        assertFalse(
-            "StatCard must not hardcode fillMaxHeight() inside its own Card/Column",
-            statCardBody.contains("fillMaxHeight()"),
         )
     }
 

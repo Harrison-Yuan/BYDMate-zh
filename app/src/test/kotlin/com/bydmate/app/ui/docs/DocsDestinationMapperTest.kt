@@ -11,13 +11,14 @@ import org.junit.Test
 class DocsDestinationMapperTest {
 
     @Test
-    fun `resolve maps tab destinations for automation and tech`() {
+    fun `resolve maps automation to a tab and tech to the settings status section`() {
         assertEquals(
             DocsNavigationTarget.OpenTab("automation"),
             DocsDestinationMapper.resolve("automation"),
         )
+        // The tech tab was deleted; its diagnostics live under Settings → Status.
         assertEquals(
-            DocsNavigationTarget.OpenTab("tech_panel"),
+            DocsNavigationTarget.OpenSettings(SettingsDestination(SettingsSection.STATUS)),
             DocsDestinationMapper.resolve("tech"),
         )
     }

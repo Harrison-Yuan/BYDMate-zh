@@ -41,7 +41,8 @@ class TripRepository(
     private data class CapacityCache(val nominalKwh: Double, val sohPercent: Double?, val effectiveKwh: Double)
 
     // Cached EMA consumption (kWh/100km). Null = needs recompute.
-    // Shared between DashboardViewModel and TrackingService via @Singleton.
+    // The repository is @Singleton, so TrackingService and OdometerConsumptionBuffer's EMA fallback
+    // share one recomputation instead of each walking the trip table.
     @Volatile private var cachedEmaConsumption: Double? = null
     private val emaMutex = Mutex()
 

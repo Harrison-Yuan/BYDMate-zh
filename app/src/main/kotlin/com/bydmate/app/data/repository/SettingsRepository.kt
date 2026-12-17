@@ -166,12 +166,8 @@ open class SettingsRepository @Inject constructor(
         // Included in the diagnostic dump — logcat rotates out the startup
         // window within minutes on DiLink, so field reports need this.
         const val KEY_CATCHUP_JOURNAL = "catchup_journal"
-        /** Comma-separated TechCard ids in the order the driver dragged them into. */
-        const val KEY_TECH_CARD_ORDER = "tech_card_order"
         /** Last positive BMS lifetime energy counter (kWh): the cycle count when the car reads none. */
         const val KEY_BMS_LIFETIME_KWH_LAST = "bms_lifetime_kwh_last"
-        /** "true" once a card has actually been dragged — hides the reorder hint. */
-        const val KEY_TECH_ORDER_HINT_SEEN = "tech_card_order_hint_seen"
         /** The owner's winter and summer tyre-sensor sets, TyreSetsCodec JSON; in the backup with the settings. */
         const val KEY_TYRE_SETS = "tyre_sets"
         /** Comma-separated automation rule ids in the order the driver dragged them into (#249). */
@@ -641,23 +637,11 @@ open class SettingsRepository @Inject constructor(
 
     fun observeTgLogAutoSendEnabled(): Flow<Boolean> = observeString(KEY_TG_LOG_AUTO_SEND).map { it == "true" }
 
-    suspend fun getTechCardOrder(): String =
-        getString(KEY_TECH_CARD_ORDER, "")
-
-    suspend fun setTechCardOrder(ids: String) =
-        setString(KEY_TECH_CARD_ORDER, ids)
-
     suspend fun getTyreSets(): String =
         getString(KEY_TYRE_SETS, "")
 
     suspend fun setTyreSets(json: String) =
         setString(KEY_TYRE_SETS, json)
-
-    suspend fun isTechOrderHintSeen(): Boolean =
-        getString(KEY_TECH_ORDER_HINT_SEEN, "false") == "true"
-
-    suspend fun setTechOrderHintSeen() =
-        setString(KEY_TECH_ORDER_HINT_SEEN, "true")
 
     suspend fun getAutomationRuleOrder(): String =
         getString(KEY_AUTOMATION_RULE_ORDER, "")

@@ -18,7 +18,11 @@ object DocsDestinationMapper {
 
     private val TARGETS: Map<String, DocsNavigationTarget> = mapOf(
         "automation" to DocsNavigationTarget.OpenTab("automation"),
-        "tech" to DocsNavigationTarget.OpenTab("tech_panel"),
+        // The «Техника» tab is gone; its only screen-owned abilities — DTC clear,
+        // tyre-sensor pairing, ECU firmware check — now live inside Settings → Status.
+        "tech" to DocsNavigationTarget.OpenSettings(
+            SettingsDestination(SettingsSection.STATUS),
+        ),
         "cluster" to DocsNavigationTarget.OpenSettings(
             SettingsDestination(SettingsSection.SCREENS_WIDGET, SettingsSearchIndex.SUBPAGE_CLUSTER),
         ),

@@ -309,7 +309,7 @@ class NativeParsReaderTest {
         assertEquals(45.3f, data.motorCurrentRear!!, 0.01f)
     }
 
-    /** The BMS remaining-energy float must reach the snapshot the Dashboard and «Техника» read. */
+    /** The BMS remaining-energy float must reach the snapshot the diagnostics card reads. */
     @Test
     fun `battery remaining energy decodes into DiParsData`() = runTest {
         val auto = mockk<AutoserviceClient>()

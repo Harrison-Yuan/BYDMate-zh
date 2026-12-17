@@ -272,7 +272,7 @@ class CarAuditReviewR2FixTest {
             threshold!! >= 680,
         )
 
-        val trafficCard = sliceBetween(src, "private fun TrafficCard(", "private fun HeadUnitMonitorCard(")
+        val trafficCard = sliceBetween(src, "internal fun TrafficCard(", "private fun HeadUnitMonitorCard(")
         val titleBlock = sliceBetween(trafficCard, "text = spec.title", "text = spec.statusText")
         assertTrue(
             "TrafficCard title Text must allow maxLines = 2: $titleBlock",
@@ -388,8 +388,8 @@ class CarAuditReviewR2FixTest {
     // ── R2-12 (C32): TechRow value Text bounded with weight(fill = false) ───
 
     @Test
-    fun `R2-12 C32 TechPanelScreen TechRow value Text includes weight with fill false while keeping single-line ellipsis`() {
-        val src = stripComments(readAppSource("ui/tech/TechPanelScreen.kt"))
+    fun `R2-12 C32 TechBlocks TechRow value Text includes weight with fill false while keeping single-line ellipsis`() {
+        val src = stripComments(readAppSource("ui/tech/TechBlocks.kt"))
         val techRowBody = sliceBetween(src, "internal fun TechRow(", "internal fun PairRow(")
         val valueBlock = techRowBody.substringAfterLast("Text(")
 
@@ -422,26 +422,7 @@ class CarAuditReviewR2FixTest {
         )
     }
 
-    // ── R2-14 (C38): DashboardScreen StatCard uses Surface + Alignment.Center
-
-    @Test
-    fun `R2-14 C38 DashboardScreen StatCard uses Surface and Alignment Center without fillMaxHeight`() {
-        val dashSrc = stripComments(readAppSource("ui/dashboard/DashboardScreen.kt"))
-        val statCardBody = sliceBetween(dashSrc, "internal fun StatCard(", "private fun PlaceholderText(")
-
-        assertTrue(
-            "StatCard must use Surface( so stretched KPI tiles center content cleanly: $statCardBody",
-            statCardBody.contains("Surface("),
-        )
-        assertTrue(
-            "StatCard must use Alignment.Center to vertically center stretched tiles: $statCardBody",
-            statCardBody.contains("Alignment.Center"),
-        )
-        assertFalse(
-            "StatCard must not call fillMaxHeight() internally",
-            statCardBody.contains("fillMaxHeight()"),
-        )
-    }
+    // ── R2-14 (C38): retired together with the dashboard screen that owned StatCard.
 
     // ── R2-03 Behavioral Sub-Checks ─────────────────────────────────────────
 

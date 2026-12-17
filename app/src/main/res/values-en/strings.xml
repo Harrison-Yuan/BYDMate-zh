@@ -422,8 +422,13 @@
     <string name="charges_edit_follow_period">Use period rate</string>
     <string name="automation_tab_title">Automation</string>
     <string name="automation_filter_all">All</string>
+    <string name="automation_filter_voice">My phrases</string>
     <string name="automation_filter_active">Active</string>
     <string name="automation_filter_disabled">Disabled</string>
+    <string name="automation_empty_voice">No phrase rules yet. Say something to the voice assistant, then come back and teach it that phrase.</string>
+    <string name="automation_empty_enabled">No active rules.</string>
+    <string name="automation_empty_disabled">No disabled rules.</string>
+    <string name="automation_empty_all">No rules yet — create your first one.</string>
     <string name="automation_journal_button">Journal</string>
     <string name="automation_create_button">+ Create</string>
     <string name="automation_menu_edit">Edit</string>
@@ -1283,6 +1288,7 @@
     <string name="voice_journal_route_agent">Agent</string>
     <string name="voice_journal_route_refused">Refused</string>
     <string name="voice_journal_timing">Recognized in %1$d ms, done in %2$d ms</string>
+    <string name="voice_journal_clear">Clear</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
     <string name="settings_tts_toggle">Speak agent replies aloud</string>
@@ -2844,4 +2850,47 @@
     <string name="yir_unlock_footer_picked">✓ %1$s enabled! Switch anytime in Settings → Assistant</string>
     <string name="yir_unlock_later">Later</string>
     <string name="yir_unlock_done">Done</string>
+
+    <!-- Assistant console: voice-loop readiness and the last round -->
+    <string name="assistant_console_ready">Assistant is ready — press the steering-wheel key and speak</string>
+    <string name="assistant_console_blocked">The steering-wheel key won\'t respond: %1$s</string>
+    <string name="assistant_console_pending">Checking the assistant…</string>
+    <string name="assistant_console_degraded">The assistant works, %1$d parts are incomplete</string>
+    <string name="assistant_gate_key">Steering-wheel key</string>
+    <string name="assistant_gate_native">Stock assistant off</string>
+    <string name="assistant_gate_mic">Microphone</string>
+    <string name="assistant_gate_asr">Recognition model</string>
+    <string name="assistant_gate_tts">Spoken replies</string>
+    <string name="assistant_gate_agent">AI agent</string>
+    <string name="assistant_gate_action_open">Turn off</string>
+    <string name="assistant_gate_st_live">Working</string>
+    <string name="assistant_gate_st_dead">Key never arrives</string>
+    <string name="assistant_gate_st_off">Off</string>
+    <string name="assistant_gate_st_still_on">Still installed</string>
+    <string name="assistant_gate_st_granted">Allowed</string>
+    <string name="assistant_gate_st_downloaded">Downloaded</string>
+    <string name="assistant_gate_st_missing">Not downloaded</string>
+    <string name="assistant_gate_st_configured">Configured</string>
+    <string name="assistant_gate_st_no_key">No access key</string>
+    <string name="assistant_round_title">Last round</string>
+    <string name="assistant_round_none">Nothing yet. Press the steering-wheel key and say a phrase.</string>
+    <string name="assistant_round_heard">You</string>
+    <string name="assistant_round_answer">Reply</string>
+    <string name="assistant_round_result">Result</string>
+    <string name="assistant_round_ok">Done</string>
+    <string name="assistant_round_blocked">Blocked</string>
+    <string name="assistant_round_not_understood">Not understood</string>
+    <string name="assistant_round_error">Error</string>
+    <string name="assistant_round_route_nlu">built-in command</string>
+    <string name="assistant_round_route_automation">my phrase</string>
+    <string name="assistant_round_route_agent">AI agent</string>
+    <string name="assistant_round_route_refused">unrecognized</string>
+    <string name="assistant_round_teach">Teach this phrase</string>
+    <string name="assistant_advanced_header">Advanced</string>
+    <string name="assistant_advanced_hint">Models, voices, debugging, persona and memory</string>
+    <string name="assistant_section_pointer_title">The assistant moved to the Assistant tab</string>
+    <string name="assistant_section_pointer_body">Its switch, readiness, last round and advanced settings all live there. If the steering-wheel key does nothing, start on that tab.</string>
+    <string name="assistant_section_pointer_action">Open Assistant</string>
+    <string name="tech_tyre_ids_entry">Tyre sensor pairing</string>
+    <string name="tech_tyre_ids_entry_hint">Writes sensor IDs to the car: it must be in P, and each sensor is held against its own wheel until it reports.</string>
 </resources>

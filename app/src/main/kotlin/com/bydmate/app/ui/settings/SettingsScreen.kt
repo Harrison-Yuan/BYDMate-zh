@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
 import com.bydmate.app.ui.components.BydBackButton
+import com.bydmate.app.ui.components.BydPrimaryButton
 import com.bydmate.app.ui.theme.BydTheme
 import com.bydmate.app.ui.widget.WidgetController
 
@@ -86,6 +87,7 @@ fun SettingsScreen(
     onNavigateToVoiceJournal: () -> Unit = {},
     onNavigateToTariffPeriods: () -> Unit = {},
     onOpenAssistantSetup: () -> Unit = {},
+    onOpenAssistantTab: () -> Unit = {},
     pendingDestination: SettingsDestination? = null,
     onConsumePendingDestination: () -> Unit = {},
     showUpdateBadge: Boolean = false,
@@ -290,6 +292,7 @@ fun SettingsScreen(
                         onNavigateToVoiceJournal = onNavigateToVoiceJournal,
                         onNavigateToTariffPeriods = onNavigateToTariffPeriods,
                         onOpenAssistantSetup = onOpenAssistantSetup,
+                        onOpenAssistantTab = onOpenAssistantTab,
                         onOpenDonate = { showDonateDialog = true },
                         onOpenChangelog = onOpenChangelog,
                         onOpenUserGuide = onOpenUserGuide,
@@ -344,6 +347,7 @@ fun SettingsScreen(
                 onNavigateToVoiceJournal = onNavigateToVoiceJournal,
                 onNavigateToTariffPeriods = onNavigateToTariffPeriods,
                 onOpenAssistantSetup = onOpenAssistantSetup,
+                onOpenAssistantTab = onOpenAssistantTab,
                 onOpenDonate = { showDonateDialog = true },
                 onOpenChangelog = onOpenChangelog,
                 onOpenUserGuide = onOpenUserGuide,
@@ -608,6 +612,7 @@ private fun SettingsDetailCard(
     onNavigateToVoiceJournal: () -> Unit,
     onNavigateToTariffPeriods: () -> Unit,
     onOpenAssistantSetup: () -> Unit,
+    onOpenAssistantTab: () -> Unit,
     onOpenDonate: () -> Unit,
     onOpenChangelog: () -> Unit,
     onOpenUserGuide: () -> Unit,
@@ -645,14 +650,7 @@ private fun SettingsDetailCard(
                     viewModel = viewModel,
                     onOpenTariffPeriods = onNavigateToTariffPeriods,
                 )
-                SettingsSection.ASSISTANT -> VoiceSettingsContent(
-                    state = state,
-                    viewModel = viewModel,
-                    onNavigateToVoiceJournal = onNavigateToVoiceJournal,
-                    onNavigateToAgentChat = onNavigateToAgentChat,
-                    onOpenAssistantSetup = onOpenAssistantSetup,
-                    paneScrollState = paneScrollState,
-                )
+                SettingsSection.ASSISTANT -> AssistantSectionPointer(onOpenAssistantTab = onOpenAssistantTab)
                 SettingsSection.SCREENS_WIDGET -> ScreensWidgetSection(
                     viewModel = viewModel,
                     activeSubpage = activeSubpage,
@@ -678,6 +676,43 @@ private fun SettingsDetailCard(
                     viewModel = viewModel,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The assistant no longer has a copy of itself inside Settings. It was the same composable rendered
+ * from two tabs, so the two drifted apart in what a driver expected to find where, and the readiness
+ * state a press of the voice key depends on belonged to neither. This only forwards.
+ */
+@Composable
+private fun AssistantSectionPointer(onOpenAssistantTab: () -> Unit) {
+    val colors = BydTheme.colors
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.assistant_section_pointer_title),
+                color = colors.textPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stringResource(R.string.assistant_section_pointer_body),
+                color = colors.textSecondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+            BydPrimaryButton(
+                text = stringResource(R.string.assistant_section_pointer_action),
+                onClick = onOpenAssistantTab,
+            )
         }
     }
 }
