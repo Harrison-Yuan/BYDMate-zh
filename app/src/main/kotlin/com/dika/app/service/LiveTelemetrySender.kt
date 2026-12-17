@@ -2,107 +2,93 @@ package com.dika.app.service
 
 import android.location.Location
 import android.util.Log
+import com.dika.app.data.autoservice.LogThrottle
+import com.dika.app.data.nativestack.VehicleKind
+import com.dika.app.data.nativestack.VehicleKindMonitor
 import com.dika.app.data.remote.DiParsData
-import com.dika.app.data.remote.IternioIntervalPolicy
-import com.dika.app.data.remote.IternioRateLimitException
-import com.dika.app.data.remote.IternioServerErrorException
-import com.dika.app.data.repository.SettingsRepository
-import com.dika.app.data.remote.IternioTelemetryClient
+import com.dika.app.data.remote.SendTally
+import com.dika.app.data.remote.TelemetryCadence
+import com.dika.app.data.remote.TelemetrySnapshot
 import com.dika.app.data.remote.WebhookTelemetryClient
+import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.service.TrackingService.Companion.locationForTelemetry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
+/**
+ * Posts the car's live telemetry to the user's own webhook, once per [TelemetryCadence] tick.
+ */
 class LiveTelemetrySender(
     private val settingsRepository: SettingsRepository,
     private val serviceScope: CoroutineScope,
     private val autoserviceClient: com.dika.app.data.autoservice.AutoserviceClient,
-    private val iternioTelemetryClient: IternioTelemetryClient,
+    private val vehicleKindMonitor: VehicleKindMonitor,
     private val webhookTelemetryClient: WebhookTelemetryClient,
 ) {
-    // Shared by both telemetry sinks (Iternio + custom webhook): they ride the
-    // same snapshot and the same cadence, so one timestamp gates both.
     private val telemetryLock = Any()
     @Volatile private var lastTelemetryMs: Long = 0L
     // Prevents two telemetry sends from overlapping: a slow ADB read can take
     // hundreds of ms, and stacking sends would burn the same in-flight ENG_POW
     // read across two parallel coroutines.
-    private val iternioInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
-    // Upstream cooldown: bumped when Iternio returns 429 (Retry-After) or 5xx
-    // (exponential backoff). We refuse to send until `now >= iternioCooldownUntilMs`.
-    @Volatile private var iternioCooldownUntilMs: Long = 0L
-    @Volatile private var iternioConsecutive5xx: Int = 0
+    private val sendInFlight = AtomicBoolean(false)
     // Sends between two summary lines, and the 10-min sample of a send's contents.
-    private val iternioTally = com.dika.app.data.remote.SendTally()
-    private val iternioLogThrottle = com.dika.app.data.autoservice.LogThrottle(com.dika.app.data.remote.SendTally.WINDOW_MS)
+    private val tally = SendTally()
+    private val logThrottle = LogThrottle(SendTally.WINDOW_MS)
     // Last cadence state we logged. A trip log has to show the moment the app decided
-    // «стоим» — the interval change is otherwise invisible from the outside.
-    @Volatile private var lastTelemetryState: IternioIntervalPolicy.TelemetryState? = null
-    // Webhook cooldown: user endpoints go down for days (VPS off, tunnel gone).
-    // Flat 60 s after any failure — a dead URL then costs one request per minute
-    // instead of one per second while driving.
+    // the car stood still — the interval change is otherwise invisible from the outside.
+    @Volatile private var lastTelemetryState: TelemetryCadence.TelemetryState? = null
+    // User endpoints go down for days (VPS off, tunnel gone). Flat 60 s after any
+    // failure — a dead URL then costs one request per minute instead of one per
+    // second while driving, and a growing backoff would only hide it coming back.
     @Volatile private var webhookCooldownUntilMs: Long = 0L
     // The service's location bus: the same flow TrackingService.lastLocation exposes.
     private val _lastLocation: StateFlow<Location?> = TrackingService.lastLocation
 
     /**
-     * Отправка живой телеметрии с адаптивной частотой (см.
-     * [IternioIntervalPolicy]): 1 с в движении, 8 с при зарядке, 30 с на
-     * парковке. Бессмысленно слать с одинаковым ритмом — ABRP калибрует
-     * точность по плотности сэмплов за 10 секунд, и единственное окно где
-     * нам нужен 1 Гц — это движение.
+     * Sends one telemetry sample, at the adaptive rate of [TelemetryCadence]: 1 s while driving,
+     * 8 s on a charger, 30 s parked. One rate for all three makes no sense — the driving window is
+     * the only one that needs 1 Hz, and on a charge it is the SOC curve that has to stay readable
+     * while nothing at all changes once the car is standing.
      *
-     * Получателей два и они независимы: [IternioTelemetryClient] (ABRP) и
-     * [WebhookTelemetryClient] (свой URL пользователя). Включены могут быть
-     * оба, один или ни одного. JSON строится ОДИН раз на тик; координаты
-     * подмешиваются копией на того получателя, у кого включён свой тумблер.
+     * Single-flight on [sendInFlight] keeps two ticks from overlapping: the POST (and, in the
+     * CHARGING window, the battery/charging autoservice snapshots) can take a few hundred ms, and
+     * a queue of parallel sends would fill the radio and scramble the cadence gate below.
      *
-     * Single-flight на [iternioInFlight] не даёт двум tick'ам пересекаться:
-     * сетевая отправка (и, в CHARGING-окне, autoservice-снапшоты battery/charging)
-     * может занять несколько сотен мс, а очередь параллельных отправок забила бы
-     * канал и спутала throttle. Остывание раздельное: на 429/5xx взводим
-     * [iternioCooldownUntilMs], на любую ошибку вебхука — [webhookCooldownUntilMs],
-     * и тихо пропускаем тики пока не остынет.
+     * The cadence timestamp advances only on a delivered sample, so a send that was skipped or
+     * failed is retried on the next tick. After any failure we refuse to send for 60 s.
      */
-    fun maybeSendIternioTelemetry(data: DiParsData, nowMs: Long) {
-        if (!iternioInFlight.compareAndSet(false, true)) return
+    @Suppress("ReturnCount")
+    fun maybeSendTelemetry(data: DiParsData, nowMs: Long) {
+        if (!sendInFlight.compareAndSet(false, true)) return
         // Capture the snapshot timestamp BEFORE the network round-trip so the
-        // `utc` field upstream matches the moment of sampling, not delivery.
+        // `utc` field matches the moment of sampling, not delivery.
         val snapshotMs = nowMs
         serviceScope.launch {
             try {
-                val token = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_ABRP_USER_TOKEN,
-                    ""
-                ).trim()
-                val abrpOn = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_ABRP_ENABLED,
-                    "false"
-                ) == "true" && token.isNotEmpty()
-
                 val webhookUrl = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_WEBHOOK_URL,
+                    SettingsRepository.KEY_WEBHOOK_URL,
                     ""
                 ).trim()
-                // Snapshot URL and secret together: the Iternio round-trip below can take
-                // seconds, and a settings edit mid-tick must not pair a stale URL with a fresh secret.
+                // Snapshot URL and secret together: the settings reads below suspend, and a
+                // settings edit mid-tick must not pair a stale URL with a fresh secret.
                 val webhookSecret = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_WEBHOOK_SECRET,
+                    SettingsRepository.KEY_WEBHOOK_SECRET,
                     ""
                 )
                 val webhookOn = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_WEBHOOK_ENABLED,
+                    SettingsRepository.KEY_WEBHOOK_ENABLED,
                     "false"
                 ) == "true" && webhookUrl.isNotEmpty()
 
-                if (!abrpOn && !webhookOn) return@launch
+                if (!webhookOn) return@launch
 
-                val state = IternioIntervalPolicy.classifyFromDiPars(data)
-                val intervalSec = IternioIntervalPolicy.intervalSec(state)
+                val state = TelemetryCadence.classifyFromDiPars(data)
+                val intervalSec = TelemetryCadence.intervalSec(state)
                 val intervalMs = intervalSec * 1000L
                 if (state != lastTelemetryState) {
-                    Log.i(TAG, "Iternio state: ${lastTelemetryState ?: "-"} -> $state " +
+                    Log.i(TAG, "Telemetry state: ${lastTelemetryState ?: "-"} -> $state " +
                         "(gear=${data.gear} speed=${data.speed} gun=${data.chargeGunState})")
                     lastTelemetryState = state
                 }
@@ -110,29 +96,17 @@ class LiveTelemetrySender(
                     if (snapshotMs - lastTelemetryMs < intervalMs) return@launch
                 }
 
-                // Cooldowns are per-target: a dead webhook must not silence ABRP.
-                val sendToIternio = abrpOn && snapshotMs >= iternioCooldownUntilMs
-                if (abrpOn && !sendToIternio) {
-                    Log.d(TAG, "Iternio cooldown active, skip (until ${iternioCooldownUntilMs - snapshotMs}ms)")
+                if (snapshotMs < webhookCooldownUntilMs) {
+                    Log.d(TAG, "Webhook cooldown active, skip (until ${webhookCooldownUntilMs - snapshotMs}ms)")
+                    return@launch
                 }
-                val sendToWebhook = webhookOn && snapshotMs >= webhookCooldownUntilMs
-                if (!sendToIternio && !sendToWebhook) return@launch
 
-                val apiKey = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_ABRP_API_KEY,
-                    ""
-                )
                 val carModel = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_ABRP_CAR_MODEL,
+                    SettingsRepository.KEY_CAR_MODEL_NAME,
                     ""
                 ).trim().takeIf { it.isNotEmpty() }
-
-                val abrpSendLocation = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_ABRP_SEND_LOCATION,
-                    "false"
-                ) == "true"
                 val webhookSendLocation = settingsRepository.getString(
-                    com.dika.app.data.repository.SettingsRepository.KEY_WEBHOOK_SEND_LOCATION,
+                    SettingsRepository.KEY_WEBHOOK_SEND_LOCATION,
                     "false"
                 ) == "true"
 
@@ -140,7 +114,7 @@ class LiveTelemetrySender(
                 // (multiple fids) — only read them in CHARGING window where
                 // is_dcfc / kwh_charged actually matter. In DRIVING we still
                 // want ENG_POW every tick.
-                val readSnapshots = state == IternioIntervalPolicy.TelemetryState.CHARGING
+                val readSnapshots = state == TelemetryCadence.TelemetryState.CHARGING
                 val battery = if (readSnapshots) {
                     runCatching { autoserviceClient.readBatterySnapshot() }.getOrNull()
                 } else null
@@ -153,109 +127,55 @@ class LiveTelemetrySender(
                 // 1 Hz. Null → client falls back to DiPars power.
                 val enginePowerKw: Int? = data.power?.toInt()
 
-                // Built once per tick and shared: each target's own GPS toggle is the only
-                // per-target difference, so those fields go into a copy (see [withLocation]).
-                val telemetry = iternioTelemetryClient.buildTelemetry(
+                val telemetry = TelemetrySnapshot.build(
                     data = data,
                     nominalCapacityKwh = settingsRepository.getBatteryCapacity(),
                     battery = battery,
                     charging = charging,
                     carModel = carModel,
+                    hybrid = vehicleKindMonitor.kind.value == VehicleKind.HYBRID,
                     enginePowerKw = enginePowerKw,
                     sampleTimeMs = snapshotMs,
                 ) ?: return@launch
 
-                // Throttle advances only when at least one sink actually took the
-                // sample, so a failed send still retries on the next tick.
-                var delivered = false
-
-                if (sendToIternio) {
-                    // Position goes to ABRP only behind its own opt-in toggle, off by default.
-                    // ABRP open on the head unit reads GPS itself and merges it with the telemetry
-                    // position, so two sources make the car marker jump (ABRP tickets, June 2026).
-                    // The toggle is for the narrow case of watching the car from ABRP on a phone
-                    // while ABRP in the car is not running (@ptuchik, #302).
-                    // Gate against the clock now, not snapshotMs: the settings and autoservice reads
-                    // above suspend, and a fix that arrived meanwhile is newer than the snapshot.
-                    val abrpLocation = locationForTelemetry(
-                        abrpSendLocation, _lastLocation.value, System.currentTimeMillis(),
-                    )
-                    // A sample send every 10 min plus the tally below: without them a trip log shows
-                    // nothing between two ABRP failures, and «данных нет» has no diagnosis. A line
-                    // per send was thousands an hour.
-                    if (iternioLogThrottle.shouldLog("send")) {
-                        Log.i(TAG, "Iternio send: state=$state interval=${intervalSec}s " +
-                            "gear=${data.gear} speed=${data.speed} soc=${data.soc} " +
-                            "hv=${data.hvVoltage ?: "-"}/${data.hvCurrent ?: "-"} " +
-                            "setpoint=${data.acTemp ?: "-"} gps=${abrpLocation != null}")
-                    }
-                    val sentAtMs = System.currentTimeMillis()
-                    iternioTelemetryClient.sendTelemetry(
-                        apiKey = apiKey,
-                        userToken = token,
-                        telemetry = withLocation(telemetry, abrpLocation),
-                    ).onSuccess {
-                        delivered = true
-                        iternioConsecutive5xx = 0
-                        val nowMs = System.currentTimeMillis()
-                        iternioTally.record(true, nowMs - sentAtMs, nowMs)?.let { Log.i(TAG, "Iternio $it") }
-                    }.onFailure { e ->
-                        val nowMs = System.currentTimeMillis()
-                        iternioTally.record(false, nowMs - sentAtMs, nowMs)?.let { Log.i(TAG, "Iternio $it") }
-                        when (e) {
-                            is IternioRateLimitException -> {
-                                // Upstream said wait. Honor Retry-After if present;
-                                // fall back to 5 min when the header was missing —
-                                // long enough that we're not part of the storm,
-                                // short enough that the user gets data back once
-                                // the burst clears.
-                                val backoffSec = e.retryAfterSec ?: 300
-                                iternioCooldownUntilMs = snapshotMs + backoffSec * 1000L
-                                Log.w(TAG, "Iternio 429, cooldown ${backoffSec}s")
-                            }
-                            is IternioServerErrorException -> {
-                                // 5xx exponential backoff: 8 → 16 → 32 → 64 → 128 → 256 s
-                                // (capped at 300 s). We don't bump throttle on success
-                                // failures the user can't influence — wait for the
-                                // CDN to recover.
-                                iternioConsecutive5xx = (iternioConsecutive5xx + 1).coerceAtMost(6)
-                                val backoffSec = (8 shl (iternioConsecutive5xx - 1)).coerceAtMost(300)
-                                iternioCooldownUntilMs = snapshotMs + backoffSec * 1000L
-                                Log.w(TAG, "Iternio ${e.httpStatus}, cooldown ${backoffSec}s (n=$iternioConsecutive5xx)")
-                            }
-                            else -> Log.w(TAG, "Телеметрия Iternio: ${e.message}")
-                        }
-                    }
+                // Position goes out only behind the webhook's own opt-in toggle, off by default:
+                // a coordinate the user never asked for is a leak, and a stale one is worse than
+                // none. Gate against the clock now, not snapshotMs: the settings and autoservice
+                // reads above suspend, and a fix that arrived meanwhile is newer than the snapshot.
+                val location = locationForTelemetry(
+                    webhookSendLocation, _lastLocation.value, System.currentTimeMillis(),
+                )
+                // A sample send every 10 min plus the tally below: without them a trip log shows
+                // nothing between two webhook failures, and «no data» has no diagnosis. A line
+                // per send was thousands an hour.
+                if (logThrottle.shouldLog("send")) {
+                    Log.i(TAG, "Webhook send: state=$state interval=${intervalSec}s " +
+                        "gear=${data.gear} speed=${data.speed} soc=${data.soc} " +
+                        "hv=${data.hvVoltage ?: "-"}/${data.hvCurrent ?: "-"} " +
+                        "setpoint=${data.acTemp ?: "-"} gps=${location != null}")
                 }
-
-                if (sendToWebhook) {
-                    val location = locationForTelemetry(
-                        webhookSendLocation, _lastLocation.value, System.currentTimeMillis(),
-                    )
-                    webhookTelemetryClient.send(
-                        url = webhookUrl,
-                        secret = webhookSecret,
-                        telemetry = WebhookHybridFields.addTo(withLocation(telemetry, location), data),
-                    ).onSuccess {
-                        delivered = true
-                        webhookCooldownUntilMs = 0L
-                    }.onFailure { e ->
-                        // Flat 60 s: a user endpoint is either up or down, and
-                        // growing backoff would just hide it coming back.
-                        webhookCooldownUntilMs = System.currentTimeMillis() + 60_000L
-                        Log.w(TAG, "Вебхук: ${e.message}, пауза 60 с")
-                    }
-                }
-
-                if (delivered) {
+                val sentAtMs = System.currentTimeMillis()
+                webhookTelemetryClient.send(
+                    url = webhookUrl,
+                    secret = webhookSecret,
+                    telemetry = WebhookHybridFields.addTo(withLocation(telemetry, location), data),
+                ).onSuccess {
+                    webhookCooldownUntilMs = 0L
+                    tally.record(true, System.currentTimeMillis() - sentAtMs, System.currentTimeMillis())
+                        ?.let { line -> Log.i(TAG, "Webhook $line") }
                     synchronized(telemetryLock) {
                         lastTelemetryMs = snapshotMs
                     }
+                }.onFailure { e ->
+                    webhookCooldownUntilMs = System.currentTimeMillis() + 60_000L
+                    tally.record(false, System.currentTimeMillis() - sentAtMs, System.currentTimeMillis())
+                        ?.let { line -> Log.i(TAG, "Webhook $line") }
+                    Log.w(TAG, "Webhook: ${e.message}, cooldown 60 s")
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Телеметрия Iternio: ${e.message}")
+                Log.w(TAG, "Telemetry webhook: ${e.message}")
             } finally {
-                iternioInFlight.set(false)
+                sendInFlight.set(false)
             }
         }
     }

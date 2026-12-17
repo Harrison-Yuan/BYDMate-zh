@@ -7,7 +7,6 @@ enum class KeySlot {
     MINIMAX,
     EXA,
     TELEGRAM_BOT,
-    ABRP_TOKEN,
     WEBHOOK_URL,
 }
 

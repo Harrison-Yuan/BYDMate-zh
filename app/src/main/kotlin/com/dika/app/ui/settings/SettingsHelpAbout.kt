@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -182,7 +181,6 @@ internal fun HelpAboutSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { viewModel.onVersionTap() }
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -307,54 +305,6 @@ private fun HelpDocsActionRow(
                 tint = colors.textSecondary,
                 modifier = Modifier.size(22.dp),
             )
-        }
-    }
-}
-
-/** Hidden private Smart Home / Alice section (unlocked by 7 taps on version). */
-@Composable
-internal fun SmartHomeSection(state: SettingsUiState, viewModel: SettingsViewModel) {
-    val colors = BydTheme.colors
-    SectionHeader(text = stringResource(R.string.settings_smart_home_section_title))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SettingToggleRow(
-                title = "Polling",
-                traceId = "alice_polling",
-                checked = state.aliceEnabled,
-                onCheckedChange = { viewModel.toggleAlice(it) },
-            )
-            SettingsTextField(
-                label = "Endpoint URL",
-                value = state.aliceEndpoint,
-                onValueChange = { viewModel.updateAliceEndpoint(it) },
-                keyboardType = KeyboardType.Uri,
-            )
-            SettingsTextField(
-                label = "API Key",
-                value = state.aliceApiKey,
-                onValueChange = { viewModel.updateAliceApiKey(it) },
-                keyboardType = KeyboardType.Password,
-                secret = true,
-            )
-            SettingActionRow(
-                title = stringResource(R.string.settings_config_save_button),
-                buttonLabel = stringResource(R.string.settings_config_save_button),
-                onClick = { viewModel.saveAliceSettings() },
-                style = SettingButtonStyle.Primary,
-                enabled = state.aliceEndpoint.isNotBlank() && state.aliceApiKey.isNotBlank(),
-            )
-            state.aliceSaveStatus?.let {
-                Text(it, color = colors.accentGreen, fontSize = 12.sp)
-            }
-            SettingHint("Polling опрашивает сервер и выполняет команды через DiKa")
         }
     }
 }

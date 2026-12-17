@@ -1,21 +1,21 @@
 package com.dika.app.data.remote
 
 /**
- * Pure adaptive cadence policy for Iternio Telemetry sends.
+ * Pure adaptive cadence for the live telemetry sends.
  *
  * State precedence: CHARGING > PARKED > DRIVING. Charging always wins when
- * the gun is connected, because losing fast-charge SOC samples is the
- * single most visible degradation on ABRP charts.
+ * the gun is connected, because losing fast-charge SOC samples is the single
+ * most visible degradation on a charge curve.
  *
- * Intervals are tuned to:
- *  - DRIVING — 1 s. Iternio rates sources by samples-per-10s for `power`
- *    and `speed`; 1 Hz is what teslamate-abrp / OVMS use during drives.
- *  - CHARGING — 8 s. Under the 10-s Iternio accuracy window with margin;
- *    matches teslamate-abrp's ~6-10s charging cadence.
- *  - PARKED — 30 s. Keeps the session alive on ABRP without spamming the
- *    radio when nothing is changing.
+ * Intervals are tuned to what a receiver can actually use:
+ *  - DRIVING — 1 s. A power/speed series is only worth plotting while the car moves,
+ *    and a dashboard watching a trip needs a live trace, not a dot a minute apart.
+ *  - CHARGING — 8 s. A fast charge moves SOC by a percent every couple of minutes, so
+ *    a tenth of the driving rate already resolves the curve while keeping the radio free.
+ *  - PARKED — 30 s. Nothing changes; the interval only keeps the session alive, so the
+ *    cheapest cadence that still proves the car is reachable wins.
  */
-object IternioIntervalPolicy {
+object TelemetryCadence {
 
     enum class TelemetryState { DRIVING, CHARGING, PARKED }
 
@@ -36,7 +36,7 @@ object IternioIntervalPolicy {
      * an autoservice ADB read just to pick a cadence.
      *
      * Charging: gun whitelist {2=AC, 3=DC, 4=AC_DC, 5=VTOL} mirrors
-     * `DCFC_GUN_STATES` in IternioTelemetryClient. On Leopard 3 DiPars only
+     * `DCFC_GUN_STATES` in TelemetrySnapshot. On Leopard 3 DiPars only
      * emits 0/1/2; the wider set covers other firmwares.
      *
      * Parked: `gear == 1` is the existing is_parked semantic. Null gear is

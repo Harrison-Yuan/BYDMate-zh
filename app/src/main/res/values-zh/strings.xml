@@ -59,7 +59,6 @@
     <string name="settings_display_scale_direct_hint">要应用新的缩放，请关闭并重新打开仪表盘投送。</string>
     <string name="settings_section_places_title">地点</string>
     <string name="settings_section_application_title">应用</string>
-    <string name="settings_smart_home_section_title">智能家居</string>
 
     <!-- Settings: Auto and battery section -->
     <string name="settings_battery_section_header">电池与电价</string>
@@ -113,16 +112,9 @@
     <string name="settings_cancel_button">取消</string>
 
     <!-- Settings: Integrations section -->
-    <string name="settings_abrp_section_header">ABRP - 遥测</string>
-    <string name="settings_abrp_telemetry_label">实时数据 -> A Better Route Planner</string>
-    <string name="settings_abrp_telemetry_description">实时数据（SOC、功率、温度、里程表、胎压）发送至 Iternio Telemetry API，用于在 ABRP 中获得最新的路线规划。默认不发送 GPS 坐标。</string>
-    <string name="settings_abrp_token_label">ABRP 实时数据令牌</string>
-    <string name="settings_abrp_save_button">保存 ABRP</string>
-    <string name="settings_abrp_location_label">向 ABRP 发送坐标</string>
-    <string name="settings_abrp_location_description">适用于少见的情况：车内的 ABRP 没有运行时，用手机上的 ABRP 查看车辆位置。如果车内打开了 ABRP，它会自己获取 GPS，开启此项后地图上的车辆标记会来回跳动。默认关闭。</string>
     <string name="settings_webhook_section_header">Webhook - 遥测</string>
     <string name="settings_webhook_label">实时数据 -> 自己的服务器</string>
-    <string name="settings_webhook_description">与发送至 ABRP 相同的 JSON（SOC、功率、温度、里程表、胎压、充电）通过 POST 请求发送到您的 URL：行驶时每秒一次，充电时每 8 秒一次，停车时每 30 秒一次。默认不发送坐标。</string>
+    <string name="settings_webhook_description">遥测 JSON（SOC、功率、温度、里程表、胎压、充电）通过 POST 请求发送到您的 URL：行驶时每秒一次，充电时每 8 秒一次，停车时每 30 秒一次。默认不发送坐标。</string>
     <string name="settings_webhook_url_label">URL（https://）</string>
     <string name="settings_webhook_secret_label">密钥（Authorization: Bearer 请求头），可选</string>
     <string name="settings_webhook_location_label">向 Webhook 发送坐标</string>
@@ -898,7 +890,7 @@
     <string name="settings_backup_part_settings">车辆和应用设置</string>
     <string name="settings_backup_part_settings_desc">设置、电价、自动化、地点、小组件、语音</string>
     <string name="settings_backup_part_keys">密钥和令牌</string>
-    <string name="settings_backup_part_keys_desc">OpenRouter、ABRP、Telegram 机器人。如果要把文件交给他人，请取消勾选。</string>
+    <string name="settings_backup_part_keys_desc">OpenRouter、Webhook、Telegram 机器人。如果要把文件交给他人，请取消勾选。</string>
     <string name="settings_backup_part_absent">备份中没有</string>
     <string name="backup_error_newer_archive">备份由更新版本的应用创建（架构 %1$d，当前 %2$d）。请先更新应用再恢复。</string>
     <string name="backup_error_not_dika_db">备份中的数据库文件不是 DiKa 数据库</string>
@@ -2594,7 +2586,6 @@
     <string name="donate_lava_body">支持全球银行卡（$/€）、Apple Pay、PayPal、俄罗斯银行卡及 SBP。用手机打开链接并输入任意金额。</string>
     <string name="donate_link_copied_toast">链接已复制</string>
     <string name="keypage_title_telegram">Telegram 机器人令牌</string>
-    <string name="keypage_title_abrp">ABRP 令牌</string>
     <string name="keypage_title_webhook">Webhook 地址</string>
     <string name="setup_key_token_placeholder">输入令牌</string>
     <string name="settings_status_services_header">服务状态</string>
@@ -2676,7 +2667,6 @@
     <string name="settings_screens_tile_split">分屏</string>
     <string name="settings_tile_open">打开 ›</string>
     <string name="settings_data_tile_telegram">Telegram</string>
-    <string name="settings_data_tile_abrp">ABRP</string>
     <string name="settings_data_tile_webhook">Webhook</string>
     <string name="settings_data_tile_backup">备份与预设</string>
     <string name="settings_data_not_connected">未连接</string>

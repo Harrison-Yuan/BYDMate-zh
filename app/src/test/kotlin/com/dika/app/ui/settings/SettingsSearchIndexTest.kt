@@ -13,10 +13,6 @@ class SettingsSearchIndexTest {
             "Expected section $expected for query '$query', got ${results.map { it.destination }}",
             results.any { it.destination.section == expected },
         )
-        assertTrue(
-            "Hidden SMART_HOME section leaked for query '$query'",
-            results.none { it.destination.section == SettingsSection.SMART_HOME },
-        )
     }
 
     private fun assertMatchesDestination(query: String, section: SettingsSection, subpage: String) {
@@ -26,14 +22,10 @@ class SettingsSearchIndexTest {
             "Expected destination $expected for query '$query', got ${results.map { it.destination }}",
             results.any { it.destination == expected },
         )
-        assertTrue(
-            "Hidden SMART_HOME section leaked for query '$query'",
-            results.none { it.destination.section == SettingsSection.SMART_HOME },
-        )
     }
 
     @Test
-    fun `settingsSection has exact 7 visible sections plus hidden SMART_HOME`() {
+    fun `settingsSection has exactly the seven rail sections`() {
         val expectedOrder = listOf(
             SettingsSection.STATUS,
             SettingsSection.APPEARANCE,
@@ -42,17 +34,14 @@ class SettingsSearchIndexTest {
             SettingsSection.SCREENS_WIDGET,
             SettingsSection.DATA_SERVICES,
             SettingsSection.HELP_ABOUT,
-            SettingsSection.SMART_HOME,
         )
         assertEquals(expectedOrder, SettingsSection.entries)
-        assertEquals(7, SettingsSection.entries.count { it != SettingsSection.SMART_HOME })
     }
 
     @Test
-    fun `entries cover all 7 visible sections and never include SMART_HOME`() {
+    fun `entries cover all sections and every section has an entry`() {
         val entries: List<SettingsSearchEntry> = SettingsSearchIndex.entries
         assertTrue(entries.isNotEmpty())
-        assertTrue(entries.none { it.destination.section == SettingsSection.SMART_HOME })
 
         val visibleSections = setOf(
             SettingsSection.STATUS,
@@ -64,6 +53,7 @@ class SettingsSearchIndexTest {
             SettingsSection.HELP_ABOUT,
         )
         assertEquals(visibleSections, entries.map { it.destination.section }.toSet())
+        assertEquals(visibleSections, SettingsSection.entries.toSet())
 
         val ids = entries.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
@@ -86,7 +76,7 @@ class SettingsSearchIndexTest {
     fun `search is case-insensitive across Russian, English, and keywords`() {
         assertMatchesSection("ТЕМА", SettingsSection.APPEARANCE)
         assertMatchesSection("Theme", SettingsSection.APPEARANCE)
-        assertMatchesDestination("ABRP", SettingsSection.DATA_SERVICES, "abrp")
+        assertMatchesDestination("WEBHOOK", SettingsSection.DATA_SERVICES, "webhook")
         assertMatchesDestination("HuD", SettingsSection.SCREENS_WIDGET, "hud")
     }
 
@@ -129,23 +119,11 @@ class SettingsSearchIndexTest {
         listOf("telegram", "телеграм").forEach {
             assertMatchesDestination(it, SettingsSection.DATA_SERVICES, "telegram")
         }
-        assertMatchesDestination("abrp", SettingsSection.DATA_SERVICES, "abrp")
-        listOf("вебхук", "webhook").forEach {
+        listOf("вебхук", "webhook", "телеметрия").forEach {
             assertMatchesDestination(it, SettingsSection.DATA_SERVICES, "webhook")
         }
         listOf("бэкап", "пресет", "backup").forEach {
             assertMatchesDestination(it, SettingsSection.DATA_SERVICES, "backup")
-        }
-    }
-
-    @Test
-    fun `search never leaks hidden SMART_HOME section`() {
-        listOf("smart", "smart home", "умный дом", "алиса", "alice", "a", "е", "о").forEach { query ->
-            val results = SettingsSearchIndex.search(query, limit = 100)
-            assertTrue(
-                "Hidden SMART_HOME section returned for query '$query'",
-                results.none { it.destination.section == SettingsSection.SMART_HOME },
-            )
         }
     }
 }

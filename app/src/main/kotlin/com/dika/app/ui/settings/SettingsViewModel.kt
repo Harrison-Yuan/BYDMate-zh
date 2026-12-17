@@ -183,17 +183,7 @@ data class SettingsUiState(
     val tariffPeriodError: String? = null,
     /** Losses derived from the meter readings the driver typed in; null until one exists. */
     val measuredLosses: MeasuredLosses? = null,
-    // Hidden Smart Home settings (unlocked by tapping version 7 times)
-    val devModeUnlocked: Boolean = false,
-    val aliceEndpoint: String = "",
-    val aliceApiKey: String = "",
-    val aliceEnabled: Boolean = false,
-    val aliceSaveStatus: String? = null,
     val autoCheckUpdates: Boolean = true,
-    val abrpTelemetryEnabled: Boolean = false,
-    val abrpUserToken: String = "",
-    val abrpSendLocation: Boolean = false,
-    val abrpSaveStatus: String? = null,
     val webhookEnabled: Boolean = false,
     val webhookUrl: String = "",
     val webhookSecret: String = "",
@@ -552,15 +542,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             // Read boot log from SharedPreferences
             val bootInfo = readBootInfo()
 
-            // Smart Home settings
-            val aliceEndpoint = settingsRepository.getString(SettingsRepository.KEY_ALICE_ENDPOINT, "")
-            val aliceApiKey = settingsRepository.getString(SettingsRepository.KEY_ALICE_API_KEY, "")
-            val aliceEnabled = settingsRepository.getString(SettingsRepository.KEY_ALICE_ENABLED, "false") == "true"
-
-            val abrpEnabled = settingsRepository.getString(SettingsRepository.KEY_ABRP_ENABLED, "false") == "true"
-            val abrpUserToken = settingsRepository.getString(SettingsRepository.KEY_ABRP_USER_TOKEN, "")
-            val abrpSendLocation = settingsRepository.getString(SettingsRepository.KEY_ABRP_SEND_LOCATION, "false") == "true"
-
             val webhookEnabled = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_ENABLED, "false") == "true"
             val webhookUrl = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_URL, "")
             val webhookSecret = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_SECRET, "")
@@ -651,12 +632,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     rangeCalcMethod = rangeCalcMethod,
                     manualRangeTable = manualRangeTable,
                     lastBootInfo = bootInfo,
-                    aliceEndpoint = aliceEndpoint,
-                    aliceApiKey = aliceApiKey,
-                    aliceEnabled = aliceEnabled,
-                    abrpTelemetryEnabled = abrpEnabled,
-                    abrpUserToken = abrpUserToken,
-                    abrpSendLocation = abrpSendLocation,
                     webhookEnabled = webhookEnabled,
                     webhookUrl = webhookUrl,
                     webhookSecret = webhookSecret,
@@ -768,18 +743,16 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    /** Re-reads Telegram/ABRP/Webhook values written outside this ViewModel (e.g. via QR [com.dika.app.keypage.KeyIntake]). */
+    /** Re-reads Telegram/Webhook values written outside this ViewModel (e.g. via QR [com.dika.app.keypage.KeyIntake]). */
     fun reloadIntegrationTokens() {
         viewModelScope.launch {
             val tgConfig = settingsRepository.getTgBackupConfig()
             val tgBinding = if (tgConfig.configured) TgBackupBinding(tgConfig.botName, tgConfig.chatName) else null
-            val abrpToken = settingsRepository.getString(SettingsRepository.KEY_ABRP_USER_TOKEN, "")
             val webhookUrl = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_URL, "")
             _uiState.update {
                 it.copy(
                     tgBackupToken = tgConfig.token,
                     tgBackupBinding = tgBinding,
-                    abrpUserToken = abrpToken,
                     webhookUrl = webhookUrl,
                 )
             }
@@ -1212,96 +1185,13 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    // --- Smart Home (hidden) ---
-
-    private var versionTapCount = 0
-    private var lastVersionTapTime = 0L
-
-    fun onVersionTap() {
-        val now = System.currentTimeMillis()
-        if (now - lastVersionTapTime > 2000) versionTapCount = 0
-        lastVersionTapTime = now
-        versionTapCount++
-        if (versionTapCount >= 7) {
-            _uiState.update { it.copy(devModeUnlocked = true) }
-            versionTapCount = 0
-        }
-    }
-
-    fun updateAliceEndpoint(value: String) {
-        _uiState.update { it.copy(aliceEndpoint = value) }
-    }
-
-    fun updateAliceApiKey(value: String) {
-        _uiState.update { it.copy(aliceApiKey = value) }
-    }
-
-    fun saveAliceSettings() {
-        val state = _uiState.value
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_ALICE_ENDPOINT, state.aliceEndpoint)
-            settingsRepository.setString(SettingsRepository.KEY_ALICE_API_KEY, state.aliceApiKey)
-            val enabled = state.aliceEndpoint.isNotBlank() && state.aliceApiKey.isNotBlank()
-            settingsRepository.setString(SettingsRepository.KEY_ALICE_ENABLED, enabled.toString())
-            _uiState.update { it.copy(aliceEnabled = enabled, aliceSaveStatus = appStrings.get(R.string.settings_saved)) }
-            delay(2000)
-            _uiState.update { it.copy(aliceSaveStatus = null) }
-        }
-    }
-
-    fun toggleAlice(enabled: Boolean) {
-        _uiState.update { it.copy(aliceEnabled = enabled) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_ALICE_ENABLED, enabled.toString())
-        }
-    }
-
-    fun toggleAbrpTelemetry(enabled: Boolean) {
-        // Switching ON without a user token is meaningless — Iternio rejects the
-        // call and we'd just spam failed requests. UI also gates on this flag,
-        // but enforce here so programmatic callers can't bypass it.
-        val effective = enabled && _uiState.value.abrpUserToken.isNotBlank()
-        _uiState.update { it.copy(abrpTelemetryEnabled = effective) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_ENABLED, effective.toString())
-        }
-    }
-
-    fun updateAbrpUserToken(value: String) {
-        _uiState.update { it.copy(abrpUserToken = value) }
-    }
-
-    fun saveAbrpSettings() {
-        val state = _uiState.value
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_USER_TOKEN, state.abrpUserToken.trim())
-            val enabled = state.abrpTelemetryEnabled && state.abrpUserToken.isNotBlank()
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_ENABLED, enabled.toString())
-            _uiState.update {
-                it.copy(
-                    abrpTelemetryEnabled = enabled,
-                    abrpSaveStatus = appStrings.get(R.string.settings_saved),
-                )
-            }
-            delay(2000)
-            _uiState.update { it.copy(abrpSaveStatus = null) }
-        }
-    }
-
     fun toggleWebhook(enabled: Boolean) {
-        // Same reasoning as ABRP: without a URL there is nowhere to send, and
-        // an "on" toggle with no target only confuses the user.
+        // Without a URL there is nowhere to send, and an "on" toggle
+        // with no target only confuses the user.
         val effective = enabled && _uiState.value.webhookUrl.isNotBlank()
         _uiState.update { it.copy(webhookEnabled = effective) }
         viewModelScope.launch {
             settingsRepository.setString(SettingsRepository.KEY_WEBHOOK_ENABLED, effective.toString())
-        }
-    }
-
-    fun toggleAbrpSendLocation(enabled: Boolean) {
-        _uiState.update { it.copy(abrpSendLocation = enabled) }
-        viewModelScope.launch {
-            settingsRepository.setString(SettingsRepository.KEY_ABRP_SEND_LOCATION, enabled.toString())
         }
     }
 

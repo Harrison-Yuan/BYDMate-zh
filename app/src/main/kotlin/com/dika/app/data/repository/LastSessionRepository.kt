@@ -15,7 +15,7 @@ import kotlin.math.abs
  * energydata has no temperature either, and the live fid is only readable while
  * the car is on — i.e. during the very session recorded here.
  *
- * A session's SOC is read live during driving (the same value sent to ABRP and
+ * A session's SOC is read live during driving (the same value sent to the webhook and
  * shown in the widget); the matching TripEntity is created later, when
  * HistoryImporter syncs energydata. These happen in different process lifetimes,
  * so the bookmarks are persisted (SharedPreferences) and kept as a short, bounded

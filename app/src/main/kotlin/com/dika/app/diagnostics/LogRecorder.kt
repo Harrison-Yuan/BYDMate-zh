@@ -486,7 +486,7 @@ class LogRecorder internal constructor(
             "TrackingService:*", "TripTracker:*",
             "HistoryImporter:*", "EnergyDataReader:*",
             "AutoserviceClient:*", "AdbOnDevice:*",
-            "IternioTelemetryClient:*", "BatteryHealthRepository:*",
+            "WebhookTelemetry:*", "TelemetrySnapshot:*", "BatteryHealthRepository:*",
             "ChargeRepository:*",
             // v3.0.3: widen coverage to write/daemon/automation subsystems
             "HelperClient:*", "HelperBootstrap:*",

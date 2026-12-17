@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 /**
  * issue #19 — Russian numeric keyboards emit "71,8" with a comma.
  * Bare toDoubleOrNull() returned null on it, sending Settings.getBatteryCapacity()
- * to its 72.9 fallback. ABRP, Charges and SoH then ignored the user's input.
+ * to its 72.9 fallback. The webhook, Charges and SoH then ignored the user's input.
  */
 class NumericSettingParseTest {
     @Test fun comma_decimal_parses() = assertEquals(71.8, "71,8".parseNumericSetting()!!, 0.0001)

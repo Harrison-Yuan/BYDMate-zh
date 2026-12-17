@@ -801,7 +801,7 @@ class CodexR2PolishTest {
                 every { it.observeString(SettingsRepository.KEY_PRESSURE_UNIT) } returns flowOf("bar")
                 every { it.observeString(SettingsRepository.KEY_CURRENCY) } returns flowOf("BYN")
                 every { it.observeString(SettingsRepository.KEY_CURRENCY_CUSTOM) } returns flowOf("")
-                every { it.observeString(SettingsRepository.KEY_ABRP_CAR_MODEL) } returns flowOf("Leopard 3")
+                every { it.observeString(SettingsRepository.KEY_CAR_MODEL_NAME) } returns flowOf("Leopard 3")
             }
             val places = mockk<PlaceRepository>(relaxed = true).also {
                 every { it.getAll() } returns flowOf(listOf(

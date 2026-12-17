@@ -221,7 +221,7 @@ class CarPassportStore @Inject constructor(
                 .collect { symbol -> currency = symbol }
         }
         scope.launch {
-            settingsRepository.observeString(SettingsRepository.KEY_ABRP_CAR_MODEL)
+            settingsRepository.observeString(SettingsRepository.KEY_CAR_MODEL_NAME)
                 .catch { /* keep null */ }
                 .collect { v -> modelName = v?.trim()?.takeIf { it.isNotEmpty() } }
         }

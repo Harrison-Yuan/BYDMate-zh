@@ -21,7 +21,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 // Russian numeric keyboards emit "71,8" — bare toDoubleOrNull() returns null
-// on the comma and we fall back to the default. That made ABRP / Charges /
+// on the comma and we fall back to the default. That made the webhook / Charges /
 // SoH read the default 72.9 instead of the user's setting (issue #19).
 internal fun String.parseNumericSetting(): Double? =
     replace(',', '.').trim().toDoubleOrNull()
@@ -88,24 +88,9 @@ open class SettingsRepository @Inject constructor(
         const val KEY_AGENT_FALLBACK_CONN = "agent_fallback_conn"
         /** Per-connection connectivity-check results JSON (device state, excluded from backups). */
         const val KEY_LLM_CONNECTION_CHECKS = "llm_connection_checks"
-        const val KEY_ALICE_ENDPOINT = "alice_endpoint"
-        const val KEY_ALICE_API_KEY = "alice_api_key"
-        const val KEY_ALICE_ENABLED = "alice_enabled"
-        /** Передавать живые данные DiPars в A Better Route Planner (Iternio Telemetry API). GPS передаётся только если включён KEY_ABRP_SEND_LOCATION. */
-        const val KEY_ABRP_ENABLED = "abrp_telemetry_enabled"
-        /** API-ключ приложения Iternio ([abetterrouteplanner.com/resources/api](https://abetterrouteplanner.com/resources/api)). */
-        const val KEY_ABRP_API_KEY = "abrp_api_key"
-        /** Токен живых данных автомобиля из ABRP. */
-        const val KEY_ABRP_USER_TOKEN = "abrp_user_token"
-        /** Необязательный код модели автомобиля из библиотеки ABRP. */
-        const val KEY_ABRP_CAR_MODEL = "abrp_car_model"
-        /**
-         * Отправлять GPS-координаты и курс в телеметрию ABRP (opt-in, по умолчанию выкл).
-         * Узкий случай: следить за машиной в ABRP с телефона, когда ABRP на головном устройстве
-         * не запущен. Если он запущен, он сам читает GPS, и с двумя источниками метка прыгает.
-         */
-        const val KEY_ABRP_SEND_LOCATION = "abrp_send_location"
-        /** Слать тот же JSON телеметрии POST-запросом на свой URL. Работает независимо от ABRP. */
+        /** Car model name the voice agent and the telemetry payload print; free text, no picker. */
+        const val KEY_CAR_MODEL_NAME = "car_model_name"
+        /** Слать JSON телеметрии POST-запросом на свой URL. */
         const val KEY_WEBHOOK_ENABLED = "webhook_enabled"
         /** URL вебхука (http/https). Пустой = вебхук выключен, даже если KEY_WEBHOOK_ENABLED="true". */
         const val KEY_WEBHOOK_URL = "webhook_url"

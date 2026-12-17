@@ -183,12 +183,6 @@ fun SettingsScreen(
         }
     }
 
-    val safeSelected = if (selected == SettingsSection.SMART_HOME && !state.devModeUnlocked) {
-        SettingsSection.STATUS
-    } else {
-        selected
-    }
-
     val config = LocalConfiguration.current
     val isTwoPane = config.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
     val useRussianSearchTitles = remember(config) {
@@ -204,7 +198,7 @@ fun SettingsScreen(
     }
 
     val paneScrollState = rememberScrollState()
-    LaunchedEffect(safeSelected, activeSubpage) {
+    LaunchedEffect(selected, activeSubpage) {
         paneScrollState.scrollTo(0)
     }
 
@@ -218,7 +212,7 @@ fun SettingsScreen(
             SettingsTopBar(
                 showSinglePaneBack = singlePaneDetailOpen && searchQuery.isBlank(),
                 title = if (singlePaneDetailOpen && searchQuery.isBlank()) {
-                    stringResource(safeSelected.labelRes)
+                    stringResource(selected.labelRes)
                 } else {
                     stringResource(R.string.settings_title)
                 },
@@ -248,8 +242,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 SettingsRail(
-                    selected = safeSelected,
-                    smartHomeUnlocked = state.devModeUnlocked,
+                    selected = selected,
                     showUpdateBadge = showUpdateBadge,
                     appVersion = state.appVersion,
                     searchQuery = searchQuery,
@@ -262,7 +255,6 @@ fun SettingsScreen(
                         singlePaneDetailOpen = true
                     },
                     onOpenDonate = { showDonateDialog = true },
-                    onVersionTap = { viewModel.onVersionTap() },
                     modifier = Modifier
                         .width(264.dp)
                         .fillMaxHeight(),
@@ -279,7 +271,7 @@ fun SettingsScreen(
                     )
                 } else {
                     SettingsDetailCard(
-                        selected = safeSelected,
+                        selected = selected,
                         activeSubpage = activeSubpage,
                         onSelectSubpage = { activeSubpage = it },
                         onNavigateDestination = navigateToDestination,
@@ -313,8 +305,7 @@ fun SettingsScreen(
             )
         } else if (!singlePaneDetailOpen) {
             SettingsRail(
-                selected = safeSelected,
-                smartHomeUnlocked = state.devModeUnlocked,
+                selected = selected,
                 showUpdateBadge = showUpdateBadge,
                 appVersion = state.appVersion,
                 searchQuery = searchQuery,
@@ -326,14 +317,13 @@ fun SettingsScreen(
                     singlePaneDetailOpen = true
                 },
                 onOpenDonate = { showDonateDialog = true },
-                onVersionTap = { viewModel.onVersionTap() },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
             )
         } else {
             SettingsDetailCard(
-                selected = safeSelected,
+                selected = selected,
                 activeSubpage = activeSubpage,
                 onSelectSubpage = { activeSubpage = it },
                 onNavigateDestination = navigateToDestination,
@@ -667,10 +657,6 @@ private fun SettingsDetailCard(
                     onOpenUserGuide = onOpenUserGuide,
                     onOpenYearInReview = onOpenYearInReview,
                 )
-                SettingsSection.SMART_HOME -> SmartHomeSection(
-                    state = state,
-                    viewModel = viewModel,
-                )
             }
         }
     }
@@ -716,7 +702,6 @@ private fun AssistantSectionPointer(onOpenAssistantTab: () -> Unit) {
 @Composable
 private fun SettingsRail(
     selected: SettingsSection,
-    smartHomeUnlocked: Boolean,
     showUpdateBadge: Boolean,
     appVersion: String,
     searchQuery: String,
@@ -724,7 +709,6 @@ private fun SettingsRail(
     showSearch: Boolean,
     onSelect: (SettingsSection) -> Unit,
     onOpenDonate: () -> Unit,
-    onVersionTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = BydTheme.colors
@@ -791,12 +775,9 @@ private fun SettingsRail(
 
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 SettingsSection.entries.forEach { section ->
-                    val isHidden = section == SettingsSection.SMART_HOME
-                    if (isHidden && !smartHomeUnlocked) return@forEach
                     RailItem(
                         section = section,
                         isActive = section == selected && searchQuery.isBlank(),
-                        isHidden = isHidden,
                         showUpdateDot = showUpdateBadge && section == SettingsSection.HELP_ABOUT,
                         onClick = { onSelect(section) },
                     )
@@ -843,7 +824,6 @@ private fun SettingsRail(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 36.dp)
-                    .clickable { onVersionTap() }
                     .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -861,16 +841,14 @@ private fun SettingsRail(
 private fun RailItem(
     section: SettingsSection,
     isActive: Boolean,
-    isHidden: Boolean,
     showUpdateDot: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = BydTheme.colors
-    val activeColor = if (isHidden) colors.accentOrange else colors.accentGreen
+    val activeColor = colors.accentGreen
     val bg = if (isActive) activeColor.copy(alpha = 0.12f) else Color.Transparent
     val fg = when {
         isActive -> activeColor
-        isHidden -> colors.accentOrange
         else -> colors.textSecondary
     }
     Row(

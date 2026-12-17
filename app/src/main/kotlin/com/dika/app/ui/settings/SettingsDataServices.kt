@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Webhook
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -39,8 +38,8 @@ import com.dika.app.ui.theme.BydTheme
 
 /**
  * Settings -> Data & Services:
- * 4 [SummaryTile]s -> Telegram, ABRP, Webhook, and Backups & Presets subpages,
- * with inline phone QR token/URL intake ([KeyEntryPanel]) for Telegram, ABRP, and Webhook.
+ * 3 [SummaryTile]s -> Telegram, Webhook, and Backups & Presets subpages,
+ * with inline phone QR token/URL intake ([KeyEntryPanel]) for Telegram and Webhook.
  */
 @Composable
 internal fun DataServicesSection(
@@ -61,11 +60,6 @@ internal fun DataServicesSection(
         )
         when (activeSubpage) {
             SettingsSearchIndex.SUBPAGE_TELEGRAM -> TelegramSubpage(
-                state = state,
-                viewModel = viewModel,
-                keyEntryVm = keyEntryVm,
-            )
-            SettingsSearchIndex.SUBPAGE_ABRP -> AbrpSubpage(
                 state = state,
                 viewModel = viewModel,
                 keyEntryVm = keyEntryVm,
@@ -104,10 +98,6 @@ private fun DataServicesOverview(
         null
     }
 
-    val abrpSecondLine = stringResource(
-        if (state.abrpUserToken.isNotBlank()) R.string.settings_data_token_set
-        else R.string.settings_data_token_empty,
-    )
     val webhookSecondLine = stringResource(
         if (state.webhookUrl.isNotBlank()) R.string.settings_data_url_set
         else R.string.settings_data_url_empty,
@@ -135,21 +125,6 @@ private fun DataServicesOverview(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             SummaryTile(
-                label = stringResource(R.string.settings_data_tile_abrp),
-                value = if (state.abrpTelemetryEnabled) onLabel else offLabel,
-                secondLine = abrpSecondLine,
-                actionLabel = openLabel,
-                icon = Icons.Outlined.Route,
-                accentValue = state.abrpTelemetryEnabled,
-                onClick = { onSelectSubpage(SettingsSearchIndex.SUBPAGE_ABRP) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SummaryTile(
                 label = stringResource(R.string.settings_data_tile_webhook),
                 value = if (state.webhookEnabled) onLabel else offLabel,
                 secondLine = webhookSecondLine,
@@ -159,6 +134,11 @@ private fun DataServicesOverview(
                 onClick = { onSelectSubpage(SettingsSearchIndex.SUBPAGE_WEBHOOK) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             SummaryTile(
                 label = stringResource(R.string.settings_data_tile_backup),
                 value = backupPeriodLabel,
@@ -188,27 +168,6 @@ private fun TelegramSubpage(
                 keyEntryVm = keyEntryVm,
                 savedKey = state.tgBackupToken,
                 isConfigured = state.tgBackupToken.isNotBlank(),
-                onStored = { viewModel.reloadIntegrationTokens() },
-            )
-        },
-    )
-}
-
-@Composable
-private fun AbrpSubpage(
-    state: SettingsUiState,
-    viewModel: SettingsViewModel,
-    keyEntryVm: KeyEntryViewModel,
-) {
-    AbrpSettingsBlock(
-        state = state,
-        viewModel = viewModel,
-        qrEntryContent = {
-            QrSlotToggleBlock(
-                slot = KeySlot.ABRP_TOKEN,
-                keyEntryVm = keyEntryVm,
-                savedKey = state.abrpUserToken,
-                isConfigured = state.abrpUserToken.isNotBlank(),
                 onStored = { viewModel.reloadIntegrationTokens() },
             )
         },

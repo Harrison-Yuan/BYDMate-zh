@@ -14,13 +14,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Отправляет ту же телеметрию, что уходит в ABRP (см.
- * [IternioTelemetryClient.buildTelemetry]), POST-запросом на произвольный URL
- * пользователя.
+ * POSTs the live telemetry snapshot ([TelemetrySnapshot.build]) to an arbitrary URL of the
+ * user's own.
  *
  * Никаких очередей и ретраев: телеметрия живая, пропущенный сэмпл
  * бессмысленно досылать через минуту — следующий тик всё равно свежее.
- * Пауза после ошибки — забота вызывающего ([com.dika.app.service.TrackingService]).
+ * Пауза после ошибки — забота вызывающего ([com.dika.app.service.LiveTelemetrySender]).
  */
 @Singleton
 class WebhookTelemetryClient @Inject constructor(
@@ -42,7 +41,7 @@ class WebhookTelemetryClient @Inject constructor(
      *            любой другой http-хост платформа молча заблокирует.
      * @param secret Необязательный секрет; уходит как `Authorization: Bearer`.
      *               Никогда не попадает в лог.
-     * @param telemetry Готовый JSON — тот же объект, что уходит в Iternio.
+     * @param telemetry Готовый JSON снапшота телеметрии.
      */
     suspend fun send(url: String, secret: String?, telemetry: JSONObject): Result<Unit> =
         withContext(Dispatchers.IO) {

@@ -143,8 +143,6 @@
     <string name="settings_car_language_unavailable">Диалог выбора языка недоступен на этой прошивке</string>
     <string name="settings_section_places_title">Места</string>
     <string name="settings_section_application_title">Приложение</string>
-    <!-- Smart Home section nav label stays Russian per design spec (hidden section) -->
-    <string name="settings_smart_home_section_title">Умный дом</string>
 
     <!-- Settings: Auto and battery section -->
     <string name="settings_battery_section_header">Батарея и тарифы</string>
@@ -201,16 +199,9 @@
     <string name="settings_cancel_button">Отмена</string>
 
     <!-- Settings: Integrations section -->
-    <string name="settings_abrp_section_header">ABRP - телеметрия</string>
-    <string name="settings_abrp_telemetry_label">Живые данные -> A Better Route Planner</string>
-    <string name="settings_abrp_telemetry_description">Живые данные (SOC, мощность, температуры, одометр, давление шин) отправляются в Iternio Telemetry API для актуального плана в ABRP. GPS по умолчанию не передаётся.</string>
-    <string name="settings_abrp_token_label">Токен живых данных из ABRP</string>
-    <string name="settings_abrp_save_button">Сохранить ABRP</string>
-    <string name="settings_abrp_location_label">Отправлять координаты в ABRP</string>
-    <string name="settings_abrp_location_description">Для редкого случая: следить за машиной в ABRP с телефона, когда ABRP в самой машине не запущен. Если ABRP открыт в машине, он берёт GPS сам, и с этой настройкой метка на карте начинает прыгать. По умолчанию выключено.</string>
     <string name="settings_webhook_section_header">Вебхук - телеметрия</string>
     <string name="settings_webhook_label">Живые данные -> свой сервер</string>
-    <string name="settings_webhook_description">Тот же JSON, что уходит в ABRP (SOC, мощность, температуры, одометр, давление шин, зарядка), отправляется POST-запросом на ваш URL: раз в секунду в движении, раз в 8 секунд на зарядке, раз в 30 секунд на стоянке. Координаты по умолчанию не передаются.</string>
+    <string name="settings_webhook_description">JSON телеметрии (SOC, мощность, температуры, одометр, давление шин, зарядка) отправляется POST-запросом на ваш URL: раз в секунду в движении, раз в 8 секунд на зарядке, раз в 30 секунд на стоянке. Координаты по умолчанию не передаются.</string>
     <string name="settings_webhook_url_label">URL (https://)</string>
     <string name="settings_webhook_secret_label">Секрет (заголовок Authorization: Bearer), необязательно</string>
     <string name="settings_webhook_location_label">Отправлять координаты на вебхук</string>
@@ -984,7 +975,7 @@
     <string name="settings_backup_part_settings">Настройки машины и приложения</string>
     <string name="settings_backup_part_settings_desc">Настройки, тарифы, автоматизации, места, виджет, голос</string>
     <string name="settings_backup_part_keys">Ключи и токены</string>
-    <string name="settings_backup_part_keys_desc">OpenRouter, ABRP, Telegram-бот. Снимите, если отдаёте файл другому человеку.</string>
+    <string name="settings_backup_part_keys_desc">OpenRouter, вебхук, Telegram-бот. Снимите, если отдаёте файл другому человеку.</string>
     <string name="settings_backup_part_absent">В архиве нет</string>
     <string name="backup_error_newer_archive">Бэкап создан более новой версией приложения (схема %1$d, текущая %2$d). Обновите приложение перед восстановлением.</string>
     <string name="backup_error_not_dika_db">Файл базы данных в бэкапе не является базой DiKa</string>
@@ -2661,7 +2652,6 @@
     <string name="donate_lava_body">Карты мира ($/€), Apple Pay, PayPal, карты РФ и СБП. Откройте ссылку на телефоне и укажите любую сумму.</string>
     <string name="donate_link_copied_toast">Ссылка скопирована</string>
     <string name="keypage_title_telegram">Токен бота Telegram</string>
-    <string name="keypage_title_abrp">Токен ABRP</string>
     <string name="keypage_title_webhook">URL вебхука</string>
     <string name="setup_key_token_placeholder">Ввести токен</string>
     <string name="settings_status_services_header">Состояние сервисов</string>
@@ -2743,7 +2733,6 @@
     <string name="settings_screens_tile_split">Разделение экрана</string>
     <string name="settings_tile_open">Открыть ›</string>
     <string name="settings_data_tile_telegram">Telegram</string>
-    <string name="settings_data_tile_abrp">ABRP</string>
     <string name="settings_data_tile_webhook">Вебхук</string>
     <string name="settings_data_tile_backup">Копии и пресеты</string>
     <string name="settings_data_not_connected">Не подключён</string>

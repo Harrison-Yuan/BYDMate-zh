@@ -164,58 +164,6 @@ internal fun BatterySection(
 }
 
 @Composable
-internal fun AbrpSettingsBlock(
-    state: SettingsUiState,
-    viewModel: SettingsViewModel,
-    qrEntryContent: (@Composable () -> Unit)? = null,
-) {
-    val colors = BydTheme.colors
-    SectionHeader(text = stringResource(R.string.settings_abrp_section_header))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_abrp_telemetry_label),
-                traceId = "abrp_telemetry",
-                description = stringResource(R.string.settings_abrp_telemetry_description),
-                checked = state.abrpTelemetryEnabled,
-                onCheckedChange = { viewModel.toggleAbrpTelemetry(it) },
-            )
-            SettingsTextField(
-                label = stringResource(R.string.settings_abrp_token_label),
-                value = state.abrpUserToken,
-                onValueChange = { viewModel.updateAbrpUserToken(it) },
-                keyboardType = KeyboardType.Password,
-                secret = true
-            )
-            qrEntryContent?.invoke()
-            SettingToggleRow(
-                title = stringResource(R.string.settings_abrp_location_label),
-                traceId = "abrp_location",
-                description = stringResource(R.string.settings_abrp_location_description),
-                checked = state.abrpSendLocation,
-                onCheckedChange = { viewModel.toggleAbrpSendLocation(it) },
-            )
-            SettingActionRow(
-                title = stringResource(R.string.settings_abrp_save_button),
-                buttonLabel = stringResource(R.string.settings_abrp_save_button),
-                onClick = { viewModel.saveAbrpSettings() },
-                style = SettingButtonStyle.Primary,
-            )
-            state.abrpSaveStatus?.let {
-                Text(it, color = colors.accentGreen, fontSize = 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
 internal fun WebhookSettingsBlock(
     state: SettingsUiState,
     viewModel: SettingsViewModel,

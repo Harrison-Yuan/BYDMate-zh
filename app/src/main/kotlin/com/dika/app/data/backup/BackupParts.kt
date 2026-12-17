@@ -70,14 +70,10 @@ object BackupParts {
         SettingsRepository.KEY_EXA_API_KEY,
         SettingsRepository.KEY_ZAI_API_KEY,
         SettingsRepository.KEY_CUSTOM_API_KEY,
-        SettingsRepository.KEY_ALICE_API_KEY,
-        SettingsRepository.KEY_ABRP_API_KEY,
-        SettingsRepository.KEY_ABRP_USER_TOKEN,
         SettingsRepository.KEY_WEBHOOK_SECRET,
         SettingsRepository.KEY_TG_BACKUP_TOKEN,
         SettingsRepository.KEY_TG_BACKUP_CHAT_ID,
         SettingsRepository.KEY_MINIMAX_TTS_KEY,
-        SettingsRepository.KEY_ALICE_ENDPOINT,
         SettingsRepository.KEY_WEBHOOK_URL,
         SettingsRepository.KEY_CUSTOM_BASE_URL,
         SettingsRepository.KEY_TG_BACKUP_BOT_NAME,
@@ -108,6 +104,18 @@ object BackupParts {
         // shareable backup instead of dropping it.
         "google_api_key",
         "google_model",
+        // The two retired overseas bridges (route-planner telemetry, smart-home polling), for the
+        // same reason: every one of these literals can still sit in an old archive, and only the
+        // secret-bearing ones were ever listed under KEYS. Without them here the NOT IN(...) part
+        // would ship a dead endpoint or token to whoever receives the file.
+        "abrp_api_key",
+        "abrp_user_token",
+        "abrp_telemetry_enabled",
+        "abrp_car_model",
+        "abrp_send_location",
+        "alice_api_key",
+        "alice_endpoint",
+        "alice_enabled",
     )
 
     fun tablesOf(part: BackupPart): List<String> = when (part) {

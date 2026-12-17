@@ -340,13 +340,11 @@ private fun formatFailReason(
 private fun buildKeyPageTexts(appStrings: AppStrings, slot: KeySlot): KeyPageTexts {
     val titleRes = when (slot) {
         KeySlot.TELEGRAM_BOT -> R.string.keypage_title_telegram
-        KeySlot.ABRP_TOKEN -> R.string.keypage_title_abrp
         KeySlot.WEBHOOK_URL -> R.string.keypage_title_webhook
         else -> R.string.keypage_title
     }
     val keyLabelRes = when (slot) {
         KeySlot.TELEGRAM_BOT -> R.string.settings_tg_backup_token_label
-        KeySlot.ABRP_TOKEN -> R.string.settings_abrp_token_label
         KeySlot.WEBHOOK_URL -> R.string.settings_webhook_url_label
         else -> R.string.keypage_key_label
     }

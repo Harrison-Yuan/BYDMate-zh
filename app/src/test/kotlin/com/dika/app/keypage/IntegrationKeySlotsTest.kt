@@ -31,7 +31,6 @@ class IntegrationKeySlotsTest {
             KeySlot.MINIMAX,
             KeySlot.EXA,
             KeySlot.TELEGRAM_BOT,
-            KeySlot.ABRP_TOKEN,
             KeySlot.WEBHOOK_URL,
         )
         assertEquals(expected, KeySlot.entries.toSet())
@@ -49,14 +48,14 @@ class IntegrationKeySlotsTest {
     }
 
     @Test
-    fun `ABRP_TOKEN accepts valid token and rejects empty or spaces`() {
+    fun `a plain token slot accepts a valid token and rejects empty or spaces`() {
         assertEquals(
-            Result.success(KeySubmission(key = "abrp-token-12345")),
-            KeyFormValidator.validate(KeySlot.ABRP_TOKEN, mapOf("key" to "  abrp-token-12345  ")),
+            Result.success(KeySubmission(key = "minimax-key-12345")),
+            KeyFormValidator.validate(KeySlot.MINIMAX, mapOf("key" to "  minimax-key-12345  ")),
         )
-        assertFormError(KeyFormError.EMPTY, KeySlot.ABRP_TOKEN, mapOf("key" to ""))
-        assertFormError(KeyFormError.EMPTY, KeySlot.ABRP_TOKEN, mapOf("key" to "   "))
-        assertFormError(KeyFormError.HAS_SPACES, KeySlot.ABRP_TOKEN, mapOf("key" to "abrp token 12345"))
+        assertFormError(KeyFormError.EMPTY, KeySlot.MINIMAX, mapOf("key" to ""))
+        assertFormError(KeyFormError.EMPTY, KeySlot.MINIMAX, mapOf("key" to "   "))
+        assertFormError(KeyFormError.HAS_SPACES, KeySlot.MINIMAX, mapOf("key" to "minimax key 12345"))
     }
 
     @Test

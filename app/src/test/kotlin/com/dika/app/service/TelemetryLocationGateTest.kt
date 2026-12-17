@@ -33,7 +33,7 @@ class TelemetryLocationGateTest {
     }
 
     @Test
-    fun `stale fix is dropped - a stale coordinate would pin the ABRP marker`() {
+    fun `stale fix is dropped - a stale coordinate would pin the car marker`() {
         val now = 1_000_000L
         assertNull(TrackingService.locationForTelemetry(true, locationAged(61_000, now), now))
     }

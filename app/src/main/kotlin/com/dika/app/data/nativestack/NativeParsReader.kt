@@ -353,7 +353,7 @@ class NativeParsReader : ParsReader {
             // Not plugged in. gun<2 covers both 1=NONE and the 0 cold-start
             // sentinel (SentinelDecoder passes 0 through unfiltered), matching the
             // gun>=2==connected convention every other consumer already uses
-            // (LoopState, AgentTools, AutoserviceChargingDetector, Iternio). A bare
+            // (LoopState, AgentTools, AutoserviceChargingDetector, TelemetrySnapshot). A bare
             // ==1 would let a cold-start 0 fall through to connected/charging.
             chargeGunState < 2 -> 0
             bmsState == 1 -> 2

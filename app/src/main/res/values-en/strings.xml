@@ -139,7 +139,6 @@
     <string name="settings_car_language_unavailable">The language dialog is not available on this firmware</string>
     <string name="settings_section_places_title">Places</string>
     <string name="settings_section_application_title">Application</string>
-    <string name="settings_smart_home_section_title">Smart home</string>
     <string name="settings_battery_section_header">Battery and tariffs</string>
     <string name="settings_battery_capacity_label">Battery capacity (kWh)</string>
     <string name="settings_tariff_home_label">Home tariff (%1$s/kWh)</string>
@@ -191,16 +190,9 @@
     <string name="settings_datasource_done">Done</string>
 
     <string name="settings_cancel_button">Cancel</string>
-    <string name="settings_abrp_section_header">ABRP - telemetry</string>
-    <string name="settings_abrp_telemetry_label">Live data -> A Better Route Planner</string>
-    <string name="settings_abrp_telemetry_description">Live data (SOC, power, temperatures, odometer, tire pressure) is sent to the Iternio Telemetry API for an up-to-date plan in ABRP. GPS is not sent by default.</string>
-    <string name="settings_abrp_token_label">Live data token from ABRP</string>
-    <string name="settings_abrp_save_button">Save ABRP</string>
-    <string name="settings_abrp_location_label">Send coordinates to ABRP</string>
-    <string name="settings_abrp_location_description">For a rare case: following the car in ABRP on a phone while ABRP in the car itself is not running. If ABRP is open in the car, it takes GPS on its own, and with this setting the car marker on the map starts jumping. Off by default.</string>
     <string name="settings_webhook_section_header">Webhook - telemetry</string>
     <string name="settings_webhook_label">Live data -> your own server</string>
-    <string name="settings_webhook_description">The same JSON that goes to ABRP (SOC, power, temperatures, odometer, tire pressure, charging) is sent as a POST request to your URL: once per second while driving, once every 8 seconds while charging, once every 30 seconds while parked. Coordinates are not sent by default.</string>
+    <string name="settings_webhook_description">The telemetry JSON (SOC, power, temperatures, odometer, tire pressure, charging) is sent as a POST request to your URL: once per second while driving, once every 8 seconds while charging, once every 30 seconds while parked. Coordinates are not sent by default.</string>
     <string name="settings_webhook_url_label">URL (https://)</string>
     <string name="settings_webhook_secret_label">Secret (Authorization: Bearer header), optional</string>
     <string name="settings_webhook_location_label">Send coordinates to the webhook</string>
@@ -838,7 +830,7 @@
     <string name="settings_backup_part_settings">Car and app settings</string>
     <string name="settings_backup_part_settings_desc">Settings, tariffs, automations, places, widget, voice</string>
     <string name="settings_backup_part_keys">Keys and tokens</string>
-    <string name="settings_backup_part_keys_desc">OpenRouter, ABRP, Telegram bot. Uncheck if you give the file to someone else.</string>
+    <string name="settings_backup_part_keys_desc">OpenRouter, webhook, Telegram bot. Uncheck if you give the file to someone else.</string>
     <string name="settings_backup_part_absent">Not in the archive</string>
     <string name="backup_error_newer_archive">The backup was made by a newer app version (schema %1$d, current %2$d). Update the app before restoring.</string>
     <string name="backup_error_not_dika_db">The database file in the backup is not a DiKa database</string>
@@ -2492,7 +2484,6 @@
     <string name="donate_lava_body">International cards ($/€), Apple Pay, PayPal, RU cards &amp; SBP. Open the link on your phone and choose any amount.</string>
     <string name="donate_link_copied_toast">Link copied</string>
     <string name="keypage_title_telegram">Telegram bot token</string>
-    <string name="keypage_title_abrp">ABRP token</string>
     <string name="keypage_title_webhook">Webhook URL</string>
     <string name="setup_key_token_placeholder">Enter token</string>
     <string name="settings_status_services_header">Service status</string>
@@ -2574,7 +2565,6 @@
     <string name="settings_screens_tile_split">Split screen</string>
     <string name="settings_tile_open">Open ›</string>
     <string name="settings_data_tile_telegram">Telegram</string>
-    <string name="settings_data_tile_abrp">ABRP</string>
     <string name="settings_data_tile_webhook">Webhook</string>
     <string name="settings_data_tile_backup">Backups &amp; presets</string>
     <string name="settings_data_not_connected">Not connected</string>

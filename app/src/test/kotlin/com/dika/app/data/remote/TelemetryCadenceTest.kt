@@ -1,10 +1,10 @@
 package com.dika.app.data.remote
 
-import com.dika.app.data.remote.IternioIntervalPolicy.TelemetryState
+import com.dika.app.data.remote.TelemetryCadence.TelemetryState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class IternioIntervalPolicyTest {
+class TelemetryCadenceTest {
 
     // --- classification ---
 
@@ -23,16 +23,23 @@ class IternioIntervalPolicyTest {
         )
         for (c in cases) {
             assertEquals("case: ${c.label}", c.expected,
-                IternioIntervalPolicy.classify(charging = c.charging, parked = c.parked))
+                TelemetryCadence.classify(charging = c.charging, parked = c.parked))
         }
+    }
+
+    @Test
+    fun `intervalSec gives 1 s driving, 8 s charging and 30 s parked`() {
+        assertEquals(1, TelemetryCadence.intervalSec(TelemetryState.DRIVING))
+        assertEquals(8, TelemetryCadence.intervalSec(TelemetryState.CHARGING))
+        assertEquals(30, TelemetryCadence.intervalSec(TelemetryState.PARKED))
     }
 
     // --- classifyFromDiPars ---
     //
     // Classifier reads only DiPars signals so we can decide cadence without
     // an autoservice ADB read on every tick. Charging signal is
-    // `chargeGunState == 2` (physical AC plug, same as existing
-    // is_charging logic in IternioTelemetryClient).
+    // `chargeGunState == 2` (physical AC plug, same as the
+    // is_charging logic in TelemetrySnapshot).
 
     private fun di(gear: Int? = null, chargeGunState: Int? = null, speed: Int? = 0) = DiParsData(
         soc = 50, speed = speed, mileage = 0.0, power = null,
@@ -72,19 +79,19 @@ class IternioIntervalPolicyTest {
             // Both null = DiPars fully silent. Treat as PARKED.
             DiParsCase("null gear and null speed is PARKED", null, null, null, TelemetryState.PARKED),
             // Gear missing but speed > 0 means real driving with partial payload —
-            // upgrade to 1 Hz cadence so ABRP doesn't lose movement samples.
+            // upgrade to 1 Hz cadence so the webhook doesn't lose movement samples.
             // This is the only place where speed influences cadence; we use it
             // only as a fallback when gear isn't available.
             DiParsCase("null gear but moving (speed greater than 0) is DRIVING", null, null, 5, TelemetryState.DRIVING),
             // DC fast charge — gunConnectState 3 from DiPars (rare but observed on
-            // some firmwares). Same DCFC_GUN_STATES whitelist as IternioTelemetryClient.
+            // some firmwares). Same DCFC_GUN_STATES whitelist as TelemetrySnapshot.
             DiParsCase("chargeGunState 3 (DC) is CHARGING", 1, 3, 0, TelemetryState.CHARGING),
             DiParsCase("chargeGunState 4 (AC_DC combo) is CHARGING", 1, 4, 0, TelemetryState.CHARGING),
             DiParsCase("chargeGunState 5 (VTOL) is CHARGING", 1, 5, 0, TelemetryState.CHARGING),
         )
         for (c in cases) {
             assertEquals("case: ${c.label}", c.expected,
-                IternioIntervalPolicy.classifyFromDiPars(di(gear = c.gear, chargeGunState = c.chargeGunState, speed = c.speed)))
+                TelemetryCadence.classifyFromDiPars(di(gear = c.gear, chargeGunState = c.chargeGunState, speed = c.speed)))
         }
     }
 }

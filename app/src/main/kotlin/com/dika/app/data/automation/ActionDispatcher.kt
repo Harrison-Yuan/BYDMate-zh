@@ -187,7 +187,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
 
         /**
          * True if [command] unlocks the doors. "车门解锁" is the single canonical
-         * unlock string across all catalogs (agent, voice, automation, Alice).
+         * unlock string across all catalogs (agent, voice, automation, remote).
          */
         internal fun isDoorUnlockCommand(command: String): Boolean =
             command.contains("车门解锁")
@@ -1262,7 +1262,8 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
 
     /**
      * Full safety gate for a raw vehicle [command] on any path that writes through [vehicleApi]
-     * (rule steps, manual editor test, Alice remote polling). Speed-gated commands read speed
+     * (rule steps, manual editor test, any raw-vehicleApi path that skips [dispatch]). Speed-gated
+     * commands read speed
      * fresh from the car right now (never a cached poll snapshot) and fail closed when the read
      * fails or times out; front and rear trunk open additionally read fresh gear and require Park (1).
      */

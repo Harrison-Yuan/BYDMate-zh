@@ -36,7 +36,6 @@ class KeyIntake @Inject constructor(
         KeySlot.MINIMAX -> saveDirect(slot, SettingsRepository.KEY_MINIMAX_TTS_KEY, submission.key)
         KeySlot.EXA -> saveDirect(slot, SettingsRepository.KEY_EXA_API_KEY, submission.key)
         KeySlot.TELEGRAM_BOT -> submitTelegramBot(submission)
-        KeySlot.ABRP_TOKEN -> saveDirect(slot, SettingsRepository.KEY_ABRP_USER_TOKEN, submission.key)
         KeySlot.WEBHOOK_URL -> saveDirect(slot, SettingsRepository.KEY_WEBHOOK_URL, submission.key)
         KeySlot.OPENROUTER, KeySlot.CUSTOM -> submitLlm(slot, submission)
     }
@@ -155,7 +154,6 @@ class KeyIntake @Inject constructor(
         KeySlot.MINIMAX,
         KeySlot.EXA,
         KeySlot.TELEGRAM_BOT,
-        KeySlot.ABRP_TOKEN,
         KeySlot.WEBHOOK_URL,
         -> error("Non-LLM slot $slot")
     }

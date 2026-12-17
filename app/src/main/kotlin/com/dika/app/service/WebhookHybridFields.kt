@@ -5,8 +5,8 @@ import org.json.JSONObject
 
 /**
  * Adds the fields only custom webhooks get to a copy of a telemetry JSON payload: DM-i hybrid fuel
- * and powertrain fields (#459) and the 12 V battery voltage (`aux_voltage`, volts). ABRP does not
- * use this helper, and a snapshot with all of them null keeps exact input keys.
+ * and powertrain fields (#459) and the 12 V battery voltage (`aux_voltage`, volts). A snapshot with
+ * all of them null keeps exact input keys.
  */
 object WebhookHybridFields {
 

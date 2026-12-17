@@ -3099,8 +3099,6 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             "часовой" to listOf("com.byd.sentrymode"),
             "охрана" to listOf("com.byd.sentrymode"),
             "охранный режим" to listOf("com.byd.sentrymode"),
-            "абрп" to listOf("com.iternio.abrpapp"),
-            "маршрутный планировщик" to listOf("com.iternio.abrpapp"),
             "медиацентр" to listOf("com.byd.mediacenter"),
             "медиа центр" to listOf("com.byd.mediacenter"),
             "плеер" to listOf("com.byd.mediacenter"),

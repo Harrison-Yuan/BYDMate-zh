@@ -183,7 +183,7 @@ fun KeyEntryPanel(
                 val useSavedTest = isConfigured && keyInput.isBlank() && !hasCustomEdits && onTestSaved != null
                 val placeholderRes = when (slot) {
                     KeySlot.WEBHOOK_URL -> R.string.setup_key_url_placeholder
-                    KeySlot.TELEGRAM_BOT, KeySlot.ABRP_TOKEN -> R.string.setup_key_token_placeholder
+                    KeySlot.TELEGRAM_BOT -> R.string.setup_key_token_placeholder
                     else -> R.string.setup_key_input_placeholder
                 }
 

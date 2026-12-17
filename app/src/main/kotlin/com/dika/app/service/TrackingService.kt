@@ -33,12 +33,10 @@ import com.dika.app.MainActivity
 import com.dika.app.R
 import com.dika.app.cluster.ClusterProjectionManager
 import com.dika.app.data.automation.AutomationEngine
-import com.dika.app.data.remote.AlicePollingManager
 import com.dika.app.data.nativestack.FidCatalogManager
 import com.dika.app.data.nativestack.ParsReader
 import com.dika.app.data.remote.DiParsData
 import com.dika.app.data.repository.SettingsRepository
-import com.dika.app.data.remote.IternioTelemetryClient
 import com.dika.app.data.remote.WebhookTelemetryClient
 import com.dika.app.data.repository.ChargeRepository
 import com.dika.app.diagnostics.Trace
@@ -91,7 +89,6 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var insightsManager: com.dika.app.data.remote.InsightsManager
     @Inject lateinit var automationEngine: AutomationEngine
     @Inject lateinit var networkAvailableMonitor: com.dika.app.data.automation.NetworkAvailableMonitor
-    @Inject lateinit var alicePollingManager: AlicePollingManager
     @Inject lateinit var odometerBuffer: OdometerConsumptionBuffer
     @Inject lateinit var liveTripBuffer: LiveTripBuffer
     @Inject lateinit var socInterpolator: SocInterpolator
@@ -105,7 +102,6 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var adbRestoreSystem: com.dika.app.data.autoservice.AdbRestoreSystem
     @Inject lateinit var cloudOverWifiManager: com.dika.app.data.autoservice.CloudOverWifiManager
     @Inject lateinit var adbVerdictMonitor: com.dika.app.data.autoservice.AdbVerdictMonitor
-    @Inject lateinit var iternioTelemetryClient: IternioTelemetryClient
     @Inject lateinit var webhookTelemetryClient: WebhookTelemetryClient
     @Inject lateinit var lastSessionRepository: com.dika.app.data.repository.LastSessionRepository
     @Inject lateinit var odometerMarks: com.dika.app.data.repository.OdometerMarks
@@ -230,11 +226,11 @@ class TrackingService : Service(), LocationListener {
     // live charge (Song reports gun=null) can't split one session into many.
     @Volatile private var socRearmUsed = false
 
-    // Live telemetry to ABRP and the user's webhook. Lazy: built on the first sample, after
+    // Live telemetry to the user's webhook. Lazy: built on the first sample, after
     // Hilt has injected the clients it takes.
     private val liveTelemetrySender by lazy {
         LiveTelemetrySender(
-            settingsRepository, serviceScope, autoserviceClient, iternioTelemetryClient, webhookTelemetryClient,
+            settingsRepository, serviceScope, autoserviceClient, vehicleKindMonitor, webhookTelemetryClient,
         )
     }
 
@@ -425,11 +421,11 @@ class TrackingService : Service(), LocationListener {
         /** The fixes of the last minutes, for the voice agent's direction of travel. */
         internal val recentTrack = RecentTrack()
 
-        // GPS fix older than this is not forwarded to ABRP: a stale coordinate would
+        // GPS fix older than this is not forwarded to the webhook: a stale coordinate would
         // pin the car marker to an old position, which is worse than sending none.
         private const val TELEMETRY_LOCATION_FRESH_MS = 60_000L
 
-        /** ABRP GPS opt-in gate: toggle ON + fix no older than [TELEMETRY_LOCATION_FRESH_MS]. */
+        /** Webhook GPS opt-in gate: toggle ON + fix no older than [TELEMETRY_LOCATION_FRESH_MS]. */
         internal fun locationForTelemetry(enabled: Boolean, location: Location?, nowMs: Long): Location? {
             if (!enabled) return null
             return location?.takeIf { it.time in (nowMs - TELEMETRY_LOCATION_FRESH_MS)..nowMs }
@@ -714,7 +710,7 @@ class TrackingService : Service(), LocationListener {
         }
 
         // Bootstrap the native helper daemon BEFORE polling so the first write
-        // (automation rule, Alice command) reaches a live dika_helper binder service.
+        // (automation rule, remote command) reaches a live dika_helper binder service.
         // Fire-and-forget — reads via autoservice don't depend on the daemon, so
         // a slow / failed bootstrap must not block trip recording or dashboard.
         // Writes that race the bootstrap fail-soft via VehicleApi.HelperUnreachable.
@@ -951,14 +947,6 @@ class TrackingService : Service(), LocationListener {
         _isRunning.value = true
         adbVerdictMonitor.onServiceStarted()
         ChainLog.append(this, "TrackingService fully started")
-
-        // Start Smart Home polling if configured
-        serviceScope.launch {
-            val enabled = settingsRepository.getString(
-                com.dika.app.data.repository.SettingsRepository.KEY_ALICE_ENABLED, "false"
-            ) == "true"
-            if (enabled) alicePollingManager.start()
-        }
 
         // v2.0: event-based sync on service start
         serviceScope.launch {
@@ -1228,7 +1216,7 @@ class TrackingService : Service(), LocationListener {
                     sessionStartTotalElecKwh = data.totalElecConsumption
                 }
             }
-            // Persist the live SOC (the same value already read for ABRP and the
+            // Persist the live SOC (the same value already read for the webhook and the
             // widget) as the running session end on every active tick, so a hard
             // power-cut at ignition-off can't drop it. Also lazily fills the start
             // SOC if it sentinelled-out at the start tick. Single source: data.soc.
@@ -1408,7 +1396,6 @@ class TrackingService : Service(), LocationListener {
             }
         }
 
-        alicePollingManager.stop()
         blindSpotController.stop()
         clusterMusicBridge.stop()
         cameraStateMonitor.stop()
@@ -1569,7 +1556,6 @@ class TrackingService : Service(), LocationListener {
                     blindSpotController.onPollSnapshot(data)
                     beltProbeLog.onSnapshot(data)
                     probeBatteryCurrent(data)
-                    alicePollingManager.latestData = data
                     // Cache for AutoserviceChargingDetector — avoids extra parsReader.fetch() inside runCatchUp.
                     autoserviceDetector.onSample(data)
                     // Roll the charge-start anchor forward while driving/parked so a
@@ -1773,7 +1759,7 @@ class TrackingService : Service(), LocationListener {
                     automationEngine.evaluateMutex.withLock { automationEngine.evaluate(data, sessionId) }
                     updateNotification(data)
                     maybeLogSessionSummary(nowMs, data, sessionId)
-                    liveTelemetrySender.maybeSendIternioTelemetry(data, nowMs)
+                    liveTelemetrySender.maybeSendTelemetry(data, nowMs)
 
                     // Native trip recorder (writes only when energydata absent — i.e. Song/Atto/non-Leopard3)
                     runCatching { tripRecorder.consume(data) }
@@ -2374,7 +2360,7 @@ internal fun nextSnapshotOnRestart(
 
 /**
  * Копия [telemetry] с GPS-полями. Базовый payload координат не содержит —
- * тумблер «отправлять координаты» у ABRP и вебхука свой, а объект один на оба.
+ * тумблер «отправлять координаты» включается отдельно, и без него копия не нужна.
  */
 internal fun withLocation(telemetry: JSONObject, location: Location?): JSONObject {
     if (location == null) return telemetry

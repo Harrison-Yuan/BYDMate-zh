@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MonitorHeart
@@ -14,7 +13,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.dika.app.R
 import java.util.Locale
 
-/** Top-level Settings sections: 7 visible sections plus hidden [SMART_HOME] (7-tap unlock). */
+/** Top-level Settings sections, all of them visible in the rail. */
 enum class SettingsSection(@StringRes val labelRes: Int, val icon: ImageVector) {
     STATUS(R.string.settings_section_status_title, Icons.Outlined.MonitorHeart),
     APPEARANCE(R.string.settings_section_appearance_title, Icons.Outlined.Palette),
@@ -23,7 +22,6 @@ enum class SettingsSection(@StringRes val labelRes: Int, val icon: ImageVector) 
     SCREENS_WIDGET(R.string.settings_section_screens_widget_title, Icons.Outlined.Widgets),
     DATA_SERVICES(R.string.settings_section_data_services_title, Icons.Outlined.CloudSync),
     HELP_ABOUT(R.string.settings_section_help_about_title, Icons.Outlined.Info),
-    SMART_HOME(R.string.settings_smart_home_section_title, Icons.Outlined.Home),
 }
 
 /** Target location inside Settings, optionally deep-linking into a subpage. */
@@ -43,8 +41,7 @@ data class SettingsSearchEntry(
 )
 
 /**
- * Static in-memory search index across all 7 visible Settings sections and their subpages.
- * Deliberately excludes [SettingsSection.SMART_HOME].
+ * Static in-memory search index across every Settings section and their subpages.
  */
 object SettingsSearchIndex {
 
@@ -54,7 +51,6 @@ object SettingsSearchIndex {
     const val SUBPAGE_BLIND_SPOT = "blind_spot"
     const val SUBPAGE_SPLIT = "split"
     const val SUBPAGE_TELEGRAM = "telegram"
-    const val SUBPAGE_ABRP = "abrp"
     const val SUBPAGE_WEBHOOK = "webhook"
     const val SUBPAGE_BACKUP = "backup"
     const val SUBPAGE_CHANGELOG = "changelog"
@@ -308,18 +304,11 @@ object SettingsSearchIndex {
             keywords = listOf("telegram", "телеграм", "бот", "отчёт", "токен", "qr", "bot", "report"),
         ),
         SettingsSearchEntry(
-            id = "data_abrp",
-            destination = SettingsDestination(SettingsSection.DATA_SERVICES, SUBPAGE_ABRP),
-            titleRu = "Телеметрия ABRP",
-            titleEn = "ABRP telemetry",
-            keywords = listOf("abrp", "телеметрия", "iternio", "токен", "telemetry", "route planner"),
-        ),
-        SettingsSearchEntry(
             id = "data_webhook",
             destination = SettingsDestination(SettingsSection.DATA_SERVICES, SUBPAGE_WEBHOOK),
             titleRu = "Вебхук телеметрии",
             titleEn = "Telemetry webhook",
-            keywords = listOf("вебхук", "webhook", "url", "http", "секрет", "endpoint"),
+            keywords = listOf("вебхук", "webhook", "url", "http", "секрет", "endpoint", "телеметрия", "telemetry"),
         ),
         SettingsSearchEntry(
             id = "data_backup",
@@ -426,7 +415,7 @@ object SettingsSearchIndex {
         ),
     )
 
-    /** Returns up to [limit] matching entries from visible sections, never returning [SettingsSection.SMART_HOME]. */
+    /** Returns up to [limit] matching entries, best score first. */
     fun search(query: String, limit: Int = 12): List<SettingsSearchEntry> {
         val normalized = query.trim().lowercase(Locale.ROOT)
         if (normalized.isEmpty() || limit <= 0) return emptyList()
@@ -434,7 +423,6 @@ object SettingsSearchIndex {
 
         return entries
             .asSequence()
-            .filter { it.destination.section != SettingsSection.SMART_HOME }
             .mapNotNull { entry ->
                 val score = scoreEntry(entry, normalized, tokens)
                 if (score > 0) entry to score else null

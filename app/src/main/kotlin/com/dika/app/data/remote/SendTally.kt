@@ -1,7 +1,7 @@
 package com.dika.app.data.remote
 
 /**
- * Telemetry sends counted between two summary lines: an ABRP user sends every second while
+ * Telemetry sends counted between two summary lines: the webhook goes out every second while
  * driving, and a line per send (plus one per answer) was thousands an hour. The first send gets a
  * line, then one per [windowMs] with what happened since; failures keep their own lines.
  */
