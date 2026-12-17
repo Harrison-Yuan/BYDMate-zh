@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/assets/icon.png">
+  <link rel="apple-touch-icon" href="/assets/icon.png">
+  <meta name="theme-color" content="#6366F1">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+
+  <title>DiKa — 比亚迪 DiLink 上的语音 AI 智能体</title>
+  <meta name="description" content="DiKa 把比亚迪 DiLink 车机变成听得懂人话、能直接控车的语音 AI 智能体：中文、英语、俄语、西班牙语本地语音识别，30 多个工具的 AI 智能体，100+ 车控命令、导航、媒体与自动化。不填密钥不联网。">
+  <meta name="keywords" content="DiKa, BYD, 比亚迪, DiLink, 语音助手, AI 智能体, 车机助手, 语音控车, BYDMate, 新能源汽车, Android, 离线语音识别">
+  <meta name="author" content="DiKa">
+  <link rel="canonical" href="https://dika.cosvast.com/">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DiKa">
+  <meta property="og:title" content="DiKa — 比亚迪 DiLink 上的语音 AI 智能体">
+  <meta property="og:description" content="按下方向盘语音键说一句话：读车况、控车窗空调、规划导航、放音乐、建自动化。本地优先，装好就能用。">
+  <meta property="og:url" content="https://dika.cosvast.com/">
+  <meta property="og:image" content="https://dika.cosvast.com/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DiKa — 比亚迪 DiLink 上的语音 AI 智能体">
+  <meta name="twitter:description" content="按下方向盘语音键说一句话：读车况、控车窗空调、规划导航、放音乐、建自动化。">
+  <meta name="twitter:image" content="https://dika.cosvast.com/assets/og.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://dika.cosvast.com/#org",
+        "name": "DiKa",
+        "url": "https://dika.cosvast.com/",
+        "logo": "https://dika.cosvast.com/assets/icon.png",
+        "sameAs": ["https://github.com/Harrison-Yuan/DiKa"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://dika.cosvast.com/#website",
+        "name": "DiKa",
+        "url": "https://dika.cosvast.com/",
+        "inLanguage": "zh-CN",
+        "publisher": { "@id": "https://dika.cosvast.com/#org" }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "DiKa",
+        "alternateName": ["DiKa 车机助手", "BYDMate", "DiKa BYD DiLink"],
+        "operatingSystem": "Android 10+",
+        "applicationCategory": "AutomotiveApplication",
+        "downloadUrl": "https://github.com/Harrison-Yuan/DiKa/releases",
+        "softwareVersion": "5.0.1",
+        "description": "比亚迪 DiLink 上的语音 AI 智能体：本地语音识别、30 多个工具的 AI 智能体、100+ 车控命令、导航、媒体与自动化。",
+        "featureList": [
+          "十二种语言的语音助手，中文、英语、俄语、西班牙语可离线识别",
+          "30 多个工具的 AI 智能体：车况查询、车辆控制、导航、媒体、自动化",
+          "100+ 封闭白名单车控命令，带车速限制与确认窗口",
+          "离线语音合成与本地快捷指令",
+          "WHEN→THEN 自动化规则与语音创建场景",
+          "高德、比亚迪自带地图、Yandex、2GIS、Waze 导航",
+          "BMS 真实能耗、行程、充电、电池健康与故障码查询"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "DiKa 免费吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "采用 MIT License，个人与商业用途均可免费使用。DiKa 基于上游 BYDMate 修改，感谢原作者 AndyShaman 的工作。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "没有网络能用吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "能。中文、英语、俄语、西班牙语的语音识别在车机本地完成，常用车控命令由本地短语表执行。自由问答、联网搜索、天气、在线语音和其他 8 种语言需要网络与密钥。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "一定要填 API 密钥吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不需要。只使用车窗、空调、座椅加热、音量这类常用车控时，不填密钥也能用。想要自由问答和联网能力，在设置 → 助手 → 连接方式里填 OpenRouter 密钥，或自定义 OpenAI 兼容服务（如 DeepSeek）。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "一定要开 ADB 吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "车辆读写和控车功能依赖无线 ADB，包括实时数值、自动化、仪表盘投射、分屏、HUD、盲区摄像头和语音控车。DiLink 3/4 可以用 BydDevelopmentTools 自助开启；DiLink 5 的 ADB 被锁定，需要按指南远程解锁工程菜单。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "2026 年后的固件重启后 ADB 会关闭怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在设置 → 服务与数据 → 车机系统里开启「重启后恢复 ADB」，并保持车机连着 Wi-Fi。应用会通过 Android 无线调试自动把 ADB 拉起来；Android 10 车机不支持这种方式。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "支持哪些车型？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在 Leopard 3（方程豹豹3）上验证，README 列出 Sea Lion 07、Song、Atto 3、Seal、Han 以及部分 DM-i / DM-o 混动车型。其他车型需要自行测试，ADB 可用是前提。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "会控制刹车、转向之类的吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不会。DiKa 不提供制动、转向、定速巡航、驾驶辅助和安全气囊的命令。所有车辆命令来自应用内置的封闭白名单，并受车速限制和确认窗口约束。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "会上传我的语音或车辆数据吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不填密钥就不会联网。密钥只保存在车机本地数据库，只发送给你配置的服务商；语音日志只存在车机本机，随日志录制导出。未配置密钥时，离开车机的只有更新检查、地图瓦片和模型下载等必要请求。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "和原车语音助手冲突吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "可以在设置 → 助手 → 更多里打开「关闭原车语音助手」，避免两边同时被唤醒。这个改动可逆：关闭开关并重启车机即可恢复。卸载 DiKa 之前请先关闭它，否则原车助手会一直保持关闭。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "界面支持哪些语言？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "应用界面只有简体中文和英语，在设置 → 外观里切换。助手的语音语言是独立设置，支持 12 种：中文、英语、俄语、西班牙语可离线，其余 8 种需要 OpenRouter 密钥。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+    <polyline points="7 10 12 15 17 10"></polyline>
+    <line x1="12" x2="12" y1="15" y2="3"></line>
+  </symbol>
+  <symbol id="i-github" viewBox="0 0 24 24">
+    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
+    <path d="M9 18c-4.51 2-5-2-7-2"></path>
+  </symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24">
+    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+    <path d="M20 3v4"></path>
+    <path d="M22 5h-4"></path>
+    <path d="M4 17v2"></path>
+    <path d="M5 18H3"></path>
+  </symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24">
+    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+    <line x1="12" x2="12" y1="19" y2="22"></line>
+  </symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24">
+    <path d="m6 9 6 6 6-6"></path>
+  </symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+  </symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24">
+    <path d="M12 20h.01"></path>
+    <path d="M8.5 16.429a5 5 0 0 1 7 0"></path>
+    <path d="M5 12.859a10 10 0 0 1 5.17-2.69"></path>
+    <path d="M19 12.859a10 10 0 0 0-2.007-1.523"></path>
+    <path d="M2 8.82a15 15 0 0 1 4.177-2.643"></path>
+    <path d="M22 8.82a15 15 0 0 0-11.288-3.764"></path>
+    <path d="m2 2 20 20"></path>
+  </symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24">
+    <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
+  </symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24">
+    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+    <path d="m9 12 2 2 4-4"></path>
+  </symbol>
+  <symbol id="i-map" viewBox="0 0 24 24">
+    <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"></path>
+    <path d="M15 5.764v15"></path>
+    <path d="M9 3.236v15"></path>
+  </symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24">
+    <line x1="4" x2="4" y1="21" y2="14"></line>
+    <line x1="4" x2="4" y1="10" y2="3"></line>
+    <line x1="12" x2="12" y1="21" y2="12"></line>
+    <line x1="12" x2="12" y1="8" y2="3"></line>
+    <line x1="20" x2="20" y1="21" y2="16"></line>
+    <line x1="20" x2="20" y1="12" y2="3"></line>
+    <line x1="2" x2="6" y1="14" y2="14"></line>
+    <line x1="10" x2="14" y1="8" y2="8"></line>
+    <line x1="18" x2="22" y1="16" y2="16"></line>
+  </symbol>
+  <symbol id="i-database" viewBox="0 0 24 24">
+    <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+    <path d="M3 5V19A9 3 0 0 0 21 19V5"></path>
+    <path d="M3 12A9 3 0 0 0 21 12"></path>
+  </symbol>
+  <symbol id="i-car" viewBox="0 0 24 24">
+    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path>
+    <circle cx="7" cy="17" r="2"></circle>
+    <path d="M9 17h6"></path>
+    <circle cx="17" cy="17" r="2"></circle>
+  </symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24">
+    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="M20 6 9 17l-5-5"></path>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 24 24">
+    <path d="M18 6 6 18"></path>
+    <path d="m6 6 12 12"></path>
+  </symbol>
+  <symbol id="i-workflow" viewBox="0 0 24 24">
+    <rect width="8" height="8" x="3" y="3" rx="2"></rect>
+    <path d="M7 11v4a2 2 0 0 0 2 2h4"></path>
+    <rect width="8" height="8" x="13" y="13" rx="2"></rect>
+  </symbol>
+  <symbol id="i-book" viewBox="0 0 24 24">
+    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+  </symbol>
+</svg>
+
+<a href="#main" class="skip-link" data-i18n="skip">跳到主要内容</a>
+
+<header id="site-header">
+  <div class="container header-inner">
+    <a href="#top" class="logo" aria-label="DiKa">
+      <img src="/assets/icon.png" alt="" width="28" height="28">
+      <span>DiKa</span>
+    </a>
+    <nav class="nav" aria-label="主导航" data-i18n-aria="nav.aria">
+      <a href="#demo" data-i18n="nav.demo">对话</a>
+      <a href="#features" data-i18n="nav.features">功能</a>
+      <a href="#flow" data-i18n="nav.flow">流程</a>
+      <a href="#faq" data-i18n="nav.faq">常见问题</a>
+      <a href="https://github.com/Harrison-Yuan/DiKa" target="_blank" rel="noreferrer" class="nav-github">
+        <svg class="icon"><use href="#i-github"></use></svg>
+        <span data-i18n="nav.github">GitHub</span>
+      </a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="lang-btn" id="lang-toggle" aria-label="Switch to English" title="Switch to English">
+        <span id="lang-label">EN</span>
+      </button>
+      <a href="#download" class="btn btn-gradient btn-sm">
+        <svg class="icon"><use href="#i-download"></use></svg>
+        <span data-i18n="nav.download">下载</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section id="top" class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <div class="bg-dots"></div>
+      <div class="glow glow-1"></div>
+      <div class="glow glow-2"></div>
+      <div class="glow glow-3"></div>
+    </div>
+    <div class="container">
+      <div class="hero-copy">
+        <div class="reveal">
+          <span class="badge">
+            <svg class="icon brand-icon"><use href="#i-sparkles"></use></svg>
+            <span data-i18n="hero.badge">为比亚迪 DiLink 打造 · 装好就能用 · 本地优先</span>
+          </span>
+        </div>
+        <h1 class="reveal">
+          <span class="line" data-i18n="hero.h1a">按下方向盘按键</span>
+          <span class="line grad" data-i18n="hero.h1b">车就听懂了</span>
+        </h1>
+        <p class="lead reveal" data-i18n="hero.lead">DiKa 把 DiLink 车机变成一个能听会说、能直接动手的语音 AI 智能体：读车况、控车窗空调、规划导航、放音乐、建自动化——不用掏手机，也不用背口令。</p>
+        <div class="hero-actions reveal">
+          <a href="#download" class="btn btn-gradient btn-lg">
+            <svg class="icon"><use href="#i-download"></use></svg>
+            <span data-i18n="hero.cta1">下载 DiKa</span>
+          </a>
+          <a href="https://github.com/Harrison-Yuan/DiKa" target="_blank" rel="noreferrer" class="btn btn-ghost btn-lg">
+            <svg class="icon"><use href="#i-github"></use></svg>
+            <span data-i18n="hero.cta2">在 GitHub 上查看</span>
+          </a>
+        </div>
+        <p class="hero-meta reveal" data-i18n="hero.meta">Android 10+ · DiLink 3.0–6 · 需要无线 ADB</p>
+      </div>
+
+      <div class="hero-visual reveal">
+        <div class="headunit-glow" aria-hidden="true"></div>
+        <div class="headunit" role="img" aria-label="DiKa 助手控制台界面示意" data-i18n-aria="hero.mockAria">
+          <div class="headunit-screen">
+            <div class="mock-top">
+              <div class="mock-title">
+                <img src="/assets/icon.png" alt="" width="24" height="24">
+                <span data-i18n="mock.title">助手</span>
+              </div>
+              <div class="mock-status">
+                <span class="status-dot"></span>
+                <span data-i18n="mock.status">语音链路已就绪</span>
+              </div>
+            </div>
+
+            <div class="mock-tiles">
+              <div class="mock-tile">
+                <div class="tile-k"><span class="ok-dot"></span><span data-i18n="mock.tile1k">麦克风</span></div>
+                <div class="tile-v" data-i18n="mock.tile1v">已授权</div>
+              </div>
+              <div class="mock-tile">
+                <div class="tile-k"><span class="ok-dot"></span><span data-i18n="mock.tile2k">方向盘键</span></div>
+                <div class="tile-v" data-i18n="mock.tile2v">语音键</div>
+              </div>
+              <div class="mock-tile">
+                <div class="tile-k"><span class="ok-dot"></span><span data-i18n="mock.tile3k">语音识别</span></div>
+                <div class="tile-v" data-i18n="mock.tile3v">本地中文</div>
+              </div>
+              <div class="mock-tile">
+                <div class="tile-k"><span class="ok-dot"></span><span data-i18n="mock.tile4k">车辆连接</span></div>
+                <div class="tile-v" data-i18n="mock.tile4v">ADB 正常</div>
+              </div>
+            </div>
+
+            <div class="mock-chat">
+              <div class="bubble user">
+                <span class="bubble-label" data-i18n="mock.you">你</span>
+                <span data-i18n="mock.user">打开座椅加热，顺便看看还剩多少电</span>
+              </div>
+              <div class="bubble agent">
+                <span class="bubble-label">DiKa</span>
+                <span data-i18n="mock.agent">主驾座椅加热已开到 2 档。当前电量 76%，预计还能跑 412 公里。</span>
+                <div class="tool-chips">
+                  <span class="chip">vehicle_control</span>
+                  <span class="chip">get_vehicle_state</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mock-listening">
+              <div class="listening-pill">
+                <svg class="icon"><use href="#i-mic"></use></svg>
+                <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span data-i18n="mock.listening">正在聆听…</span>
+              </div>
+              <span class="listening-hint" data-i18n="mock.hint">再按一次结束对话</span>
+            </div>
+          </div>
+        </div>
+        <p class="caption" data-i18n="hero.caption">助手标签页就是控制台：一眼看出链路是否就绪，最近一轮说了什么、做了什么。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="stats">
+    <div class="container">
+      <div class="stats-grid">
+        <div class="stat reveal">
+          <div class="stat-value" data-i18n="stats.1v">12 种</div>
+          <div class="stat-title" data-i18n="stats.1t">语言助手</div>
+          <p class="stat-desc" data-i18n="stats.1d">中文、英语、俄语、西班牙语可离线识别，其余 8 种联网可用</p>
+        </div>
+        <div class="stat reveal">
+          <div class="stat-value" data-i18n="stats.2v">30+</div>
+          <div class="stat-title" data-i18n="stats.2t">智能体工具</div>
+          <p class="stat-desc" data-i18n="stats.2d">车控、导航、媒体、行程充电查询与自动化</p>
+        </div>
+        <div class="stat reveal">
+          <div class="stat-value" data-i18n="stats.3v">100+</div>
+          <div class="stat-title" data-i18n="stats.3t">车控命令</div>
+          <p class="stat-desc" data-i18n="stats.3d">封闭白名单，带车速限制与确认窗口</p>
+        </div>
+        <div class="stat reveal">
+          <div class="stat-value" data-i18n="stats.4v">0 个</div>
+          <div class="stat-title" data-i18n="stats.4t">必需密钥</div>
+          <p class="stat-desc" data-i18n="stats.4d">常用车控装完就能用；自由问答再填密钥</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO -->
+  <section id="demo" class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow" data-i18n="demo.eyebrow">先看它怎么干活</div>
+        <h2 data-i18n="demo.h2">一句人话，交给 DiKa</h2>
+        <p data-i18n="demo.p">不用记固定口令。常用指令在本地直接执行，其余交给智能体拆解、调用工具，再用你的语言回答。</p>
+      </div>
+
+      <div class="demo-shell reveal">
+        <div class="demo-tabs" role="tablist" aria-label="对话示例" data-i18n-aria="demo.tabsAria">
+          <button type="button" class="demo-tab active" role="tab" aria-selected="true" data-demo="0" data-i18n="demo.tab.0">车况</button>
+          <button type="button" class="demo-tab" role="tab" aria-selected="false" data-demo="1" data-i18n="demo.tab.1">空调（离线）</button>
+          <button type="button" class="demo-tab" role="tab" aria-selected="false" data-demo="2" data-i18n="demo.tab.2">导航</button>
+          <button type="button" class="demo-tab" role="tab" aria-selected="false" data-demo="3" data-i18n="demo.tab.3">数据统计</button>
+          <button type="button" class="demo-tab" role="tab" aria-selected="false" data-demo="4" data-i18n="demo.tab.4">自动化</button>
+          <button type="button" class="demo-tab" role="tab" aria-selected="false" data-demo="5" data-i18n="demo.tab.5">媒体</button>
+        </div>
+        <div id="demo-stage" class="demo-stage" role="tabpanel"></div>
+      </div>
+      <p class="demo-note" data-i18n="demo.note">以上为功能示例，实际回答取决于你配置的模型与车辆当前状态。</p>
+    </div>
+  </section>
+
+  <!-- FLOW -->
+  <section id="flow" class="section flow">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow" data-i18n="flow.eyebrow">三步完成一次对话</div>
+        <h2 data-i18n="flow.h2">从开口到车回应，中间不用碰屏幕</h2>
+        <p data-i18n="flow.p">语音助手默认开启，没有向导，也没有“总开关”。装好后按一下方向盘语音键，就能开始。</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card reveal">
+          <div class="step-num">01</div>
+          <div class="step-icon"><svg class="icon"><use href="#i-mic"></use></svg></div>
+          <h3 data-i18n="flow.s1t">按一下方向盘语音键</h3>
+          <p data-i18n="flow.s1d">Leopard 3 出厂就是原车语音键；其他车型可以在设置里现按现学。屏幕上会出现可拖动的「正在聆听」悬浮提示。</p>
+        </div>
+        <div class="step-card reveal">
+          <div class="step-num">02</div>
+          <div class="step-icon"><svg class="icon"><use href="#i-bolt"></use></svg></div>
+          <h3 data-i18n="flow.s2t">本地先听懂，再交给智能体</h3>
+          <p data-i18n="flow.s2d">常用车控命令由本地短语表立即执行，不需要联网，也不需要密钥；其余的话交给 AI 智能体理解、拆解并调用工具。</p>
+        </div>
+        <div class="step-card reveal">
+          <div class="step-num">03</div>
+          <div class="step-icon"><svg class="icon"><use href="#i-shield"></use></svg></div>
+          <h3 data-i18n="flow.s3t">直接动手，危险动作先问你</h3>
+          <p data-i18n="flow.s3d">智能体可以控车、导航、放歌、建自动化、查数据；解锁、开后备箱、关哨兵这类动作会先弹出「取消 / 执行」等你确认。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="section features">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow" data-i18n="feat.eyebrow">核心能力</div>
+        <h2 data-i18n="feat.h2">一个助手，接管车机里外</h2>
+        <p data-i18n="feat.p">把原车语音、车辆数据、导航、媒体和自动化收进一个对话入口。</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-chat"></use></svg></div>
+          <h3 data-i18n="feat.0t">语音 AI 智能体</h3>
+          <p data-i18n="feat.0d">30 多个工具：实时车况、车身控制、导航地点、媒体播放、自动化、行程与充电统计。支持连续追问，回答直接用语音说出来。</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-wifi-off"></use></svg></div>
+          <h3 data-i18n="feat.1t">离线也能用</h3>
+          <p data-i18n="feat.1d">中文、英语、俄语、西班牙语在车机本地识别（中文默认 74 MB，可选 SenseVoice 155 MB）；常用车控离线执行；离线神经语音合成。</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></div>
+          <h3 data-i18n="feat.2t">装好就能开口</h3>
+          <p data-i18n="feat.2d">没有首次启动向导，也没有“总开关”。装完默认简体中文并直接进入助手页；连上 Wi-Fi 自动下载中文识别模型。</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-sliders"></use></svg></div>
+          <h3 data-i18n="feat.3t">100+ 车控命令</h3>
+          <p data-i18n="feat.3d">车窗天窗、空调温度风量、座椅加热通风、方向盘与后视镜加热、灯光门锁、后备箱、尾翼、驾驶模式、雨刷维修位、HUD、热点与屏幕。</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-map"></use></svg></div>
+          <h3 data-i18n="feat.4t">导航与出行</h3>
+          <p data-i18n="feat.4d">支持高德、比亚迪自带地图、Yandex、2GIS 与 Waze；搜地点、回家/去公司、找充电站、算续航够不够，还能把导航投到仪表盘或 HUD。</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-workflow"></use></svg></div>
+          <h3 data-i18n="feat.5t">自动化 WHEN→THEN</h3>
+          <p data-i18n="feat.5d">参数触发 → 车辆动作；支持方向盘按键、语音教学、定时任务。语音直接创建场景，规则可分享和导入，导入前可预览。</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-database"></use></svg></div>
+          <h3 data-i18n="feat.6t">车况与数据</h3>
+          <p data-i18n="feat.6d">读取 BMS 真实能耗、电芯均衡、12V、SoH、行程和充电记录，自动识别混动车型；这些数据直接供智能体查询和自动化使用。</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-shield"></use></svg></div>
+          <h3 data-i18n="feat.7t">安全：不伤害</h3>
+          <p data-i18n="feat.7d">不提供制动、转向、定速巡航、ADAS 与安全气囊命令。车窗 120 km/h、天窗 80 km/h、解锁 30 km/h 等限制对智能体和自动化同样生效。</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon"><svg class="icon"><use href="#i-lock"></use></svg></div>
+          <h3 data-i18n="feat.8t">隐私与控制权</h3>
+          <p data-i18n="feat.8d">不填密钥就不会联网；密钥只保存在车机本地，只发给你配置的服务商；语音日志只存本机；可一键关闭原车语音助手避免抢唤醒。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section class="section compare">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow" data-i18n="compare.eyebrow">为什么不是原车助手</div>
+        <h2 data-i18n="compare.h2">原车只能听口令，DiKa 能听懂你要做什么</h2>
+        <p data-i18n="compare.p">同样坐在车里，三种方式做同一件事的差别。</p>
+      </div>
+      <div class="compare-shell reveal">
+        <div class="compare-col compare-old">
+          <h3 data-i18n="compare.col1">常见方案</h3>
+          <div class="compare-item">
+            <svg class="icon compare-x"><use href="#i-x"></use></svg>
+            <p data-i18n="compare.r1l">原车语音：只会固定口令，切歌、开窗分散在不同入口</p>
+          </div>
+          <div class="compare-item">
+            <svg class="icon compare-x"><use href="#i-x"></use></svg>
+            <p data-i18n="compare.r2l">手机 / 云端助手：语音和车辆数据要上传，还要账号和订阅</p>
+          </div>
+          <div class="compare-item">
+            <svg class="icon compare-x"><use href="#i-x"></use></svg>
+            <p data-i18n="compare.r3l">车机屏幕只管显示：电量、续航、行程、充电要到处翻</p>
+          </div>
+        </div>
+        <div class="compare-col compare-new">
+          <h3 data-i18n="compare.col2">DiKa</h3>
+          <div class="compare-item">
+            <svg class="icon compare-check"><use href="#i-check"></use></svg>
+            <p data-i18n="compare.r1r">日常说话就行：连续追问、组合操作、调用 30+ 工具</p>
+          </div>
+          <div class="compare-item">
+            <svg class="icon compare-check"><use href="#i-check"></use></svg>
+            <p data-i18n="compare.r2r">中英俄西本地识别，常用车控离线执行；不填密钥不联网</p>
+          </div>
+          <div class="compare-item">
+            <svg class="icon compare-check"><use href="#i-check"></use></svg>
+            <p data-i18n="compare.r3r">一句话问出来：车况、续航、行程、充电、故障码，还能顺手建自动化</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REQUIREMENTS -->
+  <section class="section requirements">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow" data-i18n="req.eyebrow">运行环境</div>
+        <h2 data-i18n="req.h2">装之前，先确认这些</h2>
+        <p data-i18n="req.p">主要面向比亚迪 DiLink 车机，Android 10 及以上，arm64 架构。</p>
+      </div>
+      <div class="spec-scroll reveal">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th data-i18n="req.col1">项目</th>
+              <th data-i18n="req.col2">要求</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-i18n="req.r1k">车机</td>
+              <td data-i18n="req.r1v">DiLink 3.0 / 4.0 / 5.0 / 5.1 / 6（含 UI7 固件）</td>
+            </tr>
+            <tr>
+              <td data-i18n="req.r2k">系统</td>
+              <td data-i18n="req.r2v">Android 10（SDK 29）及以上，arm64-v8a</td>
+            </tr>
+            <tr>
+              <td data-i18n="req.r3k">ADB</td>
+              <td data-i18n="req.r3v">车辆读写与控车需要无线 ADB；DiLink 3/4 可自助开启，DiLink 5 需解锁工程菜单</td>
+            </tr>
+            <tr>
+              <td data-i18n="req.r4k">网络</td>
+              <td data-i18n="req.r4v">离线车控不需要网络；自由问答、联网语言、在线语音和模型下载需要 Wi-Fi</td>
+            </tr>
+            <tr>
+              <td data-i18n="req.r5k">存储</td>
+              <td data-i18n="req.r5v">中文识别模型约 74 MB（SenseVoice 155 MB 可选），语音包与检测器另计</td>
+            </tr>
+            <tr>
+              <td data-i18n="req.r6k">车型</td>
+              <td data-i18n="req.r6v">Leopard 3 已验证；支持 Sea Lion 07、Song、Atto 3、Seal、Han 及部分 DM-i / DM-o 混动</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note reveal" data-i18n="req.note">DiLink 5 的 ADB 被固件锁定，需要凭车机二维码远程解锁工程菜单，属于社区流程而非官方流程，请阅读指南中的风险说明。</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow" data-i18n="faq.eyebrow">常见问题</div>
+        <h2 data-i18n="faq.h2">你可能想先知道这些</h2>
+        <p data-i18n="faq.p">更细的选项说明、命令目录和排障步骤在 GitHub 的 README 里。</p>
+      </div>
+      <div class="faq-list reveal">
+        <details>
+          <summary><span data-i18n="faq.q1">DiKa 免费吗？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a1">采用 MIT License，个人与商业用途均可免费使用。DiKa 基于上游 BYDMate 修改，感谢原作者 AndyShaman 的工作。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q2">没有网络能用吗？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a2">能。中文、英语、俄语、西班牙语的语音识别在车机本地完成，常用车控命令由本地短语表执行。自由问答、联网搜索、天气、在线语音和其他 8 种语言需要网络与密钥。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q3">一定要填 API 密钥吗？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a3">不需要。只使用车窗、空调、座椅加热、音量这类常用车控时，不填密钥也能用。想要自由问答和联网能力，在设置 → 助手 → 连接方式里填 OpenRouter 密钥，或自定义 OpenAI 兼容服务（如 DeepSeek）。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q4">一定要开 ADB 吗？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a4">车辆读写和控车功能依赖无线 ADB，包括实时数值、自动化、仪表盘投射、分屏、HUD、盲区摄像头和语音控车。DiLink 3/4 可以用 BydDevelopmentTools 自助开启；DiLink 5 的 ADB 被锁定，需要按指南远程解锁工程菜单。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q5">2026 年后的固件重启后 ADB 会关闭怎么办？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a5">在设置 → 服务与数据 → 车机系统里开启「重启后恢复 ADB」，并保持车机连着 Wi-Fi。应用会通过 Android 无线调试自动把 ADB 拉起来；Android 10 车机不支持这种方式。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q6">支持哪些车型？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a6">在 Leopard 3（方程豹豹3）上验证，README 列出 Sea Lion 07、Song、Atto 3、Seal、Han 以及部分 DM-i / DM-o 混动车型。其他车型需要自行测试，ADB 可用是前提。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q7">会控制刹车、转向之类的吗？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a7">不会。DiKa 不提供制动、转向、定速巡航、驾驶辅助和安全气囊的命令。所有车辆命令来自应用内置的封闭白名单，并受车速限制和确认窗口约束。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q8">会上传我的语音或车辆数据吗？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a8">不填密钥就不会联网。密钥只保存在车机本地数据库，只发送给你配置的服务商；语音日志只存在车机本机，随日志录制导出。未配置密钥时，离开车机的只有更新检查、地图瓦片和模型下载等必要请求。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q9">和原车语音助手冲突吗？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a9">可以在设置 → 助手 → 更多里打开「关闭原车语音助手」，避免两边同时被唤醒。这个改动可逆：关闭开关并重启车机即可恢复。卸载 DiKa 之前请先关闭它，否则原车助手会一直保持关闭。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q10">界面支持哪些语言？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a10">应用界面只有简体中文和英语，在设置 → 外观里切换。助手的语音语言是独立设置，支持 12 种：中文、英语、俄语、西班牙语可离线，其余 8 种需要 OpenRouter 密钥。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q11">怎么安装和更新？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a11">从 GitHub Releases 下载 APK，用 U 盘、局域网或 adb install 传到 DiLink 安装。应用内可以在设置 → 应用里检查更新。首次打开没有向导，直接进入助手页。</p>
+        </details>
+        <details>
+          <summary><span data-i18n="faq.q12">按了按键助手没反应怎么办？</span><svg class="icon faq-chevron"><use href="#i-chevron"></use></svg></summary>
+          <p data-i18n="faq.a12">助手标签页就是控制台，会按顺序显示麦克风、悬浮窗、方向盘按键、无障碍服务、识别模型、语音包、密钥和 ADB 的就绪状态；哪一项没就绪，点对应的卡片去修复。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section id="download" class="section download">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow" data-i18n="dl.eyebrow">安装</div>
+        <h2 data-i18n="dl.h2">把 DiKa 装进你的车机</h2>
+        <p data-i18n="dl.p">APK 通过 GitHub Releases 分发。装好后没有首次启动向导，打开就是助手页。</p>
+      </div>
+
+      <div class="download-grid">
+        <div class="download-card reveal">
+          <div class="download-icon"><svg class="icon"><use href="#i-download"></use></svg></div>
+          <h3 data-i18n="dl.card1.title">DiKa APK</h3>
+          <p class="sub" data-i18n="dl.card1.sub">Android 10+ · arm64-v8a · DiLink 3.0–6</p>
+          <div class="download-actions">
+            <a href="https://github.com/Harrison-Yuan/DiKa/releases" target="_blank" rel="noreferrer" class="btn btn-gradient">
+              <svg class="icon"><use href="#i-download"></use></svg>
+              <span data-i18n="dl.card1.btn">下载最新版</span>
+            </a>
+            <a href="https://github.com/Harrison-Yuan/DiKa/releases" target="_blank" rel="noreferrer" class="download-link" data-i18n="dl.card1.link">全部版本与更新日志</a>
+          </div>
+          <p class="card-note" data-i18n="dl.card1.note">首次安装需允许安装未知来源应用。</p>
+        </div>
+
+        <div class="download-card reveal">
+          <div class="download-icon"><svg class="icon"><use href="#i-lock"></use></svg></div>
+          <h3 data-i18n="dl.card2.title">先激活无线 ADB</h3>
+          <p class="sub" data-i18n="dl.card2.sub">车辆读写与控车的前提；DiLink 3/4 可自助开启，DiLink 5 需要解锁工程菜单。</p>
+          <div class="download-actions">
+            <a href="https://github.com/Harrison-Yuan/DiKa/blob/main/docs/guides/dilink5-adb-activation-zh.md" target="_blank" rel="noreferrer" class="btn btn-ghost">
+              <svg class="icon"><use href="#i-book"></use></svg>
+              <span data-i18n="dl.card2.btn">查看 ADB 激活指南</span>
+            </a>
+            <a href="https://github.com/Harrison-Yuan/DiKa/blob/main/README.md" target="_blank" rel="noreferrer" class="download-link" data-i18n="dl.card2.link">README 安装说明</a>
+          </div>
+          <p class="card-note" data-i18n="dl.card2.note">DiLink 5 指南为社区流程，请先阅读风险与替代方案。</p>
+        </div>
+      </div>
+
+      <div class="install-steps">
+        <div class="install-step reveal">
+          <div class="num">01</div>
+          <h4 data-i18n="dl.s1t">激活无线 ADB</h4>
+          <p data-i18n="dl.s1d">DiLink 3/4 进入工程应用 BydDevelopmentTools 开启调试；DiLink 5 按中文指南解锁工程菜单。</p>
+        </div>
+        <div class="install-step reveal">
+          <div class="num">02</div>
+          <h4 data-i18n="dl.s2t">安装 APK</h4>
+          <p data-i18n="dl.s2d">从 Releases 下载 APK，用 U 盘、局域网或 adb install 装到车机。</p>
+        </div>
+        <div class="install-step reveal">
+          <div class="num">03</div>
+          <h4 data-i18n="dl.s3t">授权并允许调试</h4>
+          <p data-i18n="dl.s3d">首次启动时在 DiLink 弹出的「Allow ADB debugging」窗口点 Allow，并勾选「Always allow from this computer」。</p>
+        </div>
+        <div class="install-step reveal">
+          <div class="num">04</div>
+          <h4 data-i18n="dl.s4t">连 Wi-Fi，开口说话</h4>
+          <p data-i18n="dl.s4d">中文识别模型会自动下载；按方向盘语音键即可使用。需要自由问答时，再在设置里填入连接密钥。</p>
+        </div>
+      </div>
+
+      <div class="download-footnotes reveal">
+        <p data-i18n="dl.note">2026 年夏天以后的 2606 固件每次重启都会关闭 ADB 端口：请开启「重启后恢复 ADB」并保持 Wi-Fi 连接。</p>
+        <p data-i18n="dl.disclaimer">修改车机设置与解锁 ADB 存在风险，请阅读指南并自行评估；DiKa 不提供 ADB 解锁服务。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta">
+    <div class="container">
+      <div class="cta-panel reveal">
+        <div class="cta-glow" aria-hidden="true"></div>
+        <div class="cta-content">
+          <h2 data-i18n="cta.h2">车已经停在楼下了</h2>
+          <p data-i18n="cta.p">剩下的交给 DiKa：按下方向盘语音键，开口就行。</p>
+          <div class="cta-actions">
+            <a href="#download" class="btn btn-gradient btn-lg">
+              <svg class="icon"><use href="#i-download"></use></svg>
+              <span data-i18n="cta.btn1">下载 DiKa</span>
+            </a>
+            <a href="https://github.com/Harrison-Yuan/DiKa/stargazers" target="_blank" rel="noreferrer" class="btn btn-ghost btn-lg">
+              <svg class="icon"><use href="#i-github"></use></svg>
+              <span data-i18n="cta.btn2">给个 Star</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <img src="/assets/icon.png" alt="" width="26" height="26">
+          <span>DiKa</span>
+        </div>
+        <p data-i18n="footer.tag">比亚迪 DiLink 上的语音 AI 智能体</p>
+        <a href="https://github.com/Harrison-Yuan/DiKa" target="_blank" rel="noreferrer">github.com/Harrison-Yuan/DiKa</a>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4 data-i18n="footer.col1">产品</h4>
+          <ul>
+            <li><a href="#demo" data-i18n="nav.demo">对话</a></li>
+            <li><a href="#features" data-i18n="nav.features">功能</a></li>
+            <li><a href="#flow" data-i18n="nav.flow">流程</a></li>
+            <li><a href="#download" data-i18n="nav.download">下载</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="footer.col2">资源</h4>
+          <ul>
+            <li><a href="https://github.com/Harrison-Yuan/DiKa" target="_blank" rel="noreferrer">GitHub</a></li>
+            <li><a href="https://github.com/Harrison-Yuan/DiKa/releases" target="_blank" rel="noreferrer">Releases</a></li>
+            <li><a href="https://github.com/Harrison-Yuan/DiKa/issues" target="_blank" rel="noreferrer">Issues</a></li>
+            <li><a href="https://github.com/Harrison-Yuan/DiKa/blob/main/README.md" target="_blank" rel="noreferrer">README</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="footer.col3">许可</h4>
+          <ul>
+            <li><a href="https://github.com/Harrison-Yuan/DiKa/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a></li>
+            <li><a href="https://github.com/Harrison-Yuan/DiKa/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noreferrer" data-i18n="footer.lic2">第三方声明</a></li>
+            <li><a href="https://github.com/Harrison-Yuan/DiKa/blob/main/docs/guides/dilink5-adb-activation-zh.md" target="_blank" rel="noreferrer" data-i18n="footer.lic3">ADB 激活指南</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p data-i18n="footer.copy">© 2026 Harrison Yuan. DiKa 基于 BYDMate 修改，感谢原作者 AndyShaman。</p>
+      <p data-i18n="footer.note">软件许可仅覆盖程序本身；使用车辆控制与车机修改功能前，请阅读安全说明并自行评估风险。</p>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

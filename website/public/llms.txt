@@ -1,0 +1,53 @@
+# DiKa
+
+> DiKa is a voice AI agent for BYD DiLink head units (Android 10+, arm64). Press the
+> steering-wheel voice key and speak naturally: it reads live vehicle state, controls
+> windows, climate and seats, plans navigation, plays media, runs automations and queries
+> trips and charging. Speech recognition and common car commands work offline in Chinese,
+> English, Russian and Spanish; free-form answers use OpenRouter or a custom
+> OpenAI-compatible endpoint. No key, no cloud.
+
+## What it is
+
+- **Category**: in-car voice assistant / AI agent / vehicle control / automation for BYD DiLink
+- **Platform**: Android 10 (SDK 29)+, arm64-v8a; DiLink 3.0 / 4.0 / 5.0 / 5.1 / 6 (including UI7 firmware)
+- **Tested**: Leopard 3 (Fangchengbao Tai 3); README also lists Sea Lion 07, Song, Atto 3, Seal, Han and some DM-i / DM-o hybrids
+- **Not a cloud service**: no key means no cloud; keys stay on the head unit; voice logs stay local
+- **Prerequisite**: wireless ADB must be activated for vehicle read/write and control (DiLink 5 ADB is locked and needs the engineering menu unlocked)
+
+## How it works
+
+```
+wheel voice key -> on-device ASR (ZH / EN / RU / ES) -> local phrase table (common car commands)
+                                                       -> AI agent (30+ tools: car status, control,
+                                                          navigation, media, automation, trips, charges)
+                                                       -> voice reply + on-screen overlay
+```
+
+- Languages: 12 assistant languages; Chinese, English, Russian and Spanish recognised on-device (Chinese defaults to Paraformer-small 74 MB, optional SenseVoice 155 MB); the other 8 use OpenRouter
+- Car control: 100+ commands from a closed allowlist (windows, sunroof, climate, seats, lights, locks, trunk, spoiler, drive modes, HUD, hotspot, screen); speed limits and confirmation prompts apply
+- Safety: no commands for brakes, steering, cruise control, ADAS or airbags
+- Automation: WHEN→THEN rules, voice-created scenes, steering-key triggers, share and import
+- Data: real BMS consumption, cell balance, 12V, SoH, trips, charges, diagnostics and ECU firmware checks
+- Display: cluster projection, HUD, split screen 1/3 and 2/3, blind-spot cameras, floating widget
+- UI languages: Simplified Chinese and English (the assistant's spoken language is separate)
+- License: MIT; DiKa is a fork of BYDMate, thanks to original author AndyShaman
+
+## Key facts
+
+- No first-run wizard: a fresh install opens in Simplified Chinese straight on the Assistant tab
+- Keys: none required for common car controls; OpenRouter or custom OpenAI-compatible (e.g. DeepSeek) for free-form chat
+- Models: Chinese ASR downloads over Wi-Fi automatically (~74 MB); offline and online neural TTS
+- Firmware 2606+: ADB closes on reboot; enable "Restore ADB after reboot" and keep Wi-Fi connected
+- Products site: https://dika.cosvast.com/
+
+## Links
+
+- [GitHub](https://github.com/Harrison-Yuan/DiKa)
+- [Releases (APK)](https://github.com/Harrison-Yuan/DiKa/releases)
+- [README (中文)](https://github.com/Harrison-Yuan/DiKa/blob/main/README.md)
+- [README (English)](https://github.com/Harrison-Yuan/DiKa/blob/main/README.en.md)
+- [DiLink 5 ADB activation guide (中文)](https://github.com/Harrison-Yuan/DiKa/blob/main/docs/guides/dilink5-adb-activation-zh.md)
+- [Changelog (中文)](https://github.com/Harrison-Yuan/DiKa/blob/main/CHANGELOG.zh.md)
+- [Issues](https://github.com/Harrison-Yuan/DiKa/issues)
+- [License](https://github.com/Harrison-Yuan/DiKa/blob/main/LICENSE)
