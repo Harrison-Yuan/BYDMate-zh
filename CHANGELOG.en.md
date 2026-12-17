@@ -8,6 +8,9 @@ Full releases with APK builds: <https://github.com/Harrison-Yuan/DiKa/releases>.
 
 ## [Unreleased]
 
+### Changed
+- The first-choice source for model archives is now the project's own object storage (a MinIO bucket, `https://img.cosvast.com/models/<file>`): the same bytes measured 483 KB/s from a Shenzhen desktop against 12 KB/s through the academic proxy, which did not finish 8 MB in 60 s, so the 74 MB default recognition model installs within one parked car. The order is own bucket → ModelScope → GitHub proxies → origin, with the origin always last. Only files the bucket really holds are sent there: the mirror table names the four Chinese archives one by one (Paraformer-small, SenseVoice, Silero VAD, AISHELL-3), every `content-length` matches the upstream release asset byte for byte, and the Silero VAD SHA-256 equals the digest already pinned against GitHub in the code, which is what shows the bucket is a verbatim copy rather than a re-pack. Adding a model to the bucket stays correct without a code change; naming it there is what makes it preferred.
+
 ## [5.1.0] - 2026-12-18
 
 ### Added

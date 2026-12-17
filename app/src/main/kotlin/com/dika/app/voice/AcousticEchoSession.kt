@@ -18,30 +18,27 @@ interface AcousticEchoSession {
  * when the platform has no AEC (or creating/enabling it fails) so callers degrade instead of
  * crashing. All failures are swallowed: echo suppression is best-effort, recognition is not.
  */
+@Suppress("TooGenericExceptionCaught") // platform audio effects throw vendor-specific RuntimeExceptions
 fun attachAndroidAcousticEcho(record: AudioRecord): AcousticEchoSession? = try {
+    attachAcousticEcho(record)
+} catch (e: RuntimeException) {
+    Log.w("AudioCapture", "platform AEC unavailable: ${e.message}")
+    null
+}
+
+private fun attachAcousticEcho(record: AudioRecord): AcousticEchoSession? {
     val sessionId = record.audioSessionId
-    if (sessionId == 0 || !AcousticEchoCanceler.isAvailable()) {
-        null
-    } else {
-        val effect = AcousticEchoCanceler.create(sessionId)
-        if (effect == null) {
-            null
-        } else {
-            effect.enabled = true
-            if (!effect.enabled) {
-                runCatching { effect.release() }
-                null
-            } else {
-                object : AcousticEchoSession {
-                    override fun release() {
-                        runCatching { effect.enabled = false }
-                        runCatching { effect.release() }
-                    }
-                }
-            }
+    if (sessionId == 0 || !AcousticEchoCanceler.isAvailable()) return null
+    val effect = AcousticEchoCanceler.create(sessionId) ?: return null
+    effect.enabled = true
+    if (!effect.enabled) {
+        runCatching { effect.release() }
+        return null
+    }
+    return object : AcousticEchoSession {
+        override fun release() {
+            runCatching { effect.enabled = false }
+            runCatching { effect.release() }
         }
     }
-} catch (t: Throwable) {
-    Log.w("AudioCapture", "platform AEC unavailable: ${t.message}")
-    null
 }

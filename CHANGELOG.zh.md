@@ -10,6 +10,9 @@ DiKa 的所有重要变更都记录在这里。
 
 ## [Unreleased]
 
+### 变更
+- 模型归档的第一顺位源换成项目自己部署的对象存储（MinIO 桶，`https://img.cosvast.com/models/<文件名>`）：同一份字节从深圳桌面实测 483 KB/s，而走学术代理是 12 KB/s（8 MB 跑满 60 秒还没完），74 MB 的默认识别模型因此能在一次停车里装完。顺序是 自建桶 → ModelScope → GitHub 代理 → 源站，源站永远兜底。只有桶里确实存在的文件才会被送过去——镜像表按文件名逐一列了四个中文关键档案（Paraformer-small、SenseVoice、Silero VAD、AISHELL-3），每个的 `content-length` 都与上游 release 资源逐字节吻合，而 Silero VAD 的 SHA-256 又正好等于代码里针对 GitHub 钉住的那个值，这证明桶是原样拷贝而不是重新打包。往桶里加模型不需要改代码就能保持正确，只是加了才能被优先选中。
+
 ## [5.1.0] - 2026-12-18
 
 ### 新增

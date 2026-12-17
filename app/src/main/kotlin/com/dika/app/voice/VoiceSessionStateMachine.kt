@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * capture/ASR/agent orchestration; this class is the single place where UI state transitions
  * happen, with a small enough surface to unit-test without any audio or Android runtime.
  */
+@Suppress("TooManyFunctions") // cohesive state-machine surface, kept together for a single owner
 internal class VoiceSessionStateMachine(
     private val scope: CoroutineScope,
     private val speaking: () -> StateFlow<Boolean>,
