@@ -18,11 +18,11 @@
 
 **A voice AI agent you can talk to and that controls your car — with real consumption, GPS routes, automation and local analytics.**
 
-A voice assistant in twelve languages (offline in Chinese, English, Russian and Spanish): on-device speech recognition, an AI agent with over 30 tools, neural TTS. Also split screen 1/3 and 2/3, navigation on the instrument cluster, Yandex Navigator guidance on the windshield, turn-signal blind-spot cameras, ABRP telemetry.
+A voice assistant in twelve languages (offline in Chinese, English, Russian and Spanish): on-device speech recognition, an AI agent with over 30 tools, neural TTS. Also split screen 1/3 and 2/3, navigation on the instrument cluster, and turn-signal blind-spot cameras. The windshield guidance is waiting for an AMap window adapter.
 
 Tested on Leopard 3 (Fangchengbao Tai 3), with support for Sea Lion 07, Song, Atto 3, Seal, Han and the DM-i and DM-o hybrids (Song Pro DM-i, Leopard 5, Leopard 8, Sealion 06). DiLink 3.0, 4.0, 5.0, 5.1, and firmware with the new UI7 interface (OTA V1.6).
 
-[Voice AI Agent](#voice-ai-agent) | [Features](#features) | [Safety](#safety-do-no-harm) | [Screenshots](#screenshots) | [Automation](#automation) | [Projection to cluster](#projection-to-cluster) | [HUD](#hud) | [Split screen](#split-screen) | [Car](#the-car-screen) | [Diagnostics](#diagnostics-module-faults) | [Firmware](#ecu-firmware) | [Tyre sensors](#tyre-sensors) | [AI Insights](#ai-insights) | [ABRP](#abrp-live-telemetry) | [Install](#install) | [Build](#build-from-source) | [What's new](CHANGELOG.en.md) | [Releases](https://github.com/AndyShaman/DiKa/releases) | [Sponsor](SUPPORT.md)
+[Voice AI Agent](#voice-ai-agent) | [Features](#features) | [Safety](#safety-do-no-harm) | [Screenshots](#screenshots) | [Automation](#automation) | [Projection to cluster](#projection-to-cluster) | [HUD](#hud) | [Split screen](#split-screen) | [Car](#the-car-screen) | [Diagnostics](#diagnostics-module-faults) | [Firmware](#ecu-firmware) | [Tyre sensors](#tyre-sensors) | [AI Insights](#ai-insights) | [Telemetry webhook](#telemetry-webhook) | [Install](#install) | [Build](#build-from-source) | [What's new](CHANGELOG.en.md) | [Releases](https://github.com/AndyShaman/DiKa/releases) | [Sponsor](SUPPORT.md)
 
 </div>
 
@@ -96,7 +96,7 @@ The limits are the same for automation, the voice agent and quick voice commands
 | **Map** | Route map | osmdroid with AMap tiles in trip details |
 | **Rules** | Automation | WHEN→THEN rules: parameter triggers → vehicle control commands |
 | **Cluster** | Projection to cluster | Mirrors the chosen app onto the instrument cluster with a steering-wheel button (right star by default) |
-| **HUD** | Windshield projection | Maneuvers, distance, and the speed limit sign from Yandex Navigator on the factory head-up display |
+| **HUD** | Windshield projection | Output channel for the maneuver icon, the distance and the speed sign over the factory head-up display. The turn data is read from the navigator's window; the AMap adapter is not done yet, so there is no source today |
 | **Split** | Split screen | Two apps at once: DiKa windows in a 1/3 and 2/3 layout, or the firmware's own split |
 | **Cam** | Blind-spot cameras | The camera of the matching side while the turn signal is on: on the cluster or in a small window on the screen |
 | **Widget** | Floating widget | 7 fields over other apps: SOC, range, consumption + trend, time, cabin t°, battery t°, 12V; on a hybrid the fuel range and tank level replace consumption. Three visibility modes: Everywhere, Hide in selected (blacklist), or Only in selected (whitelist) |
@@ -190,7 +190,7 @@ Examples:
 |---|-------------|
 | **Triggers** | SOC, speed, temperature, turn signal, gear, doors, windows, sunroof, trunks, tire pressure, drive mode, geofence places, time of day, exact time and a time range with weekdays, steering-wheel key, widget tap, voice phrase, service start, internet available, seat belts and seat occupancy, rain, key fob battery, headlights and ambient light, charging status, climate, and more. Turn signals, gear, doors, windows, trunks, and blind-spot sensors reach the app the moment they happen, not by polling |
 | **Vehicle commands** | Sections in the picker: Windows (all, front, rear, and each one separately), Climate (including airflow direction, recirculation and windshield airflow), Seats, Sunroof (sunroof and shade), Locks, Body (trunks and spoiler), Light (cabin, ambient, DRL, hazard lights, rear logo light, HUD), Mirrors, Drive mode, Fridge. Steering wheel heating and rear seat heating on cars that have them. Battery preheating is not in the picker: add any vehicle command and choose battery preheating in its dropdown |
-| **Other actions** | Besides vehicle commands, the picker has these sections. **Messages**: notification, speak text, ask the agent, send a Telegram report. **Apps**: launch app, close app, Yandex Music, media play and pause, call, route in Yandex Navigator, open URL. **Screen**: projection to cluster, split screen (start, close, toggle). **System**: sentry mode, Wi-Fi hotspot, center screen off and on, media volume, Back (the system Back button), Home (the car's home screen). **Wait** between actions, up to 24 hours. Vehicle commands, sentry mode, and projection to cluster also have a "Toggle" option. Rules built by the voice agent can also have a YouTube video, it is not in the picker |
+| **Other actions** | Besides vehicle commands, the picker has these sections. **Messages**: notification, speak text, ask the agent, send a Telegram report. **Apps**: launch app, close app, Yandex Music, media play and pause, call, route in AMap, open URL. **Screen**: projection to cluster, split screen (start, close, toggle). **System**: sentry mode, Wi-Fi hotspot, center screen off and on, media volume, Back (the system Back button), Home (the car's home screen). **Wait** between actions, up to 24 hours. Vehicle commands, sentry mode, and projection to cluster also have a "Toggle" option. Rules built by the voice agent can also have a YouTube video, it is not in the picker |
 | **Edge trigger** | Fires only on a false→true transition (not every 3 seconds) |
 | **Cooldown** | Configurable delay between firings |
 | **Ask before running** | A "Cancel / Run" popup before the action, with no answer in 15 seconds the action is canceled. If drawing over other apps is not allowed, the question comes as a notification and waits 30 seconds |
@@ -299,7 +299,7 @@ If you turn "Auto-switch the cluster" off, you will need to put the cluster into
 
 In **Settings → Screens & Widget**, next to the projection toggle, you choose the cluster output mode. There are two, and they differ in whether the app touches the car's system settings.
 
-**"Factory" (default).** The app does not change a single system setting: the projection works through a virtual display (the picture is mirrored onto the cluster), and the window adjustment sliders work more precisely. Installs and uninstalls without a trace. Limitation: the voice agent and the HUD cannot see the navigator screen during projection, the agent gets maneuver hints only from the Navigator notification.
+**"Factory" (default).** The app does not change a single system setting: the projection works through a virtual display (the picture is mirrored onto the cluster), and the window adjustment sliders work more precisely. Installs and uninstalls without a trace. Limitation: the voice agent and the HUD cannot see the navigator screen during projection.
 
 **"Extended".** The navigator launches as a separate window right on the cluster display, so the voice agent and the HUD see the route during projection. To do this, the app turns on a system window-mode setting (enable_freeform_support). The mode turns on only through a dialog that explains it, and after turning it on you need a one-time head-unit reboot (long-press the volume wheel). The new mode applies the next time you project.
 
@@ -317,7 +317,7 @@ The right star on the wheel turns on the projection by default. If your car does
 
 ### Which App to Project
 
-Yandex Navigator projects to the cluster by default. Below the enable toggle there is the "App on cluster" line: you can choose any installed app (another navigator, a media player, and so on). The new choice applies the next time you press the button.
+The unit's own AMap (BYD Automap) is what projects to the cluster by default. Below the enable toggle there is the "App on cluster" line: you can choose any installed app (another navigator, a media player, and so on). The new choice applies the next time you press the button.
 
 ### Window Size and Position
 
@@ -332,7 +332,7 @@ Changes apply right away, during the projection itself: move a slider and watch 
 
 ### Track on the Cluster
 
-The "Track on the cluster" toggle in **Settings → Screens & Widget** shows the title and artist on the cluster music card for players the stock firmware skips: Yandex Navigator (Alice), Yandex Music, Spotify, internet radio and others. The firmware fills in the stock players and Bluetooth by itself.
+The "Track on the cluster" toggle in **Settings → Screens & Widget** shows the title and artist on the cluster music card for players the stock firmware skips — any player that publishes its own media session, internet radio or your own music app. The firmware fills in the stock players and Bluetooth by itself.
 
 If the player provides the track's cover, the card shows it instead of the stock note. The cover comes from the player itself, no internet needed. A track without a cover keeps the note.
 
@@ -356,7 +356,7 @@ The projection runs in one of the two modes described above. In "Factory" mode, 
 
 ## HUD
 
-If the car has a factory head-up display, DiKa draws Yandex Navigator guidance on the windshield: the maneuver icon, the distance to it, the street name and the arrival time. A separate toggle adds the speed limit sign, sent as a number. While the Navigator warns about a speed camera, the camera icon and the distance to it replace the maneuver arrow. Guidance keeps running even when the Navigator is minimized or projected to the cluster; Yandex Maps works as a guidance source alongside the Navigator.
+If the car has a factory head-up display, DiKa draws navigation guidance on the windshield: the maneuver icon, the distance to it, the street name and the arrival time. A separate toggle adds the speed limit sign, sent as a number. While the navigator warns about a speed camera, the camera icon and the distance to it replace the maneuver arrow. Guidance keeps running even when the navigator is minimized or projected to the cluster. All of this is read out of the navigator's own window — the state of that reader is at the end of this section.
 
 Enable it in **Settings → Screens & Widget**, the "Windshield projection (HUD)" card: the toggle on the card itself and, separately, "Speed sign under the arrow". In the same card, the "Glass output method" line picks the method: Method 1 is the default, Methods 2 and 3 are for cars where the glass is empty in Method 1. Guidance travels over the HUD's own factory channel, so a car equipped with a head-up display is required. If the car has no head-up display, the app says so in the card. On some of these cars, with the toggle on, the hints go to the stock navigation card on the cluster, and the status says so: "This car has no HUD: hints go to the stock navigation card on the cluster". Where there is no such path either, the feature does not turn on.
 
@@ -364,7 +364,7 @@ Enable it in **Settings → Screens & Widget**, the "Windshield projection (HUD)
 
 **If nothing shows up on the glass.** Open **Settings → Screens & Widget**, the "Windshield projection (HUD)" card, and tap **"Start"** in the "HUD check" line. The car needs to be parked, with no route running in the navigator. The check takes about a minute and a half and shows the numbers 111, 222, 333 and 444 on the glass one after another: 111 is Method 1, 222 and 333 are Method 2, 444 is Method 3. At the end it asks which number you saw and sets the right method itself. If the glass showed nothing, record a log with the log recording button and send it in a GitHub issue along with your car model.
 
-**Which navigator.** The maneuver arrow comes from Yandex Navigator 31.0.2 or newer. Older versions (24.5.1) give only the distance and the street, without the arrow. Yandex Maps gives the arrow intermittently, so use Navigator for the HUD and the cluster.
+**Where the turn data comes from.** Guidance is read from widget ids inside the navigator's window, and every app needs its own adapter for them. The only adapter this build had belonged to a foreign navigator and went away with it; AMap Auto and BYD's Automap have no dumped window layout yet. So **right now there is no maneuver arrow, distance or street on the glass, and the cluster's navigation card is not filled either** — and "how much further on the route?" answered by voice says plainly that there is no data. The glass output methods, the HUD check and the factory channel itself work as before. Once an AMap window adapter lands, the guidance comes back on its own, with nothing to switch on.
 
 ---
 
@@ -404,8 +404,8 @@ The assistant language is picked with the "Language" tile in **Settings → Assi
 | How you want to use it | What you need |
 |------------------------|---------------|
 | Russian or English, car commands only: windows, climate, heating, music | Nothing but the recognition model (153 MB, downloaded once). No key, no internet |
-| Russian or English, smart assistant: any questions, routes, chargers, weather | Internet and one key: OpenRouter (recommended), Google direct or a custom connection |
-| Any of the other eight languages | Internet and an OpenRouter key. Without it the assistant does not work in that language, even if the agent is connected through Google or your own server: speech is recognized only through OpenRouter |
+| Russian or English, smart assistant: any questions, routes, chargers, weather | Internet and one key: OpenRouter (recommended) or a custom connection |
+| Any of the other eight languages | Internet and an OpenRouter key. Without it the assistant does not work in that language, even if the agent runs on your own server: speech is recognized only through OpenRouter |
 
 ### Getting an OpenRouter Key
 
@@ -430,7 +430,7 @@ At this point windows, climate, seat heating, volume and the other everyday comm
 
 The agent has no on/off switch: it is available exactly as far as the key you enter. Fill one in and free questions, routes, charger search and web lookups turn on; leave it empty and only the offline phrase table runs.
 
-1. Open **Settings → Assistant → Connection**. We recommend OpenRouter. Google direct has a free daily limit but does not work in every country. "Custom connection" is for experienced users: the address of an OpenAI-compatible server, a key and a model.
+1. Open **Settings → Assistant → Connection**. We recommend OpenRouter. "Custom connection" is for experienced users: the address of an OpenAI-compatible server, a key and a model.
 2. Enter the key when asked. If you have not signed up yet, the key screen shows a QR code — point your phone camera at it to open [openrouter.ai/keys](https://openrouter.ai/keys) on your phone, paste the key there and tap "Send to car". Typing on the head unit is awkward, so this is the recommended way. You can also tap "Paste" or type the key in the car and press "Check".
 
    *What should happen:* you see "Key works". A wrong key shows the reason and is not saved. If the check could not run, for example with no connection, the key is saved together with the reason and you can check it again on the same page.
@@ -494,13 +494,13 @@ The agent has over 35 tools. Example phrases:
 - "Какой у меня средний расход и какие советы за неделю?" (What's my average consumption and weekly insights?) (dynamics plus local insight findings)
 
 **Navigation and places**
-- "Поехали домой" (Let's go home), "Поехали на работу" (Let's go to work), "Поехали на дачу" (Let's go to the dacha) (saved places). On "поехали" (let's go) the assistant taps "Go" in Yandex Navigator by itself, on "построй маршрут домой" (build a route home) it only builds the route
+- "Поехали домой" (Let's go home), "Поехали на работу" (Let's go to work), "Поехали на дачу" (Let's go to the dacha) (saved places). Both hand the route to the unit's AMap, and "построй маршрут домой" (build a route home) only builds the route. **The assistant does not press "Go" for you right now**: that button lives inside the navigator's window, AMap's layout is not adapted yet, and rather than tap blind the app leaves the route preview for you to press
 - With split screen on, the assistant first collapses it, builds the route, and puts the panes back: otherwise the firmware recreates the Navigator and the route is lost. Requires the DiKa accessibility service to be on
-- Say "в картах" (in Maps): "поехали домой в картах" (let's go home in Maps), "найди заправку в яндекс картах" (find a gas station in Yandex Maps); the route, search, or point display go to Yandex Maps, without these words the route goes to the navigator chosen in the "Navigator for routes" setting (Settings → Assistant), Yandex Navigator by default; 2GIS, Yandex Maps and Waze are the other choices
+- Routes, place search and showing a point all go to the AMap family on the unit: BYD's own map first, then the AMap Auto builds (the lite and pad variants included), picked by whichever one actually answers a deep link. If no map answers, the link goes to the system default map as an unpinned geo: intent, and the agent says it could not confirm which app took it
 - "Найди зарядки рядом" (Find charging stations nearby)
 - "Хватит ли заряда до Казани?" (Is there enough charge to reach Kazan?), "Сколько ехать до аэропорта?" (How long to the airport?)
 - "Запомни это место как дача" (Remember this place as dacha), "Какие места сохранены?" (What places are saved?)
-- "Выведи навигацию на приборку" (Put navigation on the cluster), "Убери с приборки" (Take it off the cluster) (Yandex Navigator projection)
+- "Выведи навигацию на приборку" (Put navigation on the cluster), "Убери с приборки" (Take it off the cluster) (moves the map window onto the cluster and back)
 
 **Media and apps**
 - "Поставь на паузу" (Pause), "Продолжи музыку" (Resume), "Следующий трек" (Next track), "Предыдущий трек" (Previous track), "Что сейчас играет?" (What's playing?) (active media player control)
@@ -580,8 +580,8 @@ Examples from the list. Full list with wording variants: [docs/VOICE_COMMANDS.md
 | "Поставь температуру 22" (Set the temperature to 22) | climate set to 22 degrees |
 | "Громкость 20" (Volume 20) | media volume set to 20 |
 | "Включи Яндекс Музыку", "Яндекс Музыка" (Turn on Yandex Music, Yandex Music) | starts "My Wave" in Yandex Music |
-| "Поехали домой", "Маршрут на работу" (Let's go home, Route to work) | a route to the DiKa Place "Дом" (Home) or "Работа" (Work), or, without one, to the home or work saved in the navigator |
-| "Открой навигатор", "Навигация" (Open the navigator, Navigation) | opens the navigator chosen for routes |
+| "Поехали домой", "Маршрут на работу" (Let's go home, Route to work) | a route to the DiKa Place "Дом" (Home) or "Работа" (Work), or, without one, to the home or work saved in the map itself; if no map on the unit answers that shortcut, the map just opens at the car's position |
+| "Открой навигатор", "Навигация" (Open the navigator, Navigation) | opens the unit's AMap (BYD's own map first) |
 | "Запри машину" (Lock the car) | doors lock |
 
 The list follows the assistant's language, not the interface language. The English list works the same way, with its own polite words ("please", "can you", "thanks") and the joins "and", "and then": "open the driver's window and close the sunroof". The other eight languages have no list, every phrase goes to the agent.
@@ -590,10 +590,8 @@ The list follows the assistant's language, not the interface language. The Engli
 
 | Key | Required | Why |
 |------|------------|-------|
-| OpenRouter | Any one LLM key is enough; OpenRouter is recommended for speed | The agent's brain. Fast models (Gemini Flash, for example) answer almost instantly, price: fractions of a cent per request. Required for the online-only languages: speech is recognized through it |
-| Google | Alternative | The agent's brain directly through Google, with a free daily limit. Does not work in every country: where Google closed access, the key will not connect |
-| Your own server | Alternative | Any OpenAI-compatible endpoint: URL, key, model |
-| Exa | No | Better web search. Without it, "search the web" runs through OpenRouter's built-in search; Google direct and your own connection have no built-in search, they need Exa |
+| OpenRouter | Any one LLM key is enough; OpenRouter is recommended for speed | The agent's brain. Fast models (Gemini Flash, for example) answer almost instantly, price: fractions of a cent per request. Required for the online-only languages: speech is recognized through it, and the agent's web lookup runs on OpenRouter's own server-side search |
+| Your own server | Alternative | Any OpenAI-compatible endpoint: URL, key, model. Such a server has no built-in search, so the agent says plainly that it cannot look anything up |
 | MiniMax | No | Only for the MiniMax online voice, does not affect the agent |
 
 All keys are entered in the app and stored locally, there are none in the code or in the secrets repository.
@@ -617,7 +615,7 @@ Xiaochuan and Xiaoai are the two speakers of one Chinese AISHELL-3 archive: it i
 
 Mark and Sofia (the Supertonic engine) sound noticeably more natural than the standard voices, but weigh more and share one download: once you get either one, the other needs no extra download. Speed and intonation liveliness are set with sliders, with a "Play a sample" button next to them.
 
-Online voices (optional, sound more natural): Gemini and Seed through the OpenRouter key (on the "Voice" page you can pick a specific voice and listen to a sample), MiniMax through its own key (three connection methods: the official API, fal.run, replicate). If the online voice does not answer, the reply is spoken with the local voice, and the reason is shown on the screen. Kazakh and Uzbek have no local voice of their own, so there the fallback sounds unclear or stays silent.
+Online voices (optional, sound more natural): Gemini and Seed through the OpenRouter key (on the "Voice" page you can pick a specific voice and listen to a sample), MiniMax through its own key over its official API only. If the online voice does not answer, the reply is spoken with the local voice, and the reason is shown on the screen. Kazakh and Uzbek have no local voice of their own, so there the fallback sounds unclear or stays silent.
 
 Gemini voices speak all twelve languages. Of the Seed voices, Pavel and Olena speak the other languages besides Russian (all but Kazakh and Uzbek); MiniMax speaks only Russian. Kazakh and Uzbek are left with Gemini. When the language changes, the assistant picks a voice that speaks it, and "Play a sample" plays a sample in that language.
 
@@ -724,7 +722,7 @@ The arrow does not jump around at every red light, there is some inertia built i
 Everything else is in **Settings → Screens & Widget**:
 
 - **"Show SOC widget"**: turns the widget on and off. Next to it are "Opacity", "Size", live preview, and "Reset position".
-- **"Tap zoning"**: a tap on the left third of the widget opens the chosen app or split screen (the "Left tap action" item), a tap on the rest opens DiKa. Off by default; the default app on the left is Yandex Navigator.
+- **"Tap zoning"**: a tap on the left third of the widget opens the chosen app or split screen (the "Left tap action" item), a tap on the rest opens DiKa. Off by default; the left side opens the unit's stock AMap, and if that app is uninstalled the tap does nothing.
 - **"Widget buttons"**: off by default. When on, a single tap slides out a button panel, and DiKa opens with a double tap. A button runs an automation rule with the "Button press" trigger; if there is no rule for the button, the app says so. You pick the button icon in the rule itself.
 - **Widget visibility mode**: **"Everywhere"**, **"Hide in selected"** (blacklist, including hiding over YouTube), or **"Only in selected"** (whitelist with an optional **"Show on home screen"** toggle).
 
@@ -889,7 +887,7 @@ Everything is in **Settings → Data & Services → "Configuration"**.
 2. In the "What to save" window, check the parts you want:
    - **Tables**: trips, charges, statistics.
    - **Car and app settings**: settings, tariffs, automations, places, widget, voice.
-   - **Keys and tokens**: OpenRouter, ABRP, Telegram bot, and others. Unchecked by default. Leave them unchecked if you are giving the file to someone else.
+   - **Keys and tokens**: OpenRouter, webhook, Telegram bot. Unchecked by default. Leave them unchecked if you are giving the file to someone else.
 3. Tap **"Save"**. The archive `dika_backup_<date>.zip` appears in the Download folder. If a Telegram bot is connected, a copy goes there too.
 4. In the "Saved" window you can tap **"Share"** right away. The archive holds your trip history, so only share it with someone you trust.
 
@@ -930,7 +928,7 @@ The same bot can send a short report every time you turn off the car. Handy for 
 
 It is turned on in the same **"Telegram bot"** block: the **"Report when the car is turned off"** switch. Below it, checkboxes pick what goes into the report:
 
-- **Location on the map**: an "Open on the map" link at the end of the message;
+- **Location on the map**: an "Open on the map" link at the end of the message, pointing at AMap;
 - **Charge** and **Range**, as on the Dashboard;
 - **Odometer**: the car's total distance;
 - **Trip**: kilometers, consumption and driving time of the last trip. Separate checkboxes are **Trip time** (when it started and ended), **Trip energy** (how many kWh were used) and **Trip cost** (at your tariff);
@@ -1063,8 +1061,6 @@ The **"Send to Telegram"** button in the window sends the codes with their descr
 - **Only in P and only on a press.** We chose not to query the car's modules while driving.
 - **"Could not check"** happens if the gear left P during the scan or the app lost its connection to the car. Press "Scan" again. If it keeps happening, send a log recording in an [Issue](https://github.com/AndyShaman/DiKa/issues).
 
-At the bottom of the window there is a line about supporting the project. Diagnostic apps are usually paid, DiKa is free, and every description is available without a donation.
-
 ---
 
 ## ECU Firmware
@@ -1175,18 +1171,17 @@ autoservice (command writes) ←  AutomationEngine   ←  Rules (Room DB)
 
 | Feature | Destination | What is sent | When active |
 |---|---|---|---|
-| Voice agent (LLM) | OpenRouter / Google / your own server | command text, vehicle state (SOC, climate, etc.), GPS coordinates for navigation requests | only after setting up a provider |
-| Agent web search | Exa / OpenRouter | search query text | a key is entered and the agent called the tool |
+| Voice agent (LLM) | OpenRouter / your own server | command text, vehicle state (SOC, climate, etc.), GPS coordinates for navigation requests | only after setting up a provider |
+| Agent web search | OpenRouter (its own server-side search) | search query text | the primary connection is OpenRouter and the agent called the tool |
 | Weather (agent) | Open-Meteo | GPS coordinates or a place name (geocoding) | the agent called the tool |
 | Charging stations (agent) | Overpass (overpass-api.de, overpass.openstreetmap.fr) | GPS coordinates go to Overpass | the agent called the tool |
 | "Where am I" (agent) | Overpass; if it does not answer, Nominatim (nominatim.openstreetmap.org) | GPS coordinates | the agent called the tool |
-| Online TTS voices | MiniMax / fal.ai / Replicate / OpenRouter | text of the spoken reply | only if an online voice is chosen |
+| Online TTS voices | MiniMax (api.minimax.io) / OpenRouter | text of the spoken reply | only if an online voice is chosen |
 | Map in trip details | AMap tile servers | coordinates of the visible map area | when the trip map or the places editor is opened |
 | Update check | GitHub API | nothing about you or the car: a request for the release list, versions are compared on the device. The update file is downloaded from GitHub only with the "Download and install" button | when the app is opened, at most once every 10 minutes; turned off with the "Check for updates" toggle in Settings → Help & About |
-| Internet check | Yandex and Quad9 DNS servers (77.88.8.8, 77.88.8.1, 9.9.9.9, port 53) | nothing, only a connection attempt | when the car gets a network; needed for the "internet available" automation trigger and for Telegram reports that waited for the network |
-| ABRP live telemetry | api.iternio.com (the ABRP server) | SOC, power, speed, temperatures, odometer, tire pressure, charging status, battery capacity, SoH, kWh of the current charging session, car model (coordinates only with a separate toggle, for following the car from a phone) | only after entering a token |
-| Telegram bot | api.telegram.org, your bot | configuration copies with the chosen parts; the report when the car is turned off and reports from automations (with a map link, if "Location on the map" is checked); fault codes with the "Send to Telegram" button; the recorded log, if "Send the recorded log to Telegram" is on | only after connecting a bot |
-| Telemetry webhook | Settings → Data & Services → Webhook | the same JSON as ABRP, POST to your URL every 1/8/30 s (driving/charging/parked); coordinates only with a separate toggle | off by default |
+| Internet check | AliDNS 223.5.5.5, DNSPod 119.29.29.29, Quad9 9.9.9.9 (port 53) | nothing, only a connection attempt. 1.1.1.1 and 8.8.8.8 are deliberately not used: BYD's kernel allow-list answers those handshakes even with cellular data switched off, which reports a fake "online" | when the car gets a network; needed for the "internet available" automation trigger and for Telegram reports that waited for the network |
+| Telegram bot | api.telegram.org, your bot | configuration copies with the chosen parts; the report when the car is turned off and reports from automations (with an AMap link, if "Location on the map" is checked); fault codes with the "Send to Telegram" button; the recorded log, if "Send the recorded log to Telegram" is on | only after connecting a bot |
+| Telemetry webhook | the URL you enter under Settings → Data & Services → Webhook | the app's own telemetry JSON: SOC, power, voltage and current, battery/cabin/exterior temperatures, climate set point, odometer, tire pressures, charging and parked flags, battery capacity, SoH, kWh of the current charging session, car model; POSTed every 1/8/30 s (driving/charging/parked); coordinates only with a separate toggle | off by default |
 
 Without any keys entered and without a connected bot, these leave the device: the update check (GitHub), map tiles when viewing a trip route, the internet check, and voice model downloads on your button press (github.com). API keys are stored locally in the app's database and are never sent anywhere except the provider itself.
 
@@ -1238,7 +1233,7 @@ If you used earlier versions and installed D+, you can remove it from DiLink onc
 ### 4. First Launch
 
 1. Open DiKa and it lands straight on the assistant tab. There is no first-run wizard: the app language, battery capacity, currency and tariffs all come from the China defaults (Simplified Chinese, CNY, 0.5464 home / 1.60 DC per kWh), and you can change any of them in Settings. The interface ships in Simplified Chinese and English only, under **Settings → Appearance**.
-2. Grant **location** and **storage** permissions. As you turn features on, the app asks for more: microphone for the voice agent, camera for blind-spot cameras, drawing over other apps for the widget and notifications, and usage access to detect the active app. The app grants itself notification access over ADB: with it, the app learns which music is playing (track on the cluster) and reads turn hints from the Yandex Navigator and Yandex Maps notification (HUD). DiKa does not read or store notifications from other apps. DiKa's persistent notification in the shade cannot be removed (Android requires it to run in the background), but it can be made silent: Settings → Status & Monitor → "Quiet tracking notification".
+2. Grant **location** and **storage** permissions. As you turn features on, the app asks for more: microphone for the voice agent, camera for blind-spot cameras, drawing over other apps for the widget and notifications, and usage access to detect the active app. The app grants itself notification access over ADB: with it, the app reads the media sessions players publish (track on the cluster, play/pause from the volume wheel). DiKa does not read or store notifications from other apps. DiKa's persistent notification in the shade cannot be removed (Android requires it to run in the background), but it can be made silent: Settings → Status & Monitor → "Quiet tracking notification".
 3. Set your **electricity tariffs** (for figuring trip cost). You can change them retroactively later, see [Tariffs and Cost](#tariffs-and-cost)
 
 ### 5. Background Work
@@ -1308,7 +1303,7 @@ Everything is figured from the local Room database, **with no GPS, routes, or pe
 2. **Dynamics**: a week-over-week table: consumption, trips, % of short trips, average distance, idle drain with the motor running, night idle.
 3. **Recommendations**: up to 5 bullets from matching rules, sorted by importance.
 
-The local engine's logic lives in `LocalInsightEngine.kt`: deterministic thresholds plus string templates (`local_insight_*` in `strings.xml`). The text is localized into 6 languages (ru / en / zh / pt / pl / be).
+The local engine's logic lives in `LocalInsightEngine.kt`: deterministic thresholds plus string templates (`local_insight_*` in `strings.xml`). The text exists in Russian, English and Chinese (`values`, `values-en`, `values-zh`).
 
 ### Title Priority
 
@@ -1352,68 +1347,13 @@ Full rules and thresholds are in `LocalInsightEngine.kt` and the `LocalInsightEn
 
 ---
 
-## ABRP: Live Telemetry
+## Telemetry webhook
 
-DiKa can send live vehicle data to [A Better Route Planner](https://abetterrouteplanner.com/) (ABRP) through the official Iternio Telemetry API. ABRP uses this data so the route plan and the remaining-range estimate update from your battery's real state, instead of average book values.
-
-<img src="docs/screenshots/settings-integrations-en.jpg" alt="Settings → Data & Services: ABRP" width="800">
-
-The feature is **optional**, off by default, and turned on by hand in Settings.
-
-ABRP version on the head unit: install 7.1.2 or older, for example from [APKMirror](https://www.apkmirror.com/apk/iternio-planning-ab/a-better-routeplanner-abrp/a-better-routeplanner-abrp-7-1-2-release/). In 7.1.4 and newer the car marker on the map moves in jumps or freezes. This is a bug in ABRP itself, DiKa does not affect it.
-
-### How to Get the Token
-
-ABRP uses a "Generic Live Data Token", a separate token for each car in the garage:
-
-1. Open [abetterrouteplanner.com](https://abetterrouteplanner.com/) and sign in.
-2. Go to your garage and open the car you want live data for. The car must be **saved in the garage**, otherwise the token does not appear.
-3. The gear icon, **"Car settings"** → **"Data"** → **"Connect live data"**.
-4. Pick **"Generic"** from the provider list and tap **"Link"**. A long token string appears, this is the `User Token`.
-
-**If "Generic" is not in the list**: switch the car model code in the ABRP garage to any popular BYD model (BYD Atto 3 or BYD Seal, for example), save, and Generic appears. After linking the token, you can switch the model code back.
-
-### Setup in DiKa
-
-1. **Settings → Data & Services** → the **"ABRP - telemetry"** block.
-2. Paste the token you got into the **"Live data token from ABRP"** field.
-3. There is nothing else to set up: the send interval picks itself, once a second while driving, every 8 seconds while charging, every 30 seconds while parked. The old "interval" and "model code" fields from earlier versions are gone.
-4. Tap **"Save ABRP"**, then turn on the **"Live data -> A Better Route Planner"** toggle. Without a saved token the toggle stays off and unusable.
-5. The ABRP app on DiLink (or a browser on your phone) will now see live SOC, power, temperatures, and charge.
-
-### What Is Sent
-
-Only aggregated vehicle figures, no identifiers:
-
-- **SOC**: current traction battery percent
-- **Speed**: km/h
-- **Power**: current traction power (negative while charging, as Iternio requires). On a hybrid the power is taken only from the battery voltage and current or from charging; if the car does not give them, the field is not sent.
-- **Voltage / current**: traction battery voltage and current
-- **HVAC setpoint**: the set climate temperature
-- **Battery / cabin / exterior temp**: battery, cabin, and outside temperatures
-- **Capacity**: rated battery capacity
-- **Odometer**: mileage, km
-- **Tire pressures**: pressure in all 4 tires
-- **is_charging / is_parked**: state flags
-- **is_dcfc / kwh_charged**: charging station type (DC vs. AC) and the kWh in the current session
-- **soh**: real battery SoH, if the car reports it (confirmed on Leopard 3 and on DiLink 3.0, Yuan UP)
-
-### What Is NOT Sent
-
-- **No GPS coordinates by default.** ABRP runs as a separate Android app right on DiLink and reads its own location from the OS. When coordinates also come from DiKa, the car on ABRP's map jumps between the two sources. The "Send coordinates to ABRP" setting is for one case: following the car in ABRP on a phone while ABRP in the car itself is not running. If ABRP is open in the car, leave it off.
-- Also not sent: VIN, device ID, trip history, routes, user settings.
-
-### How ABRP Figures the Remaining Range
-
-ABRP picks a forecast from its own model library plus telemetry: current SOC, battery temperature, driving speed, wind, road profile, elevation changes. DiKa does not send its own "estimated range" to ABRP, ABRP has its own, more accurate estimate for the specific route, which also factors in weather and terrain.
-
-### Webhook: The Same Data to Your Own Server
-
-The same JSON that goes to ABRP can be POSTed to your own address: Home Assistant, Node-RED, your own script on a VPS. Nothing is queued: if the server is unreachable, that sample is lost, and the next attempt comes a minute later.
+DiKa can POST live vehicle data to an address of your own: Home Assistant, Node-RED, your own script on a VPS. Nothing is queued: if the server is unreachable, that sample is lost, and the next attempt comes a minute later. The feature is **optional** and off by default.
 
 **Setup**
 
-1. **Settings → Data & Services** → the **"Webhook - telemetry"** block.
+1. **Settings → Data & Services** → **"Webhook"** → the **"Webhook - telemetry"** block.
 2. **URL**: `https://` only. Plain `http://` will not work (Android blocks unencrypted traffic, it is allowed only for `localhost`). If your server has no certificate, put Caddy or nginx with Let's Encrypt in front of it, or use a tunnel like Cloudflare Tunnel.
 3. **Secret** (optional): a string sent in the `Authorization: Bearer <secret>` header. It lets your server tell your car apart from someone else's requests.
 4. **"Send coordinates to the webhook"**: off by default. Turn it on only if the server is yours: `lat`, `lon`, `heading` are added to the JSON.
@@ -1430,9 +1370,29 @@ The same JSON that goes to ABRP can be POSTed to your own address: Home Assistan
  "is_charging":0,"is_parked":0,"soh":98.5,"car_model":"byd:leopard3"}
 ```
 
-Fields and units follow the Iternio Telemetry API: `utc` in seconds, `power` in kW (as the car reports it), temperatures in °C, tire pressure in bar, `odometer` in km. Fields with no data (`speed` while parked, or `kwh_charged` outside a charging session, for example) are simply missing. Cadence: once a second while driving, every 8 seconds while charging, every 30 seconds while parked. The server's response is not read, only a 2xx status matters; after a failure the next attempt is 60 seconds later.
+The units are this payload's own convention: `utc` in seconds, `power` in kW (as the car reports it), temperatures in °C, tire pressure in bar, `odometer` in km. Fields with no data (`speed` while parked, or `kwh_charged` outside a charging session, for example) are simply missing. Cadence: once a second while driving, every 8 seconds while charging, every 30 seconds while parked. The server's response is not read, only a 2xx status matters; after a failure the next attempt is 60 seconds later.
 
-The webhook works independently of ABRP: you can turn on just the webhook, just ABRP, or both.
+The fields a sample can carry:
+
+- **utc / soc**: sample time in seconds and the current traction battery percent
+- **speed**: km/h
+- **power**: current traction power. Charging and regeneration come out negative, and the value goes as the car reports it, never inverted; while charging, power from voltage times current wins. On a hybrid only battery-side power is sent, and the field is skipped when the car does not give it
+- **voltage / current**: traction battery voltage and current
+- **hvac_setpoint**: the set climate temperature, not the measured cabin one
+- **batt_temp / cabin_temp / ext_temp**: battery, cabin, and outside temperatures
+- **capacity**: rated battery capacity
+- **odometer**: mileage, km
+- **tire_pressure_fl / fr / rl / rr**: pressure in all 4 tires
+- **is_charging / is_parked**: state flags
+- **is_dcfc / kwh_charged**: charging station type (DC vs. AC) and the kWh in the current session
+- **soh**: real battery SoH, if the car reports it (confirmed on Leopard 3 and on DiLink 3.0, Yuan UP)
+- **car_model**: the model name from Settings
+- a hybrid adds its fuel fields (tank level, fuel range, lifetime litres, electric range, engine rpm and the two mileage counters), and there is **aux_voltage** (the 12 V battery)
+
+**What is NOT sent**
+
+- **No GPS coordinates by default.** They enter the JSON only with the separate toggle above.
+- Also not sent: VIN, device ID, trip history, routes, user settings.
 
 **Home Assistant.** The third-party integration [byd-leopard3-ha-integration](https://github.com/vasyl127/byd-leopard3-ha-integration) can receive this webhook and shows the car in Home Assistant. It is made by another author: we do not review or support its code, so please send questions about it to its author.
 
@@ -1489,18 +1449,10 @@ Common cases:
 - **[DiPlus](https://www.dilink.cn/)** (迪加) by Van Design: the bridge app to vehicle data, used in early DiKa versions (no longer needed since 3.0.0)
 - Weather data by [Open-Meteo.com](https://open-meteo.com/)
 - **[@klimuts](https://github.com/klimuts)**: pointed out the auto_container mechanism for projecting the navigator to the cluster
-- **@RBGboost**: reverse-engineered the factory HUD's SOME/IP protocol and built the original YandexHUD implementation. Yandex Navigator guidance on the head-up display in DiKa is his code and his achievement. You can thank him on Telegram: [@RBGboost](https://t.me/RBGboost)
+- **@RBGboost**: reverse-engineered the factory HUD's SOME/IP protocol and built the original YandexHUD implementation. The HUD channel DiKa uses today is the one he decoded, and that is his achievement. His guidance reader for a foreign navigator went with that navigator; you can thank him on Telegram: [@RBGboost](https://t.me/RBGboost)
 - **[byd-turnsignal-cameraview](https://github.com/sunlixWhyNotAvailable/byd-turnsignal-cameraview)** by sunlixWhyNotAvailable: open research into the DiLink camera and window interfaces that the turn-signal blind-spot camera feature is built on. The DiKa implementation is written from scratch, but this research saved weeks of reverse engineering, thank you!
 - **[denza-lab](https://github.com/xor777/denza-lab)** by xor777 (MIT licence): the way to read the car modules' fault codes and parse their answers. The manual scan in the "Diagnostics" card is built on his research and code.
 - **[danijar2000](https://github.com/danijar2000)**: fix for 2GIS's projection to the cluster (2GIS used to quit when its task moved to the cluster display)
-
----
-
-## Sponsor the Project
-
-The project is non-commercial, built as a hobby. If you want to say thanks, the primary and easiest way is **Lava.top**: https://app.lava.top/ai-handler (international cards $/€, Apple Pay, PayPal, RU cards & SBP).
-
-Other options (USDT EVM and YooMoney) and QR codes are in [SUPPORT.md](SUPPORT.md). If not, thanks anyway for your trust.
 
 ---
 

@@ -2,6 +2,8 @@
 
 Проект некоммерческий, делаю как хобби. Если захочется поблагодарить, реквизиты ниже. Если нет, всё равно спасибо за доверие. Без обязательств и подписок.
 
+Ниже то, чем пользуются вне машины: Lava.top, ЮMoney и USDT в сетях EVM не работают с китайской магнитолы, поэтому вход на поддержку проекта из приложения убран и в README его больше нет. Эта страница осталась для GitHub — отсюда ею пользуется кто может.
+
 ## Картой (весь мир и СНГ) · Lava.top
 
 https://app.lava.top/ai-handler
@@ -13,8 +15,6 @@ https://app.lava.top/ai-handler
 Один адрес для всех сетей EVM:
 
 `0xBca867Ae608428ac869D4B44C875446C6137b803`
-
-<img src="docs/donations/usdt-evm.png" alt="USDT EVM QR" width="200">
 
 Принимаемые сети (все ведут на этот адрес): Arbitrum One, Optimism, Polygon, BNB Smart Chain (BEP20), Avalanche C-Chain, Ethereum (ERC20).
 
@@ -34,7 +34,5 @@ https://app.lava.top/ai-handler
 ## Картой · ЮMoney
 
 `https://yoomoney.ru/fundraise/1K60HLUIS32.260908`
-
-<img src="docs/donations/yoomoney.png" alt="ЮMoney QR" width="200">
 
 Оплата картой или кошельком ЮMoney, любая сумма.

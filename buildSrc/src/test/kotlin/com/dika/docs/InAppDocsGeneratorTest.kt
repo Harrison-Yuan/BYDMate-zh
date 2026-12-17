@@ -14,18 +14,19 @@ class InAppDocsGeneratorTest {
 
     @Test
     fun `githubSlug preserves double-dashes and Unicode Cyrillic or Latin`() {
-        assertEquals("abrp--live-телеметрия", InAppDocsGenerator.githubSlug("ABRP — Live телеметрия"))
+        assertEquals("webhook--телеметрия", InAppDocsGenerator.githubSlug("Webhook — Телеметрия"))
         assertEquals("data--network", InAppDocsGenerator.githubSlug("Data & Network"))
         assertEquals("экран-машина", InAppDocsGenerator.githubSlug("Экран «Машина»"))
         assertEquals("диагностика-ошибки-в-блоках", InAppDocsGenerator.githubSlug("Диагностика: ошибки в блоках"))
 
         // CJK headings keep their characters: the punctuation goes, the spaces become hyphens.
         assertEquals("车辆界面", InAppDocsGenerator.githubSlug("「车辆」界面"))
-        assertEquals("abrp实时遥测", InAppDocsGenerator.githubSlug("ABRP：实时遥测"))
+        assertEquals("遥测-webhook", InAppDocsGenerator.githubSlug("遥测 Webhook"))
+        assertEquals("诊断模块故障", InAppDocsGenerator.githubSlug("诊断：模块故障"))
         assertEquals("语音-ai-助手", InAppDocsGenerator.githubSlug("语音 AI 助手"))
         assertEquals("电池健康soh", InAppDocsGenerator.githubSlug("电池健康（SoH）"))
         assertEquals("the-car-screen", InAppDocsGenerator.githubSlug("The \"Car\" Screen"))
-        assertEquals("abrp-live-telemetry", InAppDocsGenerator.githubSlug("ABRP: Live Telemetry"))
+        assertEquals("telemetry-webhook", InAppDocsGenerator.githubSlug("Telemetry webhook"))
     }
 
     // -------------------------------------------------------------------------

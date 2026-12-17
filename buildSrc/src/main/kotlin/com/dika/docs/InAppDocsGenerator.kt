@@ -70,14 +70,12 @@ object InAppDocsGenerator {
         "troubleshooting" to "status",
         "сохранение-конфигурации-и-telegram-бот" to "data_services",
         "configuration-backup-and-telegram-bot" to "data_services",
-        "abrp--live-телеметрия" to "data_services",
-        "abrp-live-telemetry" to "data_services",
-        "поддержать-проект" to "donate",
-        "sponsor-the-project" to "donate",
+        "вебхук-телеметрии" to "data_services",
+        "telemetry-webhook" to "data_services",
 
         // Chinese comes from README.md, the fork's default document. A CJK heading is its own
         // anchor: githubSlug keeps letters and digits and drops the punctuation, so «「车辆」界面»
-        // becomes «车辆界面» and «ABRP：实时遥测» becomes «abrp实时遥测».
+        // becomes «车辆界面» and «遥测 Webhook» becomes «遥测-webhook».
         "自动化" to "automation",
         "投射到仪表盘" to "cluster",
         "盲区摄像头" to "blind_spot",
@@ -93,8 +91,7 @@ object InAppDocsGenerator {
         "安装" to "status",
         "出问题该怎么办" to "status",
         "保存配置和-telegram-机器人" to "data_services",
-        "abrp实时遥测" to "data_services",
-        "支持这个项目" to "donate",
+        "遥测-webhook" to "data_services",
     )
 
     private val PREFERRED_CHIPS_RU: List<Pair<String, String>> = listOf(

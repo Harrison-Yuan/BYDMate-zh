@@ -43,8 +43,10 @@ DiKa - спутник машины BYD. В проект идут три вещи
   所以**新 key 必须存在于默认 `values/`**，只写 `values-zh` 会让构建失败。
 - 更新日志只写 `CHANGELOG.zh.md` 与 `CHANGELOG.en.md`；`CHANGELOG.md`（俄语）是冻结的上游历史。
 - 三份 README 和内置指南（中 / 英 / 俄）都保留：删除俄语并不会省下什么（语音模型是运行时下载的），
-  却会让每次 upstream 合并都变成冲突。同理，Yandex、2GIS、Waze、OSM 瓦片和其余助手语言留在应用里可选，
-  集中在中国区默认值上的改动都写在 `app/src/main/kotlin/com/dika/app/Region.kt`。
+  却会让每次 upstream 合并都变成冲突。但保留的是**文档与资源文件**，不是境外服务：Yandex Navigator、Yandex Maps、
+  2GIS、Waze 的深链和导航选择器、OSM 瓦片选项、ABRP、Alice 桥接、Exa 搜索、fal.ai / replicate 通道和打赏入口都已从应用里删除，
+  导航只剩高德系。留在应用里的是三语资源文件、助手的十二种语音语言和与地区无关的通用能力。
+  中国区默认值集中写在 `app/src/main/kotlin/com/dika/app/Region.kt`。
 
 **English**
 
@@ -54,4 +56,8 @@ the interface language picker offers those two, and `values-be/es/pl/pt` were de
 `MissingTranslation` is disabled in `app/build.gradle.kts` for that reason, while `MissingDefaultResource` still
 requires every new key to exist in the default folder. Release notes go to `CHANGELOG.zh.md` and `CHANGELOG.en.md` —
 `CHANGELOG.md` (Russian) is frozen upstream history. The three READMEs and the bundled guides stay, because removing
-Russian saves nothing and turns every upstream merge into a conflict.
+Russian saves nothing and turns every upstream merge into a conflict. What stays is the documentation and the resource
+folders, not the foreign services: the Yandex Navigator / Yandex Maps / 2GIS / Waze deep links and the navigator picker,
+the OSM tile choice, ABRP, the Alice bridge, Exa search, the fal.ai and replicate TTS relays and the donation entry are
+out of the app, and routes go to the AMap family only. What the app keeps is the three resource folders, the assistant's
+twelve spoken languages, and everything not tied to a region.
