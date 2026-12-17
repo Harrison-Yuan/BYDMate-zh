@@ -129,6 +129,43 @@ class NativeAssistantTest {
         assertFalse(NativeAssistant.disabledInSystem(pm, legacyHeadUnit = false))
     }
 
+    // --- Re-asserting the stored choice on daemon arrival: cheap state check first. ---
+
+    @Test fun `matchesSystemState sees a fully disabled family as disabled`() {
+        val disabled = PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+        val pm = states(disabled, disabled, engine = disabled, tts = disabled)
+        assertTrue(NativeAssistant.matchesSystemState(pm, disabled = true))
+        assertFalse(NativeAssistant.matchesSystemState(pm, disabled = false))
+    }
+
+    @Test fun `matchesSystemState detects a family re-enabled by the firmware`() {
+        val pm = states(
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+        )
+        assertFalse(NativeAssistant.matchesSystemState(pm, disabled = true))
+        assertTrue(NativeAssistant.matchesSystemState(pm, disabled = false))
+    }
+
+    @Test fun `matchesSystemState still enables a package disabled another way`() {
+        val pm = states(
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+        )
+        assertFalse(NativeAssistant.matchesSystemState(pm, disabled = false, legacyHeadUnit = true))
+    }
+
+    @Test fun `matchesSystemState ignores packages that are not installed`() {
+        val disabled = PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+        val pm = states(disabled, null, engine = disabled, tts = disabled)
+        assertTrue(NativeAssistant.matchesSystemState(pm, disabled = true, legacyHeadUnit = true))
+    }
+
+    @Test fun `matchesSystemState treats no managed package as already matching`() {
+        val pm = states(null, null, engine = null, tts = null)
+        assertTrue(NativeAssistant.matchesSystemState(pm, disabled = true))
+    }
+
     // --- Fix 1: a startup reconciliation and a user toggle must not interleave their calls. ---
 
     @Test fun `two concurrent setDisabled calls never interleave their setAppHidden calls`() = runTest {

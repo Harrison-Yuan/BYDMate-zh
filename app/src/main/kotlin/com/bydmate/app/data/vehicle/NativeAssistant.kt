@@ -64,6 +64,30 @@ object NativeAssistant {
         return true
     }
 
+    /**
+     * True when every installed package this toggle manages already sits in the state the stored
+     * choice asks for: user-disabled for [disabled] = true, DEFAULT or ENABLED for false. Lets the
+     * service skip a `pm` round trip through the daemon when there is nothing to fix. A package
+     * disabled some other way (`pm disable`, DISABLED_UNTIL_USED) counts as a mismatch on purpose:
+     * the toggle off means "bring the assistant back", so the enable must still run.
+     */
+    fun matchesSystemState(
+        packageManager: PackageManager,
+        disabled: Boolean,
+        legacyHeadUnit: Boolean = LegacyHeadUnit.isAndroid10,
+    ): Boolean {
+        val managed = if (legacyHeadUnit) AUTOVOICE_FAMILY + VRASSISTANT else AUTOVOICE_FAMILY
+        val states = managed.mapNotNull { pkg ->
+            runCatching { packageManager.getApplicationEnabledSetting(pkg) }.getOrNull()
+        }
+        if (states.isEmpty()) return true
+        return states.all { state ->
+            if (disabled) state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+            else state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT ||
+                state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }
+    }
+
     // A package we disabled earlier is still installed: its enabled setting reads DISABLED_USER.
     private fun isInstalled(packageManager: PackageManager, pkg: String): Boolean =
         runCatching { packageManager.getApplicationEnabledSetting(pkg) }.isSuccess

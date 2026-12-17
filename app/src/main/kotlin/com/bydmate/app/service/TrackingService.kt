@@ -621,6 +621,9 @@ class TrackingService : Service(), LocationListener {
             // Tell the daemon we hold its binder so it stops re-announcing it (#64/#148).
             // Must not block the receiver thread — registerClient is a binder transact.
             serviceScope.launch { helperClient.registerClient() }
+            // The daemon arrived after the startup reconcile (or after a reboot re-enabled the
+            // stock assistant): assert the stored native-assistant choice now that we can talk.
+            serviceScope.launch { runCatching { reconcileNativeAssistant() } }
             // Refresh the ADB verdict immediately on late broadcast binder arrival (DiLink 3.0 /
             // trinket after DAEMON_SILENT) instead of waiting for the 30-tick watchdog.
             serviceScope.launch { runCatching { adbVerdictMonitor.recompute() } }
@@ -757,13 +760,7 @@ class TrackingService : Service(), LocationListener {
                 // Chained after ensureRunning() (not a separate coroutine) so it cannot race
                 // an unregistered binder on cold start.
                 if (ok) {
-                    val pref = settingsRepository.getString(
-                        com.bydmate.app.data.repository.SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT,
-                        "")
-                    if (pref.isNotEmpty()) {
-                        com.bydmate.app.data.vehicle.NativeAssistant.setDisabled(
-                            helperClient, packageManager, pref == "true")
-                    }
+                    reconcileNativeAssistant()
                 }
                 // Power down a cluster compositor left "on" by a car shutdown mid-projection —
                 // otherwise the cluster boots black (projection mode, nobody drawing). Runs even
@@ -1095,6 +1092,23 @@ class TrackingService : Service(), LocationListener {
             )
             Log.i("TechPanel", batteryCurrentProbe.line(data, helperClient.readBatch(items)))
         }
+    }
+
+    /**
+     * Re-asserts the saved "disable built-in voice assistant" choice whenever the helper daemon
+     * becomes reachable. A reboot kills the daemon, and the firmware can bring the stock assistant
+     * back while the daemon is still down — the startup reconcile alone would miss it. Skips the
+     * daemon call when PackageManager already matches, so running this on health ticks is cheap.
+     */
+    private suspend fun reconcileNativeAssistant() {
+        val pref = settingsRepository.getString(
+            com.bydmate.app.data.repository.SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, "")
+        if (pref.isEmpty()) return
+        val disabled = pref == "true"
+        if (com.bydmate.app.data.vehicle.NativeAssistant.matchesSystemState(packageManager, disabled)) return
+        Log.i(TAG, "native assistant: state drifted from the stored choice (disabled=$disabled), re-applying")
+        Trace.event(TraceArea.APP, "native-assistant-reassert", "disabled" to disabled.toString())
+        com.bydmate.app.data.vehicle.NativeAssistant.setDisabled(helperClient, packageManager, disabled)
     }
 
     private fun resolveFidCatalog() {
@@ -1623,6 +1637,9 @@ class TrackingService : Service(), LocationListener {
                         val healthy = helperBootstrap.isHealthy()
                         if (healthy) {
                             serviceScope.launch { runCatching { adbVerdictMonitor.recompute() } }
+                            // The stock assistant can be re-enabled by the firmware at boot after
+                            // the startup reconcile already ran; keep the stored choice applied.
+                            serviceScope.launch { runCatching { reconcileNativeAssistant() } }
                         } else {
                             val now = System.currentTimeMillis()
                             if (!shouldAttemptRespawn(now, lastHelperRespawnAtMs)) {
@@ -1645,6 +1662,7 @@ class TrackingService : Service(), LocationListener {
                                     // A daemon that just came back is also the first chance to read
                                     // the fid catalog when it was unreachable at startup.
                                     if (respawned) resolveFidCatalog()
+                                    if (respawned) runCatching { reconcileNativeAssistant() }
                                     adbVerdictMonitor.recompute()
                                 }
                             }
