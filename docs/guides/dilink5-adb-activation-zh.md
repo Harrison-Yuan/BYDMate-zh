@@ -16,7 +16,7 @@
 **如果你的是 DiLink 3 或 4，先试上面那条免费的路**，不要来走本文流程。部分更新过的 DiLink 3/4 固件也会像 5.0 一样锁住 ADB，那时才需要往下读（见 README「安装 → 激活 ADB」）。
 
 > **实车补充（2026-12-16 验证，多媒体版本 13.1.22.2605270.1，Android 10 / SDK 29）：**
-> 系统版本号是 `13.1.x` 不代表就是 DiLink 5，以 `getprop ro.build.version.sdk` 为准（29 即 Android 10）。
+> 系统版本号是 `13.1.x` ，以 `getprop ro.build.version.sdk` 为准（29 即 Android 10）。
 > 多媒体版本号在 2406 及以上的车机，按上表连点「恢复出厂设置」10 次**只会进入工厂服务界面**，不会出现
 > *Debug Mode when USB is Connected* / *Wireless adb debug switch* 这两个开关。这时可直接用电话应用拨
 > `#91532547#`（本文步骤 3 译作 `*#91532547#*`），出来的二维码由「精诚助手」扫码解锁，之后才会出现
