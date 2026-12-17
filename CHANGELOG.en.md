@@ -4,9 +4,11 @@ All notable changes to DiKa are listed here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-Full releases with APK builds: <https://github.com/AndyShaman/DiKa/releases>.
+Full releases with APK builds: <https://github.com/Harrison-Yuan/DiKa/releases>.
 
 ## [Unreleased]
+
+## [5.1.0] - 2026-12-18
 
 ### Added
 - Simplified Chinese voice assistant. Speech is recognized on the head unit with Paraformer-small (74 MB), switching to SenseVoice (155 MB) once that larger model is on disk, so Chinese works with every LLM connection and needs no cloud transcription. Chinese has its own phrase list of vehicle commands and readings (windows and sunroof, seat heating and ventilation, steering wheel and mirrors, climate, fan, volume, locks, trunk and frunk, spoiler, wiper service position, lights, HUD, drive modes, navigation, and battery/range/temperature questions), Chinese overlay text written with CJK punctuation, and two offline voices that share one 30 MB AISHELL-3 archive (Xiaochuan and Xiaoai).
@@ -25,6 +27,7 @@ Full releases with APK builds: <https://github.com/AndyShaman/DiKa/releases>.
 - User-visible text is maintained in Chinese and English only. The interface language picker offers the two, the Belarusian, Spanish, Polish and Portuguese folders are gone, and `MissingTranslation` stays off in the lint config while every new key still has to exist in the default `values/` folder, whose Russian strings are frozen as upstream history. The assistant's spoken language is untouched: still twelve of them. The rule is written down in `CONTRIBUTING.md`.
 - A fresh install starts on Chinese defaults — renminbi, 0.5464 CNY per kWh at home and 1.60 on public DC, AMap map tiles, AMap for routes, and BYD's own map for the cluster projection and the widget's left button — and the whole set lives in one file (`Region.kt`) instead of four, because a Chinese interface beside a Yandex default navigator makes 导航回家 launch an app the car does not have. The other currencies and tariffs all stay selectable, and anything already stored wins over a default. (Written while the foreign navigators and the map-tile picker still existed: both were removed later, see the Removed entries below.)
 - Where no map answers a deep link, navigation stops pretending a package exists: the link goes to the system default map as an unpinned `geo:` intent, and the agent reports the handoff as unverified instead of claiming a route was built. A Home/Work shortcut with no Automap to ask now opens the map at the car's position — the old `geo:0,0?q=0.0,0.0` searched for Null Island in the Gulf of Guinea, which is not "where I am".
+- Voice assistant: the session state machine is split out, offline recognition emits incremental live partial transcripts, the platform echo canceller is used when available with the software fallback kept, and the agent eval now covers full multi-turn conversations.
 
 ### Fixed
 - The "internet available" automation trigger probed Yandex DNS (77.88.8.8 / 77.88.8.1), which is not routable from a Chinese SIM: the TCP handshake always timed out, so every rule gated on that condition silently never fired no matter how good the connection was. The probe now uses AliDNS 223.5.5.5, DNSPod 119.29.29.29 and Quad9 9.9.9.9. 1.1.1.1 and 8.8.8.8 stay out on purpose — BYD's kernel allow-list answers those handshakes even with cellular data switched off, which is exactly how the false positives started.
@@ -396,7 +399,8 @@ Full releases with APK builds: <https://github.com/AndyShaman/DiKa/releases>.
 - Maneuver arrow on HUD and cluster: clears properly after passing a turn and no longer disappears while stopped when the navigator is quiet (#294, #301).
 - Floating widget on cars where the cluster and projection displays run as separate apps (Leopard 8, DiLink 5.1): their background windows are no longer treated as foreground app switches on the center screen (#303).
 
-[Unreleased]: https://github.com/AndyShaman/DiKa/compare/v5.0.1...HEAD
+[Unreleased]: https://github.com/Harrison-Yuan/DiKa/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/Harrison-Yuan/DiKa/releases/tag/v5.1.0
 [5.0.1]: https://github.com/AndyShaman/DiKa/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/AndyShaman/DiKa/compare/v4.7.1...v5.0.0
 [4.7.1]: https://github.com/AndyShaman/DiKa/compare/v4.7.0...v4.7.1
