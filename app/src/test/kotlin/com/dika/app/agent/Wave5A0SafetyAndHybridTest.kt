@@ -18,7 +18,6 @@ import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.domain.battery.BatteryStateRepository
 import com.dika.app.domain.calculator.RangeCalculator
 import com.dika.app.domain.calculator.RangeEstimate
-import com.dika.app.media.NaviRouteHolder
 import com.dika.app.navdata.NavGuidance
 import com.dika.app.navdata.NavGuidanceHub
 import com.dika.app.voice.VoiceGate
@@ -50,7 +49,8 @@ class Wave5A0SafetyAndHybridTest {
     private val tripDao = mockk<TripDao>(relaxed = true)
     private val chargeDao = mockk<ChargeDao>(relaxed = true)
     private val dispatcher = mockk<ActionDispatcher>(relaxed = true)
-        .also { every { it.willOpenPinned(any()) } returns null }
+        // The route goes to BYD's Automap; that package coming to the front is the proof the tool waits for.
+        .also { every { it.willOpenPinned(any()) } returns "com.byd.automap" }
     private val ruleDao = mockk<RuleDao>(relaxed = true)
     private val engine = mockk<AutomationEngine>(relaxed = true)
     private val places = mockk<PlaceRepository>(relaxed = true)
@@ -63,7 +63,6 @@ class Wave5A0SafetyAndHybridTest {
     @Before
     @After
     fun resetNavState() {
-        NaviRouteHolder.clear(NaviRouteHolder.NAVI_PACKAGE)
         NavGuidanceHub.reset()
     }
 
@@ -84,7 +83,7 @@ class Wave5A0SafetyAndHybridTest {
         chargerSearchClient = chargerSearchClient,
     ).also { t ->
         t.nowMs = { 1_000_000_000_000L }
-        t.naviForegroundCheck = { true }
+        t.pinnedForegroundCheck = { _, _ -> true }
         t.naviVerifyAttempts = 1
         t.naviVerifyIntervalMs = 1L
         if (kind != null) {

@@ -1,7 +1,6 @@
 package com.dika.app.data.setup
 
 import com.dika.app.cluster.ClusterProjectionManager
-import com.dika.app.data.automation.RouteNavigatorUris
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.service.TrackingService
 import com.dika.app.split.SplitPair
@@ -253,7 +252,6 @@ class SetupPresetApplier(
         )
 
         private val VOICE_PREF_KEYS: List<Pair<SetupField, String>> = listOf(
-            SetupField.SYSTEM_ROUTE_NAVIGATOR to RouteNavigatorUris.KEY_ROUTE_NAVIGATOR,
             SetupField.ASSISTANT_AGENT_PERSONA to KEY_AGENT_PERSONA,
             SetupField.ASSISTANT_CLOSE_AFTER_COMMAND to KEY_CLOSE_AFTER_COMMAND,
             SetupField.ASSISTANT_TTS_ENABLED to SettingsRepository.KEY_TTS_ENABLED,

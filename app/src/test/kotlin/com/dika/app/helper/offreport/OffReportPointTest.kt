@@ -52,7 +52,9 @@ class OffReportPointTest {
     private val realSchedule = OffReport.schedule
     private val realPending = OffReport.pending
 
-    private val map = "📍 <a href=\"https://yandex.ru/maps/?pt=27.560000,53.900000&amp;z=16&amp;l=map\">Открыть на карте</a>"
+    // The builder's own link, as TelegramReportBuilder.mapUrl produces it: uri.amap.com takes the
+    // pair as LONGITUDE,LATITUDE, and Minsk is outside the GCJ-02 band.
+    private val map = "📍 <a href=\"https://uri.amap.com/marker?position=27.560000,53.900000\">Открыть на карте</a>"
     private val placed = "<b>off at ${TelegramReportBuilder.TIME_PLACEHOLDER}</b>\n\n🔋 Заряд <b>64%</b>\n🧭 Пробег 23 456 км\n\n$map"
 
     @Before fun setUp() {

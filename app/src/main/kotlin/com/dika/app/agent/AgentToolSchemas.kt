@@ -129,7 +129,7 @@ private fun JSONArray.addMediaAndAppSchemas() {
             .put("mode", prop("string", enum = listOf("play", "search"))),
         listOf("query"),
     ))
-    put(tool("launch_app", "Запустить приложение по названию (навигатор, карты, музыка, камера, браузер, ютуб, настройки, файлы, АБРП, телефон).", JSONObject().put("name", prop("string")), listOf("name")))
+    put(tool("launch_app", "Запустить приложение по названию (навигатор, музыка, камера, браузер, ютуб, настройки, файлы, АБРП, телефон).", JSONObject().put("name", prop("string")), listOf("name")))
     put(tool(
         "split_screen",
         "Сплит 1/3+2/3: start (narrow_app+wide_app или пусто=посл. пара), mirror, swap, change(side+app), exit.",
@@ -145,7 +145,6 @@ private fun JSONArray.addMediaAndAppSchemas() {
 }
 
 private fun JSONArray.addNavigationSchemas() {
-    val appProp = prop("string", "maps = Я.Карты", listOf("navigator", "maps"))
     put(tool(
         "navigate_to",
         "Маршрут (в т.ч. Дом/Работа). enough=false или charge_note — предупреди и предложи find_chargers. Без маршрута — show_on_map.",
@@ -153,8 +152,7 @@ private fun JSONArray.addNavigationSchemas() {
             .put("destination", prop("string"))
             .put("lat", prop("number"))
             .put("lon", prop("number"))
-            .put("go", prop("boolean", "true=поехали"))
-            .put("app", appProp),
+            .put("go", prop("boolean", "true=поехали")),
         emptyList(),
     ))
     put(tool(
@@ -165,8 +163,7 @@ private fun JSONArray.addNavigationSchemas() {
             .put("query", prop("string"))
             .put("destination", prop("string"))
             .put("lat", prop("number"))
-            .put("lon", prop("number"))
-            .put("app", appProp),
+            .put("lon", prop("number")),
         listOf("mode"),
     ))
     put(tool(
@@ -183,7 +180,9 @@ private fun JSONArray.addNavigationSchemas() {
 }
 
 private fun JSONArray.addInfoSchemas() {
-    put(tool("get_route_info", "Ведение Навигатора: манёвр, остаток, ETA, лимит скорости, SOC, energy_estimate.", JSONObject(), emptyList()))
+    // Honest about the current state: the hub has no guidance source until an AMap reader lands,
+    // so this usually errors. The tool stays — it reads the hub, which is what a new source feeds.
+    put(tool("get_route_info", "Ведение Навигатора: манёвр, остаток, ETA, лимит скорости, SOC, energy_estimate. Может ответить «данных нет» — ведение доступно не всегда; тогда не выдумывай маршрут, скажи как есть.", JSONObject(), emptyList()))
     put(tool("get_weather", "Погода сейчас и 3 дня. Без city — по GPS.", JSONObject().put("city", prop("string")), emptyList()))
     put(tool(
         "where_am_i",

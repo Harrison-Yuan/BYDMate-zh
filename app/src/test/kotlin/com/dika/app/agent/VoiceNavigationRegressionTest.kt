@@ -253,14 +253,13 @@ class VoiceNavigationRegressionTest {
             """{"name":"Станция Южная","lat":55.7620,"lon":37.6310}]}"""
         val dispatched = mutableListOf<ActionDef>()
         val dispatcher = mockk<ActionDispatcher>(relaxed = true) {
-            every { willOpenMaps(any()) } returns false
-            every { willOpenPinned(any()) } returns null
+            every { willOpenPinned(any()) } returns "com.byd.automap"
             coEvery { dispatch(any(), any()) } answers {
                 dispatched += firstArg<ActionDef>()
                 DispatchResult(true)
             }
         }
-        val tools = buildTestAgentTools(dispatcher).apply { naviForegroundCheck = { true } }
+        val tools = buildTestAgentTools(dispatcher).apply { pinnedForegroundCheck = { _, _ -> true } }
         val delegateTools = mockk<AgentTools>(relaxed = true) {
             coEvery { schemas() } returns JSONArray()
             coEvery { execute(any(), any()) } coAnswers {

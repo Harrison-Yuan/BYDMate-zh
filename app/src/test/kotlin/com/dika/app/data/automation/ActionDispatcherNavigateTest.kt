@@ -4,13 +4,13 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import com.dika.app.cluster.ClusterVoiceControl
+import com.dika.app.navdata.NavPackages
+import com.dika.app.navdata.NavigatorRegistry
+import com.dika.app.util.AppStrings
 import com.dika.app.data.local.LocalePreferences
 import com.dika.app.data.local.entity.ActionDef
-import com.dika.app.data.vehicle.HelperClient
-import com.dika.app.data.vehicle.VehicleApi
-import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,17 +20,42 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+/**
+ * Which deep link leaves the app, and to which package it is pinned. The dialect follows the scheme
+ * [NavigatorRegistry] saw the unit's map answer with — BYD's Automap declares `bydautomap://` only,
+ * a standalone AMap build `androidamap://`/`amapuri://`, and a unit with neither still gets an
+ * unpinned `geo:` handoff instead of a silent no-op.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29])
 class ActionDispatcherNavigateTest {
-    private val vehicleApi = mockk<VehicleApi>(relaxed = true)
-    private val helper = mockk<HelperClient>(relaxed = true)
     private val app: Application = ApplicationProvider.getApplicationContext()
-    private val dispatcher = testDispatcher(vehicleApi, helper, app, appStrings = com.dika.app.util.AppStrings(app))
+    private val dispatcher = testDispatcher(context = app, appStrings = AppStrings(app))
+
+    /** Captured before any test replaces the seam: JUnit builds a fresh instance per test. */
+    private companion object {
+        private val realResolver = NavigatorRegistry.resolveProbe
+    }
 
     init {
-        // The fallback reasons below are asserted in Russian; another test may leave its language set.
+        // The fallback reason below is asserted in Russian; another test may leave its language set.
         LocalePreferences(app).setLanguage("ru")
+    }
+
+    @After
+    fun restoreResolver() {
+        NavigatorRegistry.resolveProbe = realResolver
+    }
+
+    /** Answers only the probes it is given; the rest resolve to nothing. */
+    private fun answering(byd: List<String> = emptyList(), amap: List<String> = emptyList()) {
+        NavigatorRegistry.resolveProbe = { _, probe ->
+            when {
+                probe.startsWith("bydautomap://") -> byd
+                probe.startsWith("androidamap://") -> amap
+                else -> emptyList()
+            }
+        }
     }
 
     private fun actionDef(payload: String) =
@@ -40,16 +65,17 @@ class ActionDispatcherNavigateTest {
     private suspend fun open(payload: String): Pair<DispatchResult, Intent?> =
         dispatcher.dispatch(actionDef(payload), null) to shadowOf(app).nextStartedActivity
 
-    @Test fun `with no navigator chosen the Yandex Navigator gets shortcuts, points, routes and searches`() = runTest {
+    @Test fun `a byd unit gets its own dialect, pinned, for every kind of command`() = runTest {
+        answering(byd = listOf(NavPackages.BYD_AUTOMAP_PACKAGE))
+
         open("""{"shortcut":"home"}""").let { (res, intent) ->
             assertTrue("home: success", res.success)
-            assertEquals("home: action", "ru.yandex.yandexmaps.action.ROUTE_TO_HOME_SHORTCUT", intent!!.action)
-            assertEquals("home: package", "ru.yandex.yandexnavi", intent.`package`)
+            assertEquals("home: uri", "bydautomap://launch_go_home", intent!!.dataString)
+            assertEquals("home: package", NavPackages.BYD_AUTOMAP_PACKAGE, intent.`package`)
             assertTrue("home: new task", intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         }
-        open("""{"shortcut":"work"}""").let { (res, intent) ->
-            assertTrue("work: success", res.success)
-            assertEquals("work: action", "ru.yandex.yandexmaps.action.ROUTE_TO_WORK_SHORTCUT", intent!!.action)
+        open("""{"shortcut":"work"}""").let { (_, intent) ->
+            assertEquals("work: uri", "bydautomap://launch_go_company", intent!!.dataString)
         }
         open("""{"shortcut":"dacha"}""").let { (res, intent) ->
             assertFalse("unknown shortcut: fails", res.success)
@@ -58,205 +84,91 @@ class ActionDispatcherNavigateTest {
         open("""{"show":true,"lat":55.75,"lon":37.62,"label":"Кафе"}""").let { (res, intent) ->
             assertTrue("show point: success", res.success)
             assertEquals("show point: action", Intent.ACTION_VIEW, intent!!.action)
-            assertTrue("show point: uri", intent.dataString!!.startsWith("yandexnavi://show_point_on_map?lat=55.75&lon=37.62"))
-            assertTrue("show point: desc", intent.dataString!!.contains("desc="))
-        }
-        open("""{"show":true,"lat":55.75,"lon":37.62}""").let { (_, intent) ->
-            assertFalse("show point without label: no desc", intent!!.dataString!!.contains("desc="))
+            assertTrue("show point: uri", intent.dataString!!.startsWith("bydautomap://viewMap?"))
+            assertTrue("show point: label", intent.dataString!!.contains("poiname="))
         }
         open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
             assertTrue("route: success", res.success)
-            assertEquals("route: uri", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
+            assertEquals("route: uri", "bydautomap://route?dlat=57.0&dlon=36.0&dev=0", intent!!.dataString)
         }
-        open("""{"query":"кафе"}""").let { (_, intent) ->
-            assertTrue("search: uri", intent!!.dataString!!.startsWith("yandexnavi://map_search?text="))
-        }
-        val query = "аэропорт Сочи"
-        open("""{"query":"$query"}""").let { (res, intent) ->
-            assertTrue("search with spaces: success", res.success)
-            assertEquals("search with spaces: action", Intent.ACTION_VIEW, intent!!.action)
-            assertEquals("search with spaces: uri", "yandexnavi://map_search?text=${Uri.encode(query)}", intent.dataString)
+        open("""{"query":"аэропорт Сочи"}""").let { (_, intent) ->
+            assertEquals(
+                "search: uri",
+                "bydautomap://searchBase?keyword=${Uri.encode("аэропорт Сочи")}",
+                intent!!.dataString,
+            )
         }
     }
 
-    /** #190: the setting sends the route to 2GIS, package pinned, longitude first. */
-    @Test fun `2GIS chosen gets the route, search and point, and falls back to Yandex while missing`() = runTest {
-        selectNavigator(RouteNavigatorUris.DGIS)
+    @Test fun `a standalone amap unit keeps the androidamap dialect`() = runTest {
+        answering(amap = listOf("com.autonavi.amapauto"))
 
-        // 2GIS chosen but absent: the action still works, through Yandex, and says why.
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("missing: success", res.success)
-            assertTrue("missing: the reason must mention the fallback: ${res.reason}", res.reason!!.contains("2ГИС"))
-            assertEquals("missing: uri", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
-            assertEquals("missing: package", null, intent.`package`)
-        }
-
-        installDgis()
         open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
             assertTrue("route: success", res.success)
+            assertEquals("route: package", "com.autonavi.amapauto", intent!!.`package`)
+            assertTrue("route: uri", intent.dataString!!.startsWith("amapuri://route/plan/"))
             assertEquals("route: reason", null, res.reason)
-            assertEquals("route: uri", "dgis://2gis.ru/routeSearch/rsType/car/to/36.0,57.0", intent!!.dataString)
-            assertEquals("route: package", "ru.dublgis.dgismobile", intent.`package`)
         }
         open("""{"query":"кафе"}""").let { (_, intent) ->
-            assertTrue("search: uri", intent!!.dataString!!.startsWith("dgis://2gis.ru/search/"))
+            assertTrue("search: uri", intent!!.dataString!!.startsWith("amapuri://search/general?"))
         }
         open("""{"show":true,"lat":55.75,"lon":37.62}""").let { (_, intent) ->
-            assertEquals("show: uri", "dgis://2gis.ru/geo/37.62,55.75", intent!!.dataString)
+            assertTrue("show: uri", intent!!.dataString!!.startsWith("androidamap://viewMap?"))
         }
     }
 
-    /** #200: the setting sends the route to Yandex Maps' own dialect, no package pin. */
-    @Test fun `Yandex Maps chosen gets its own dialect, and falls back to the Navigator while missing`() = runTest {
-        selectNavigator(RouteNavigatorUris.MAPS)
-
-        // Maps chosen but absent: the action still works, through Yandex Navigator, and says why.
+    /**
+     * A unit whose map we have never seen: the command still leaves the app as an unpinned `geo:`
+     * intent the system default map can answer, and the result says the AMap build was missing.
+     */
+    @Test fun `no known amap package hands the link to the system map unpinned`() = runTest {
+        answering()
         open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("missing: success", res.success)
-            assertTrue("missing: the reason must mention the fallback: ${res.reason}", res.reason!!.contains("Яндекс Карты"))
-            assertEquals("missing: uri", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
-            assertEquals("missing: package", null, intent.`package`)
-        }
-
-        installYandexMaps()
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("route: success", res.success)
-            assertEquals("route: reason", null, res.reason)
-            assertEquals("route: uri", "yandexmaps://maps.yandex.ru/?rtext=~57.0,36.0&rtt=auto", intent!!.dataString)
-            assertEquals("route: package", null, intent.`package`)
-        }
-        open("""{"query":"кафе"}""").let { (_, intent) ->
-            assertTrue("search: uri", intent!!.dataString!!.startsWith("yandexmaps://maps.yandex.ru/?text="))
+            assertTrue("success: ${res.reason}", res.success)
+            assertEquals("uri", "geo:0,0?q=57.0,36.0", intent!!.dataString)
+            assertEquals("not pinned", null, intent.`package`)
+            assertTrue("reason: ${res.reason}", res.reason!!.contains("Amap"))
         }
         open("""{"show":true,"lat":55.75,"lon":37.62}""").let { (_, intent) ->
-            assertEquals("show: uri", "yandexmaps://maps.yandex.ru/?pt=55.75,37.62&z=14", intent!!.dataString)
+            assertEquals("show uri", "geo:55.75,37.62", intent!!.dataString)
         }
-        // Maps chosen also covers «поехали домой/на работу» - navigateMaps() has its own
-        // ROUTE_TO_HOME/WORK dialect for that.
+    }
+
+    /** Home/Work is saved inside BYD's map only; elsewhere the command opens the map unpinned. */
+    @Test fun `a shortcut without any byd automap opens the map instead of doing nothing`() = runTest {
+        answering(amap = listOf("com.autonavi.amapauto"))
         open("""{"shortcut":"home"}""").let { (res, intent) ->
-            assertTrue("home: success", res.success)
-            assertEquals("home: action", "ru.yandex.yandexmaps.action.ROUTE_TO_HOME_SHORTCUT", intent!!.action)
-            assertEquals("home: package", "ru.yandex.yandexmaps", intent.`package`)
+            assertTrue("success: ${res.reason}", res.success)
+            // The bare form is "show me where I am". With a ?q= the same numbers become a SEARCH at
+            // 0,0 — Null Island in the Gulf of Guinea — and the driver gets empty results.
+            assertEquals("uri", "geo:0,0", intent!!.dataString)
+            assertEquals("no query, so not a search", null, Uri.parse(intent.dataString).query)
+            assertEquals("not pinned", null, intent.`package`)
         }
-        // Review P2: with Maps chosen, «поехали домой» (go=true) must not wait for the Navigator's
-        // «Поехали» button - that a11y read only ever looks at the Navigator's window. Without the
-        // fix autoGoSupported stays true for any shortcut, and the dispatch fails with the
-        // "не удалось проверить маршрут" a11y timeout even though Maps opened successfully.
-        val go = dispatcher.dispatch(actionDef("""{"shortcut":"home","go":true}"""), null)
-        assertTrue("go on a Maps shortcut must not wait for the Navigator's «Поехали»: ${go.reason}", go.success)
     }
 
-    /** #305: the setting sends the route to Waze, package pinned, latitude first. */
-    @Test fun `Waze chosen gets routes, searches and favorites, and falls back to Yandex while missing`() = runTest {
-        selectNavigator("waze")
-
-        // Waze chosen but absent: the action still works, through Yandex, and says why.
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("missing: success", res.success)
-            assertTrue("missing: the reason must mention the fallback: ${res.reason}", res.reason!!.contains("Waze"))
-            assertEquals("missing: uri", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
-            assertEquals("missing: package", null, intent.`package`)
-        }
-        // Waze chosen but absent: Home stays on the Navigator's own shortcut, as before.
-        open("""{"shortcut":"home"}""").let { (_, intent) ->
-            assertEquals("missing, home: action", "ru.yandex.yandexmaps.action.ROUTE_TO_HOME_SHORTCUT", intent!!.action)
-        }
-
-        installWaze()
-        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
-            assertTrue("route: success", res.success)
-            assertEquals("route: reason", null, res.reason)
-            assertEquals("route: uri", "waze://?ll=57.0,36.0&navigate=yes", intent!!.dataString)
-            assertEquals("route: package", "com.waze", intent.`package`)
-        }
-        open("""{"query":"кафе"}""").let { (_, intent) ->
-            assertTrue("search: uri", intent!!.dataString!!.startsWith("waze://?q="))
-        }
-        open("""{"show":true,"lat":55.75,"lon":37.62}""").let { (_, intent) ->
-            assertEquals("show: uri", "waze://?ll=55.75,37.62", intent!!.dataString)
-        }
-        // #334: Home/Work with Waze chosen goes to Waze's own saved favorites, not to Yandex.
-        open("""{"shortcut":"home"}""").let { (res, intent) ->
-            assertTrue("home: success", res.success)
-            assertEquals("home: uri", "waze://?favorite=home&navigate=yes", intent!!.dataString)
-            assertEquals("home: package", "com.waze", intent.`package`)
-        }
-        open("""{"shortcut":"work"}""").let { (_, intent) ->
-            assertEquals("work: uri", "waze://?favorite=work&navigate=yes", intent!!.dataString)
-        }
-        // The Waze favorite link starts the route itself, and «Поехали» is pressed through the
-        // Yandex Navigator's a11y window that Waze does not have: nothing waits for it.
-        assertFalse("home: no auto go", dispatcher.autoGoSupported(org.json.JSONObject("""{"shortcut":"home"}""")))
-        assertFalse("route: no auto go", dispatcher.autoGoSupported(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
+    /** The start button lives in a window this build cannot read yet, so nothing ever waits for it. */
+    @Test fun `auto go is never supported`() {
+        assertFalse(dispatcher.autoGoSupported(org.json.JSONObject("""{"shortcut":"home"}""")))
+        assertFalse(dispatcher.autoGoSupported(org.json.JSONObject("""{"lat":57.0,"lon":36.0,"go":true}""")))
+        assertFalse(dispatcher.autoGoWillRun(org.json.JSONObject("""{"lat":57.0,"lon":36.0,"go":true}""")))
     }
 
-    /** #305: AgentTools waits for the package the intent was pinned to, so this must agree with
-     *  sendNavigateIntent: pinned only for an installed 2GIS/Waze (Waze Home/Work included, #334) and never for Maps. */
-    @Test fun willOpenPinned_follows_the_routing() {
-        selectNavigator("waze")
+    /** AgentTools waits for the package the intent was pinned to, so this must agree with the routing. */
+    @Test fun `willOpenPinned follows the routing`() {
+        answering()
         assertEquals(null, dispatcher.willOpenPinned(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
+        assertEquals(null, dispatcher.willOpenPinned(org.json.JSONObject("""{"shortcut":"home"}""")))
 
-        installWaze()
-        assertEquals("com.waze", dispatcher.willOpenPinned(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
-        assertEquals(null, dispatcher.willOpenPinned(org.json.JSONObject("""{"app":"maps","lat":57.0,"lon":36.0}""")))
-        assertEquals("com.waze", dispatcher.willOpenPinned(org.json.JSONObject("""{"shortcut":"home"}""")))
-    }
+        answering(amap = listOf("com.autonavi.amapauto"))
+        assertEquals("com.autonavi.amapauto", dispatcher.willOpenPinned(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
+        // Only Automap resolves its own saved addresses, so a shortcut pins only to a BYD candidate.
+        assertEquals(null, dispatcher.willOpenPinned(org.json.JSONObject("""{"shortcut":"home"}""")))
 
-    // --- willOpenMaps: what AgentTools asks to pick the right foreground-verification app ---
-
-    @Test fun `willOpenMaps follows an explicit app and the installed Maps setting`() {
-        assertTrue("explicit app maps", dispatcher.willOpenMaps(org.json.JSONObject("""{"app":"maps"}""")))
-
-        selectNavigator(RouteNavigatorUris.MAPS)
-        assertFalse("setting maps, not installed",
-            dispatcher.willOpenMaps(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
-
-        installYandexMaps()
-        assertTrue("setting maps, installed", dispatcher.willOpenMaps(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
-        assertTrue("setting maps, shortcut", dispatcher.willOpenMaps(org.json.JSONObject("""{"shortcut":"home"}""")))
-    }
-
-    private fun selectNavigator(value: String) {
-        app.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, android.content.Context.MODE_PRIVATE)
-            .edit().putString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, value).commit()
-    }
-
-    /** The dispatcher probes for 2GIS with getLaunchIntentForPackage, so the shadow needs a
-     *  launcher activity for that package, not just an installed-package entry. */
-    private fun installDgis() {
-        val pm = shadowOf(app.packageManager)
-        pm.addActivityIfNotPresent(
-            android.content.ComponentName("ru.dublgis.dgismobile", "ru.dublgis.dgismobile.Main"))
-        pm.addIntentFilterForActivity(
-            android.content.ComponentName("ru.dublgis.dgismobile", "ru.dublgis.dgismobile.Main"),
-            android.content.IntentFilter(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_LAUNCHER)
-            },
-        )
-    }
-
-    /** Same as [installDgis], for Waze (#305). */
-    private fun installWaze() {
-        val pm = shadowOf(app.packageManager)
-        pm.addActivityIfNotPresent(android.content.ComponentName("com.waze", "com.waze.FreeMapAppActivity"))
-        pm.addIntentFilterForActivity(
-            android.content.ComponentName("com.waze", "com.waze.FreeMapAppActivity"),
-            android.content.IntentFilter(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_LAUNCHER)
-            },
-        )
-    }
-
-    /** Same as [installDgis], for one of the store variants of Yandex Maps (#200). */
-    private fun installYandexMaps() {
-        val pm = shadowOf(app.packageManager)
-        pm.addActivityIfNotPresent(
-            android.content.ComponentName("ru.yandex.yandexmaps", "ru.yandex.yandexmaps.Main"))
-        pm.addIntentFilterForActivity(
-            android.content.ComponentName("ru.yandex.yandexmaps", "ru.yandex.yandexmaps.Main"),
-            android.content.IntentFilter(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_LAUNCHER)
-            },
+        answering(byd = listOf(NavPackages.BYD_AUTOMAP_PACKAGE))
+        assertEquals(
+            NavPackages.BYD_AUTOMAP_PACKAGE,
+            dispatcher.willOpenPinned(org.json.JSONObject("""{"shortcut":"home"}""")),
         )
     }
 }

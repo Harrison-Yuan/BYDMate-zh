@@ -147,12 +147,15 @@ class BackupManager(
             // Media volume saved while the voice agent speaks: another car would get it raised
             // back to the source device's level.
             // Same for the firmware voice duck marker, its last status (#353), and today's
-            // ephemeral day-memory exchanges.
+            // ephemeral day-memory exchanges. Plus the retired navigator picker: this build addresses
+            // AMap only and nothing reads the key any more, so restoring an archive from a build that
+            // offered Yandex/2GIS/Waze must not put that dead choice back on the unit.
             "voice" to setOf(
                 AudioCapture.KEY_PRE_DUCK_VOLUME,
                 AutoVoiceDuck.KEY_MARKER,
                 AutoVoiceDuck.KEY_LAST,
                 DayMemory.KEY_EXCHANGES,
+                "route_navigator",
             ),
         )
 

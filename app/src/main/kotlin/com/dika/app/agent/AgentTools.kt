@@ -80,8 +80,8 @@ import com.dika.app.diagnostics.TraceArea
 import com.dika.app.cluster.SteeringWheelKeyService
 import com.dika.app.data.camera.CameraStateMonitor
 import com.dika.app.media.MediaSessionListenerService
-import com.dika.app.media.NaviRouteHolder
-import com.dika.app.media.NaviScreenReader
+import com.dika.app.navdata.NavGuidanceHub
+import com.dika.app.navdata.NavManeuverCodes
 import com.dika.app.navdata.NavPackages
 import com.dika.app.service.TrackingService
 import com.dika.app.ui.automation.OPERATORS
@@ -375,19 +375,6 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
     /** Test seam - launchable apps as label to package pairs. */
     internal var launcherAppsProvider: () -> List<Pair<String, String>> = { queryLauncherApps() }
 
-    /** Test seam - a11y read of the Navigator window. findNavigatorRoot() also sees the
-     *  Navigator when it is minimized or projected to the instrument cluster (display 2),
-     *  where rootInActiveWindow is blind. Caller-side recycle happens here. */
-    internal var naviScreenProvider: () -> NaviScreenReader.ScreenInfo? = {
-        val root = SteeringWheelKeyService.instance?.findNavigatorRoot()
-        try {
-            NaviScreenReader.read(root)
-        } finally {
-            @Suppress("DEPRECATION")
-            root?.let { r -> runCatching { r.recycle() } }
-        }
-    }
-
     /** Test seam - which packages came to the front since [sinceMs]: the UsageStats
      *  ACTIVITY_RESUMED one and the live a11y window one. Android 12 blocks background activity
      *  starts SILENTLY, so a non-throwing startActivity alone is not proof. */
@@ -403,18 +390,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         listOfNotNull(viaEvents, viaWindow)
     }
 
-    /** Test seam - did the Navigator reach the foreground since [sinceMs]? */
-    internal var naviForegroundCheck: (Long) -> Boolean = { sinceMs ->
-        NaviRouteHolder.NAVI_PACKAGE in foregroundPackagesSince(sinceMs)
-    }
-
-    /** The same question for app="maps" (#200): Maps ships under several store package names,
-     *  and waiting for the Navigator there would call a working route a failure. */
-    internal var mapsForegroundCheck: (Long) -> Boolean = { sinceMs ->
-        foregroundPackagesSince(sinceMs).any { it in NavPackages.YANDEX_MAPS }
-    }
-
-    /** The same question for a route pinned to 2GIS or Waze (#305): that package, not the Navigator. */
+    /** The same question for a route pinned to an AMap build: that package, not a named navigator. */
     internal var pinnedForegroundCheck: (Long, String) -> Boolean = { since, pkg ->
         pkg in foregroundPackagesSince(since)
     }
@@ -422,41 +398,32 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
     /** Test seam - poll interval for the navigate foreground verification. */
     internal var naviVerifyIntervalMs = 150L
 
-    /** Test seam - poll attempts before declaring the Navigator missing (34 x 150ms ≈ 5s). */
+    /** Test seam - poll attempts before declaring the navigator missing (34 x 150ms ≈ 5s). */
     internal var naviVerifyAttempts = 34
 
     // All agent navigation goes through here: startActivity "success" only means "no exception
-    // thrown", Android 12 background-start blocks are silent. Verify the Navigator actually
-    // surfaced before letting the LLM claim the route was built.
+    // thrown", Android 12 background-start blocks are silent. Verify the map actually surfaced
+    // before letting the LLM claim the route was built.
     private suspend fun dispatchNavigate(displayName: String, payload: JSONObject): DispatchResult {
         val since = System.currentTimeMillis() - 1_000L
-        // The route went to whichever app the payload named or the settings default resolved
-        // to (#200), so that is the app whose arrival proves it: waiting for the Navigator on
-        // a Maps route (explicit app="maps" or Maps chosen in settings) fails a working route.
-        // The same goes for a route pinned to 2GIS or Waze (#305).
-        val maps = actionDispatcher.willOpenMaps(payload)
-        val pinned = if (maps) null else actionDispatcher.willOpenPinned(payload)?.takeIf { it.isNotBlank() }
-        val surfaced: (Long) -> Boolean = when {
-            maps -> mapsForegroundCheck
-            pinned != null -> { since -> pinnedForegroundCheck(since, pinned) }
-            else -> naviForegroundCheck
-        }
-        val appName = when {
-            maps -> "Яндекс Карты"
-            pinned == RouteNavigatorUris.DGIS_PACKAGE -> "2ГИС"
-            pinned == RouteNavigatorUris.WAZE_PACKAGE -> "Waze"
-            else -> "Навигатор"
-        }
+        // The route goes to whichever AMap build the registry pinned the intent to, so that
+        // package's arrival is the proof. An UNPINNED intent has nothing to prove it by: it is the
+        // `geo:` handoff to a map we have never seen, possibly answered by a chooser the driver has
+        // not tapped yet. Reporting success there would be a guess, so it reports "unverified".
+        val pinned = actionDispatcher.willOpenPinned(payload)?.takeIf { it.isNotBlank() }
         val result = actionDispatcher.dispatch(
             ActionDef(command = "", displayName = displayName, kind = "navigate",
                 payload = payload.toString()), data = null)
         if (!result.success) return result
+        if (pinned == null) return DispatchResult(false,
+            "интент отправлен, но целевое приложение не определено (карта AMap не найдена): " +
+                "маршрут не подтверждён, предложи пользователю открыть карту вручную")
         repeat(naviVerifyAttempts) {
-            if (runCatching { surfaced(since) }.getOrDefault(false)) return result
+            if (runCatching { pinnedForegroundCheck(since, pinned) }.getOrDefault(false)) return result
             delay(naviVerifyIntervalMs)
         }
         return DispatchResult(false,
-            "интент отправлен, но $appName не вышел на передний план: маршрут скорее всего " +
+            "интент отправлен, но $pinned не вышел на передний план: маршрут скорее всего " +
                 "не построен, предложи пользователю открыть приложение вручную")
     }
 
@@ -1399,20 +1366,15 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
 
     // --- navigation ---
 
-    // app rides the navigate payload only when the driver named Maps explicitly: without it
-    // the dispatcher's default (Navigator) path stays byte-identical. #200.
-    private fun JSONObject.putApp(app: String): JSONObject = if (app.isEmpty()) this else put("app", app)
-
-    private fun navApp(args: JSONObject): String =
-        if (args.optString("app").trim().equals("maps", ignoreCase = true)) "maps" else ""
-
-    /** Per-command options of a route: «поехали» vs «построй маршрут», and which map app. */
-    private data class NavOptions(val go: Boolean = false, val app: String = "")
+    /** Per-command options of a route: «поехали» vs «построй маршрут». There is no target-app
+     *  option: every route goes to the AMap family, so an `app` left in an old rule or an
+     *  over-eager model call is simply not read (see [navigateTo]). */
+    private data class NavOptions(val go: Boolean = false)
 
     private suspend fun navigateTo(args: JSONObject): String {
         val destination = args.optString("destination").trim()
-        // «поехали туда» vs «построй маршрут»: only the first one lets us press «Поехали».
-        val opts = NavOptions(args.optBoolean("go", false), navApp(args))
+        // «поехали туда» vs «построй маршрут»: only the first one lets us press «出发».
+        val opts = NavOptions(args.optBoolean("go", false))
         if (args.has("lat") && args.has("lon")) {
             val label = destination.ifEmpty { "точка" }
             return dispatchRoute(args.getDouble("lat"), args.getDouble("lon"), "destination", label, opts)
@@ -1428,7 +1390,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         val geo = runCatchingCancellable { weatherClient.geocode(destination, currentVoiceLanguage()) }
             .getOrNull()?.getOrNull()
         if (geo != null) return dispatchRoute(geo.lat, geo.lon, "destination", geo.name, opts)
-        val result = dispatchNavigate("Навигация", JSONObject().put("query", destination).putApp(opts.app))
+        val result = dispatchNavigate("Навигация", JSONObject().put("query", destination))
         if (!result.success) return JSONObject()
             .put("error", result.reason ?: "не получилось открыть Навигатор").toString()
         routeDestination = null
@@ -1462,7 +1424,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
     private suspend fun searchOnMap(args: JSONObject): String {
         val query = args.optString("query").trim()
         if (query.isEmpty()) return """{"error":"не указано, что искать"}"""
-        val result = dispatchNavigate("Поиск на карте", JSONObject().put("query", query).putApp(navApp(args)))
+        val result = dispatchNavigate("Поиск на карте", JSONObject().put("query", query))
         if (!result.success) return JSONObject()
             .put("error", result.reason ?: "не получилось открыть Навигатор").toString()
         return JSONObject().put("ok", true).put("mode", "search")
@@ -1484,11 +1446,10 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         }
         // No coordinates found (street-level address etc.): degrade to map search so the
         // user still sees the point in the Navigator's search results.
-        if (coords == null) return searchOnMap(
-            JSONObject().put("query", destination).putApp(navApp(args)))
+        if (coords == null) return searchOnMap(JSONObject().put("query", destination))
         val result = dispatchNavigate("Точка на карте",
             JSONObject().put("show", true).put("lat", coords.first)
-                .put("lon", coords.second).put("label", coords.third).putApp(navApp(args)))
+                .put("lon", coords.second).put("label", coords.third))
         if (!result.success) return JSONObject()
             .put("error", result.reason ?: "не получилось открыть Навигатор").toString()
         return JSONObject().put("ok", true).put("mode", "show").put("point", coords.third).toString()
@@ -1551,7 +1512,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             return HomeWorkRoute(error, viaPlace = true, target.placeName, json)
         }
         val result = dispatchNavigate("Навигация",
-            JSONObject().put("shortcut", target.shortcut).put("go", opts.go).putApp(opts.app))
+            JSONObject().put("shortcut", target.shortcut).put("go", opts.go))
         if (!result.success) {
             val error = result.reason ?: ("адрес не найден: добавь Место \"${target.placeName}\" в DiKa " +
                 "или сохрани точку \"${target.placeName}\" в Навигаторе")
@@ -1570,7 +1531,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         lat: Double, lon: Double, labelKey: String, label: String, opts: NavOptions = NavOptions(),
     ): String {
         val result = dispatchNavigate("Навигация",
-            JSONObject().put("lat", lat).put("lon", lon).put("go", opts.go).putApp(opts.app))
+            JSONObject().put("lat", lat).put("lon", lon).put("go", opts.go))
         if (!result.success) return JSONObject()
             .put("error", result.reason ?: "не получилось открыть Навигатор").toString()
         rememberRoute(lat, lon)
@@ -1976,57 +1937,36 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             .toString()
     }
 
+    /**
+     * «导航还有多久»: the guidance the navigator reports.
+     *
+     * The hub is the ONLY source left. The two direct reads this tool used to merge — the
+     * navigator's notification and its window (via [com.dika.app.navdata.NavigatorRegistry]
+     * view ids) — parsed a foreign navigator and are gone; the hub keeps their shape, so an AMap
+     * reader writing [NavGuidanceHub] revives this tool with no change here. Until
+     * [NavPackages.GUIDANCE_SOURCES] names a package the hub has no writer, so the honest answer
+     * is the error below rather than an invented route.
+     */
     private suspend fun routeInfo(): String {
-        val snap = NaviRouteHolder.latest
-        // Screen is windows-aware: findNavigatorRoot() sees the Navigator minimized or
-        // projected to the cluster. The hub keeps the last 90 s of guidance from the
-        // a11y feed / notification channel for moments when no window read succeeds.
-        val screen = runCatching { naviScreenProvider() }.getOrNull()
-        val hub = com.dika.app.navdata.NavGuidanceHub.snapshot(nowMs())
-        if (snap == null && screen == null && !hub.active)
-            return """{"error":"Навигатор не ведёт маршрут, или данных нет: нет уведомления, окно Навигатора не найдено и свежих данных ведения нет"}"""
+        val hub = NavGuidanceHub.snapshot(nowMs())
+        if (!hub.active)
+            return """{"error":"Навигатор не ведёт маршрут, или данных нет: свежих данных ведения (hub) нет"}"""
         return JSONObject().apply {
-            snap?.maneuver?.let { put("maneuver", it) }
-            if (snap?.maneuver == null) snap?.maneuverIcon?.let { put("maneuver_icon", it) }
-            (snap?.maneuverDistance ?: screen?.maneuverDistance)?.let { put("maneuver_distance", it) }
-            (snap?.street ?: screen?.street)?.let { put("street", it) }
-            if (snap != null && snap.bigTexts.isNotEmpty()) put("route_lines", JSONArray(snap.bigTexts))
-            snap?.title?.let { put("raw_title", it) }
-            snap?.text?.let { put("raw_text", it) }
-            snap?.subText?.let { put("raw_sub_text", it) }
-            screen?.remainingDistance?.let { put("remaining_distance", it) }
-            screen?.remainingTime?.let { put("remaining_time", it) }
-            screen?.arrivalTime?.let { put("arrival_time", it) }
-            screen?.speedLimit?.let { put("speed_limit", it) }
-            screen?.exitNumber?.let { put("exit_number", it) }
-            // Unified hub fallback: numerics captured by the HUD a11y feed or the
-            // notification channel fill gaps left by both direct sources.
-            if (hub.active) {
-                if (!has("maneuver")) {
-                    com.dika.app.navdata.NavManeuverCodes.gaodePhrase(hub.maneuverGaode)
-                        ?.let { put("maneuver", it) }
-                }
-                if (!has("maneuver_distance") && hub.distanceMeters > 0)
-                    put("maneuver_distance", formatMeters(hub.distanceMeters))
-                if (!has("street") && hub.road.isNotEmpty()) put("street", hub.road)
-                if (!has("speed_limit") && hub.speedLimit > 0)
-                    put("speed_limit", hub.speedLimit.toString())
-                if (!has("remaining_distance") && hub.totalDistMeters > 0)
-                    put("remaining_distance", formatMeters(hub.totalDistMeters))
-                if (!has("remaining_time") && hub.etaSeconds > 0)
-                    put("remaining_time", formatEtaSeconds(hub.etaSeconds))
-                put("hub_age_sec", (nowMs() - hub.lastUpdateMs) / 1000L)
-            }
+            NavManeuverCodes.gaodePhrase(hub.maneuverGaode)?.let { put("maneuver", it) }
+            if (hub.distanceMeters > 0) put("maneuver_distance", formatMeters(hub.distanceMeters))
+            if (hub.road.isNotEmpty()) put("street", hub.road)
+            if (hub.speedLimit > 0) put("speed_limit", hub.speedLimit.toString())
+            if (hub.totalDistMeters > 0) put("remaining_distance", formatMeters(hub.totalDistMeters))
+            if (hub.etaSeconds > 0) put("remaining_time", formatEtaSeconds(hub.etaSeconds))
+            put("hub_age_sec", (nowMs() - hub.lastUpdateMs) / 1000L)
             // Capture SOC, range, and detailed estimate for energy projection.
             // A DM-i hybrid reports dashboard EV + fuel ranges directly; SOC x capacity would
             // fabricate an EV-only soc_at_arrival_percent.
             val routeEst: RangeEstimate? = gate.vehicleSnapshot()?.let { d ->
                 putRouteRange(this, d)
             }
-            // Remaining route length: hub numeric first, else the Navigator screen string.
             val remainingRouteKm: Double? =
-                if (hub.active && hub.totalDistMeters > 0) hub.totalDistMeters / 1000.0
-                else parseDistanceKm(screen?.remainingDistance)
+                if (hub.totalDistMeters > 0) hub.totalDistMeters / 1000.0 else null
             // Guard capacityKwh > 0 so the division for soc_at_arrival never produces NaN.
             if (routeEst != null && routeEst.capacityKwh > 0 && routeEst.avgKwhPer100 > 0
                 && remainingRouteKm != null && remainingRouteKm > 0) {
@@ -2044,10 +1984,8 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
                     put("note", "расход средний по данным приложения, оценка примерная")
                 })
             }
-            // Screen values are live; notification age matters only when it is the source.
-            put("age_min", if (snap != null) ((nowMs() - snap.postedAtMs) / 60_000L) else 0L)
-            put("note", "данные из уведомления Навигатора, его окна (включая приборку и " +
-                "свёрнутый режим) и накопленных данных ведения (hub_age_sec = их возраст)")
+            put("age_min", (nowMs() - hub.lastUpdateMs) / 60_000L)
+            put("note", "данные из накопленного ведения (hub_age_sec = их возраст)")
         }.toString()
     }
 
@@ -2175,13 +2113,8 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         }
     }
 
-    /** "навигатор" = the app chosen in «Навигатор для маршрутов» (#334), also for the offline
-     *  «открой навигатор» (#416); see [RouteNavigatorUris.launchPackages]. */
-    internal fun chosenNavigatorPackages(): List<String> = RouteNavigatorUris.launchPackages(
-        runCatching {
-            context.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null)
-        }.getOrNull())
+    /** "навигатор" = the AMap family, BYD's own map first; see [RouteNavigatorUris.launchPackages]. */
+    internal fun chosenNavigatorPackages(): List<String> = RouteNavigatorUris.launchPackages()
 
     private suspend fun launchAppTool(args: JSONObject): String {
         val name = args.optString("name").trim()
@@ -3059,11 +2992,8 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         // Any wheel below this is clearly deflated (Leopard 3 cold placard ~250 kPa).
         private const val TIRE_WARN_MIN_KPA = 210
 
-        // Yandex Maps ships under several package names; reuse the navigation list so the
-        // alias never drifts from the guidance-source set.
-        private val YANDEX_MAPS_PACKAGES = NavPackages.YANDEX_MAPS.toList()
-
-        // Bare "навигатор" is not in APP_ALIASES: it follows the route-navigator setting.
+        // Bare "навигатор" is not in APP_ALIASES: it follows the AMap family, see
+        // [chosenNavigatorPackages].
         private const val NAVIGATOR_ALIAS = "навигатор"
 
         // RU aliases for stock DiLink apps whose launcher labels are Chinese/English and thus
@@ -3071,9 +3001,6 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         // fires only when one of them is actually installed on this car (fleet cars differ).
         // App store and fridge app are excluded deliberately (user decision, 2026-07-05).
         internal val APP_ALIASES: Map<String, List<String>> = mapOf(
-            "яндекс навигатор" to listOf("ru.yandex.yandexnavi"),
-            "яндекс карты" to YANDEX_MAPS_PACKAGES,
-            "карты" to YANDEX_MAPS_PACKAGES,
             "музыка" to listOf("ru.yandex.music"),
             "яндекс музыка" to listOf("ru.yandex.music"),
             "камера" to listOf("com.byd.avc"),

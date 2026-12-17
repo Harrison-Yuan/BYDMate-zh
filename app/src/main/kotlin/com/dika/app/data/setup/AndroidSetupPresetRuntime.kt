@@ -6,7 +6,6 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
-import com.dika.app.Region
 import com.dika.app.camera.BlindSpotPreferences
 import com.dika.app.cluster.CENTER_OFFSET_PCT
 import com.dika.app.cluster.ClusterProjectionManager
@@ -432,13 +431,6 @@ class AndroidSetupPresetRuntime(
             clusterPrefs.getBoolean(ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE, false),
         )
         out[SetupField.SYSTEM_ADB_RESTORE_ENABLED] = SetupValue.Bool(adbRestoreManager.isEnabled())
-        out[SetupField.SYSTEM_ROUTE_NAVIGATOR] = SetupValue.Str(
-            // Same region default the dispatcher and the settings screen use, so an exported preset
-            // describes what this install actually does rather than upstream's Yandex default.
-            RouteNavigatorUris.normalize(
-                voice.getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, Region.ROUTE_NAVIGATOR),
-            ),
-        )
         out[SetupField.ASSISTANT_VOICE_LANGUAGE] = SetupValue.Str(
             VoiceLanguage.fromCode(voice.getString(VoiceLanguage.PREF_KEY, null)).code,
         )

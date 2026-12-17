@@ -4,7 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Log lines keep the scheme, host and path of a link; tokens, numbers and coordinates go. */
+/**
+ * Log lines keep the scheme, host and path of a link; tokens, numbers and coordinates go. The AMap
+ * dialects (`bydautomap://`, `androidamap://`, `amapuri://`) are ordinary `scheme://` links, so the
+ * generic rules below are what hides a home coordinate in a navigate command.
+ */
 class LinkRedactionTest {
 
     private fun log(text: String) = LinkRedaction.forLog(text)
@@ -32,19 +36,19 @@ class LinkRedactionTest {
     @Test fun `navigate labels drop the coordinates`() {
         assertEquals("navigate:<coords>", log("navigate:53.9045,27.5615"))
         assertEquals("navigate_show:<coords>", log("navigate_show:-33.86, 151.2"))
-        assertEquals("navigate_maps:<coords>", log("navigate_maps:53.9045,27.5615"))
-        assertEquals("navigate_maps_show:<coords> (name len=4)", log("navigate_maps_show:53.9045,27.5615 (Дача)"))
+        assertEquals("navigate_search:<coords>", log("navigate_search:53.9045,27.5615"))
+        assertEquals("navigate_show:<coords> (name len=4)", log("navigate_show:53.9045,27.5615 (Дача)"))
     }
 
     @Test fun `navigate labels drop coordinates in exponent form`() {
         assertEquals("navigate:<coords>", log("navigate:1.0E-4,27.5615"))
-        assertEquals("navigate_maps_show:<coords> (name len=3)", log("navigate_maps_show:53.9,-1.0E-5 (Дом)"))
+        assertEquals("navigate_show:<coords> (name len=3)", log("navigate_show:53.9,-1.0E-5 (Дом)"))
     }
 
     @Test fun `a point name is never logged, whatever it carries`() {
         val name = "https://host/p?token=SECRET и тел +375291234567, дом 53.9,27.5"
-        val out = log("navigate_maps_show:53.9,27.5 ($name)")
-        assertEquals("navigate_maps_show:<coords> (name len=${name.length})", out)
+        val out = log("navigate_show:53.9,27.5 ($name)")
+        assertEquals("navigate_show:<coords> (name len=${name.length})", out)
         assertTrue(out, "SECRET" !in out)
         assertTrue(out, "375291234567" !in out)
         assertTrue(out, "53.9" !in out)
@@ -54,37 +58,37 @@ class LinkRedactionTest {
         assertEquals("navigate_search:Минск вокзал", log("navigate_search:Минск вокзал"))
     }
 
-    @Test fun `navigator deep links keep scheme and host or path only`() {
+    /** The AMap dialects of a navigate deep link, as [ActionDispatcher] logs them. */
+    @Test fun `amap deep links keep scheme and host or path only`() {
         assertEquals(
-            "yandexnavi://build_route_on_map?<redacted>",
-            log("yandexnavi://build_route_on_map?lat_to=53.9045&lon_to=27.5615"),
+            "amapuri://route/plan/?<redacted>",
+            log("amapuri://route/plan/?sourceApplication=DiKa&sname=&dlat=53.9045&dlon=27.5615&dev=0&t=0"),
         )
         assertEquals(
-            "yandexnavi://show_point_on_map?<redacted>",
-            log("yandexnavi://show_point_on_map?lat=53.9045&lon=27.5615&zoom=14&desc=%D0%94%D0%BE%D0%BC"),
+            "androidamap://viewMap?<redacted>",
+            log("androidamap://viewMap?sourceApplication=DiKa&poiname=%D0%94%D0%BE%D0%BC&lat=53.9045&lon=27.5615&dev=0"),
         )
-        assertEquals("yandexmaps://maps.yandex.ru/?<redacted>", log("yandexmaps://maps.yandex.ru/?rtext=~53.9045,27.5615&rtt=auto"))
         assertEquals(
-            "dgis://2gis.ru/routeSearch/rsType/car/to/<n>",
-            log("dgis://2gis.ru/routeSearch/rsType/car/to/27.5615,53.9045"),
+            "bydautomap://searchBase?<redacted>",
+            log("bydautomap://searchBase?keyword=%D0%90%D0%97%D0%A1"),
         )
-        assertEquals("dgis://2gis.ru/geo/<n>", log("dgis://2gis.ru/geo/1.0E-4,53.9045"))
+        assertEquals("bydautomap://launch_go_home", log("bydautomap://launch_go_home"))
     }
 
     // Privacy over debug detail: an id is indistinguishable from a coordinate by shape alone, so
     // both are masked. Was "a numeric id in a link path survives" before 3.20.
     @Test fun `a numeric id in a link path is masked too`() {
-        assertEquals("dgis://2gis.ru/firm/<n>", log("dgis://2gis.ru/firm/70000001033556712"))
+        assertEquals("https://api.example.com/firm/<n>", log("https://api.example.com/firm/70000001033556712"))
     }
 
     @Test fun `a percent-encoded coordinate in a link path is masked too`() {
-        val out = log("dgis://2gis.ru/geo/27.5615%2C53.9045")
-        assertEquals("dgis://2gis.ru/geo/<n>", out)
-        assertTrue(out, out.substringAfter("2gis.ru").none { it.isDigit() })
+        val out = log("https://api.example.com/geo/27.5615%2C53.9045")
+        assertEquals("https://api.example.com/geo/<n>", out)
+        assertTrue(out, out.substringAfter("example.com").none { it.isDigit() })
     }
 
     @Test fun `a plain-word path segment is left alone`() {
-        assertEquals("dgis://2gis.ru/routeSearch/rsType", log("dgis://2gis.ru/routeSearch/rsType"))
+        assertEquals("amapuri://search/general", log("amapuri://search/general"))
     }
 
     @Test fun `geo and tel links and intent data are covered too`() {
@@ -113,5 +117,9 @@ class LinkRedactionTest {
 
     @Test fun `the dump still hides a link whole`() {
         assertEquals("fail: <uri>", LinkRedaction.redactAll("fail: https://api.example.com/hook?token=SECRET"))
+        assertEquals(
+            "fail: <uri>",
+            LinkRedaction.redactAll("fail: bydautomap://route?dlat=53.9045&dlon=27.5615"),
+        )
     }
 }

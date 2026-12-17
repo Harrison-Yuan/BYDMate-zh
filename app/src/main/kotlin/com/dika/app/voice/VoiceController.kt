@@ -1010,8 +1010,8 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         report("navigate=$shortcut", "cmd=navigate shortcut=$shortcut go=$go via=$via", failure, transcript, decodeMs)
     }
 
-    /** «открой навигатор»: the app chosen for routes, launched like the agent's launch_app does for
-     *  «навигатор»: the first of its packages installed here, the Yandex Navigator last. */
+    /** «открой навигатор»: launched like the agent's launch_app does for «навигатор» — the first
+     *  installed AMap-family package, BYD's own map first ([com.dika.app.agent.AgentTools.chosenNavigatorPackages]). */
     private suspend fun dispatchOpenNavigator(transcript: String, decodeMs: Long) {
         val pkg = installedNavigator()
         if (pkg == null) {

@@ -338,10 +338,6 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                 appendLine("data_source: $dataSource")
                 appendLine("battery_capacity: raw=\"$capacityRaw\" parsed=$capacityParsed")
                 appendLine("webhook_enabled: $webhookEnabled url_set=$webhookUrlSet send_location=$webhookSendLocation")
-                appendLine("route_navigator=" + com.dika.app.data.automation.RouteNavigatorUris.normalize(
-                    appContext.getSharedPreferences(
-                        com.dika.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
-                    ).getString(com.dika.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null)))
                 val secureSettingsGranted = appContext.checkSelfPermission(
                     android.Manifest.permission.WRITE_SECURE_SETTINGS
                 ) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -677,7 +673,6 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                 // Parallel HUD apps: presence affects channel routing decisions.
                 val hudPm = appContext.packageManager
                 listOf(
-                    "com.unkwn2.yandexhud",      // donor HUD app
                     "com.sr.openbyd",            // OpenBYD
                     "com.byd.amapservice",       // Amap broadcast receiver (factory)
                     "com.example.amapservice",   // Amap broadcast receiver (alt)

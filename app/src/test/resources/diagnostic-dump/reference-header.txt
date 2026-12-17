@@ -8,12 +8,11 @@ locale: jvm=en-US app=en
 font_scale: 1.0
 process: pid=0 running_pids=0 multi_pid=false pss_mb=0 ram_avail_mb=0/0 low_mem=false
 theme: <snapshot>
-apps: yandexnavi=absent yandexmaps=absent music=absent dublgis=absent spotify=absent amap=absent
+apps: music=absent spotify=absent amap=absent
 --- settings ---
 data_source: ENERGYDATA
 battery_capacity: raw="72,9" parsed=72.9
 webhook_enabled: true url_set=true send_location=false
-route_navigator=dgis
 adb_restore=false/Unsupported trigger=none retries=0 write_secure_settings=false
 cloud_over_wifi: fixed
 adb_verdict: (none)
@@ -104,7 +103,6 @@ maneuver history:
 notif_listener_enabled=false
 notif_listener_connected=false
 grant_heal_history: (none)
-pkg com.unkwn2.yandexhud: absent
 pkg com.sr.openbyd: absent
 pkg com.byd.amapservice: absent
 pkg com.example.amapservice: absent

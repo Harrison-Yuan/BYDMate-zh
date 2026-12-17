@@ -3,7 +3,6 @@ package com.dika.app.ui.settings
 import android.content.Context
 import androidx.annotation.StringRes
 import com.dika.app.R
-import com.dika.app.data.automation.RouteNavigatorUris
 import com.dika.app.data.charging.ChargeConnector
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.setup.SetupField
@@ -96,10 +95,9 @@ object SetupPresetLabels {
         SetupField.SPLIT_WIDE_PKG to R.string.settings_split_wide_app_title,
         SetupField.SPLIT_NARROW_PKG to R.string.settings_split_narrow_app_title,
         SetupField.SPLIT_NARROW_SIDE to R.string.settings_preset_field_split_narrow_side,
-        // System (3)
+        // System (2)
         SetupField.SYSTEM_KNOB_PLAY_PAUSE to R.string.settings_knob_play_pause_title,
         SetupField.SYSTEM_ADB_RESTORE_ENABLED to R.string.settings_adb_restore_title,
-        SetupField.SYSTEM_ROUTE_NAVIGATOR to R.string.settings_route_navigator_label,
         // Assistant (7)
         SetupField.ASSISTANT_VOICE_LANGUAGE to R.string.settings_assistant_lang_page_title,
         SetupField.ASSISTANT_AGENT_GENDER to R.string.settings_preset_field_agent_gender,
@@ -152,13 +150,6 @@ object SetupPresetLabels {
         SetupField.SPLIT_NARROW_SIDE to mapOf(
             "left" to R.string.split_action_side_left,
             "right" to R.string.split_action_side_right,
-        ),
-        SetupField.SYSTEM_ROUTE_NAVIGATOR to mapOf(
-            RouteNavigatorUris.YANDEX to R.string.settings_route_navigator_yandex,
-            RouteNavigatorUris.DGIS to R.string.settings_route_navigator_dgis,
-            RouteNavigatorUris.MAPS to R.string.settings_route_navigator_maps,
-            RouteNavigatorUris.WAZE to R.string.settings_route_navigator_waze,
-            RouteNavigatorUris.AMAP to R.string.settings_route_navigator_amap,
         ),
         SetupField.ASSISTANT_AGENT_GENDER to mapOf(
             "m" to R.string.settings_agent_gender_male,

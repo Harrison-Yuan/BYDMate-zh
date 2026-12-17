@@ -91,11 +91,11 @@ object TelegramReportBuilder {
     /** How the map block starts; user text is escaped, so only the builder's own link matches. */
     private const val MAP_PREFIX = "📍 <a href="
 
-    /** `pt=<lon>,<lat>` in a Yandex link, `query=<lat>,<lon>` in a Google one ([mapUrl]). */
-    private val YANDEX_POINT = Regex("""[?&]pt=(-?\d+\.\d+),(-?\d+\.\d+)""")
+    /** A report saved by an older build can still carry a `query=<lat>,<lon>` Google link ([mapUrl]
+     *  does not produce one); [mapPoint] has to read what is already stored. */
     private val GOOGLE_POINT = Regex("""[?&]query=(-?\d+\.\d+),(-?\d+\.\d+)""")
 
-    /** AMap's marker link, also LONGITUDE,LATITUDE like Yandex' `pt`. */
+    /** uri.amap.com's marker link: LONGITUDE,LATITUDE. */
     private val AMAP_POINT = Regex("""[?&]position=(-?\d+\.\d+),(-?\d+\.\d+)""")
 
     /** An odometer below this is one the car has not reported yet (the fid reads 0 at startup). */
@@ -144,7 +144,6 @@ object TelegramReportBuilder {
         if (at < 0) return null
         val href = text.substring(at + BLOCK_GAP.length + MAP_PREFIX.length)
             .removePrefix("\"").substringBefore('"').replace("&amp;", "&")
-        YANDEX_POINT.find(href)?.let { return MapPoint(it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) }
         AMAP_POINT.find(href)?.let { return MapPoint(it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) }
         return GOOGLE_POINT.find(href)?.let { MapPoint(it.groupValues[1].toDouble(), it.groupValues[2].toDouble()) }
     }
@@ -200,22 +199,21 @@ object TelegramReportBuilder {
 
     private fun escapeAttribute(text: String): String = escape(text).replace("\"", "&quot;")
 
-    /** ru and be open Yandex Maps, zh opens AMap, every other interface language Google Maps. */
+    /**
+     * The report's map link, always AMap: this build serves a car in China, where both Yandex Maps
+     * and Google Maps are unreachable (Google is blocked, Yandex is not installed).
+     *
+     * [lang] no longer changes the link, and is kept because callers pass the interface language and
+     * a future localization of the link's caption may need it. uri.amap.com takes the position as
+     * LONGITUDE,LATITUDE and wants the GCJ-02 pair, since the page renders AMap tiles; the GPS point
+     * this link describes is WGS-84, hence the conversion.
+     */
+    @Suppress("UNUSED_PARAMETER") // the shape is the interface language; the target is not language-bound
     fun mapUrl(lat: Double, lon: Double, lang: String): String {
-        val la = String.format(Locale.US, "%.6f", lat)
-        val lo = String.format(Locale.US, "%.6f", lon)
-        return when {
-            lang == "ru" || lang == "be" -> "https://yandex.ru/maps/?pt=$lo,$la&z=16&l=map"
-            // uri.amap.com takes position as LONGITUDE,LATITUDE and wants the GCJ-02 pair, since
-            // the page renders AMap tiles; the GPS point this link describes is WGS-84.
-            lang == "zh" -> {
-                val (gLa, gLo) = Gcj02Converter.wgs84ToGcj02(lat, lon)
-                val pLa = String.format(Locale.US, "%.6f", gLa)
-                val pLo = String.format(Locale.US, "%.6f", gLo)
-                "https://uri.amap.com/marker?position=$pLo,$pLa"
-            }
-            else -> "https://www.google.com/maps/search/?api=1&query=$la,$lo"
-        }
+        val (gLa, gLo) = Gcj02Converter.wgs84ToGcj02(lat, lon)
+        val pLa = String.format(Locale.US, "%.6f", gLa)
+        val pLo = String.format(Locale.US, "%.6f", gLo)
+        return "https://uri.amap.com/marker?position=$pLo,$pLa"
     }
 
     /** One item, ready Telegram HTML; [alert] = it goes to the warning block, not to the car block. */

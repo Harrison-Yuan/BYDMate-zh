@@ -1,9 +1,8 @@
 package com.dika.app.navdata
 
 /**
- * Packages the app treats as a map / navigation counterpart: the Yandex guidance apps the feature
- * was built against (donor YANDEX_PKGS split into two sets), and the AMap family Chinese DiLink
- * units ship instead.
+ * Packages the app treats as a map / navigation counterpart: the AMap family Chinese DiLink units
+ * ship, and the builds an owner can install over them.
  */
 object NavPackages {
 
@@ -16,19 +15,6 @@ object NavPackages {
 
     /** The map a DiLink 3/4+ car ships with: the default target for projection, launch and the widget. */
     const val STOCK_MAP_PACKAGE = BYD_AUTOMAP_PACKAGE
-
-    val YANDEX_NAVI = setOf(
-        "ru.yandex.yandexnavi",
-        "ru.yandex.yandexnavi.inhouse",
-        "ru.yandex.yandexnavi.rustore",
-    )
-
-    val YANDEX_MAPS = setOf(
-        "ru.yandex.yandexmaps",
-        "ru.yandex.yandexmaps.beta",
-        "ru.yandex.yandexmaps.inhouse",
-        "ru.yandex.yandexmaps.rustore",
-    )
 
     /**
      * BYD's own map: an AMap build rebranded per model year, so the package differs across
@@ -57,15 +43,20 @@ object NavPackages {
     val AMAP_UI = BYD_MAP + AMAP_AUTO
 
     /**
-     * All packages treated as guidance sources (a11y feed, notification mirror, HUD).
+     * Packages the guidance reader is allowed to open a window of, and whose navigation
+     * notifications it mirrors — in short, the apps that can feed the HUD's turn arrows, the
+     * instrument-cluster card and the «导航还有多久» voice answer.
      *
-     * Deliberately still Yandex-only: the guidance reader looks up view-ids and notification
-     * fields by the donor app's private names ([com.dika.app.navdata.NavA11yExtractor]), so
-     * admitting an AMap package here would parse its window with Yandex's ids and hand the HUD a
-     * silently empty route instead of no route. Widening this is a data change, not a code change:
-     * it needs a real `uiautomator dump` plus a navigation notification sample from the head unit
-     * first, which yields either an AMap [com.dika.app.navdata.NavA11yExtractor] layout or the
-     * `Notification.CATEGORY_NAVIGATION` gate that would make the package list unnecessary.
+     * EMPTY. The reader matches widgets by an app's private view ids, so admitting a package
+     * without a known layout would hand the HUD a silently empty route instead of no route. The
+     * only layout this build ever had was a foreign navigator's, and that reader is gone; AMap
+     * Auto and BYD's Automap have no dumped window structure yet, so nothing can be admitted
+     * honestly.
+     *
+     * This is the ONLY missing piece: [NavGuidanceHub], the HUD output channels, the cluster card,
+     * `NaviGoButton` and the voice question all still work and are written for a populated source.
+     * A real `uiautomator dump` (plus a navigation notification sample) from a Chinese head unit
+     * yields the AMap view-id table; adding those packages here revives the whole chain.
      */
-    val GUIDANCE_SOURCES = YANDEX_NAVI + YANDEX_MAPS
+    val GUIDANCE_SOURCES: Set<String> = emptySet()
 }

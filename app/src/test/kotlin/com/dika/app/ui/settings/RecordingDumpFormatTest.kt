@@ -13,16 +13,24 @@ class RecordingDumpFormatTest {
 
     private val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
 
-    @Test fun `app versions name the installed build, a variant, or absent`() {
+    @Test fun `app versions name the installed build or absent`() {
         val installed = mapOf(
-            "ru.yandex.yandexnavi" to ("24.5.1" to 1234L),
-            "ru.yandex.yandexmaps.rustore" to (null to 7L),
-            "com.byd.automap" to ("1.2.3" to 45L),
+            "ru.yandex.music" to ("1.2.3" to 45L),
+            // BYD ships Automap under a different package per model year; the first installed one wins.
+            "com.byd.launchermap" to (null to 7L),
         )
 
         assertEquals(
-            "apps: yandexnavi=24.5.1/1234 yandexmaps=?/7(.rustore) music=absent dublgis=absent " +
-                "spotify=absent amap=1.2.3/45",
+            "apps: music=1.2.3/45 spotify=absent amap=?/7(com.byd.launchermap)",
+            RecordingDumpFormat.appVersionsLine { installed[it] },
+        )
+    }
+
+    /** The leading candidate is the plain one: no variant is named when the first package answers. */
+    @Test fun `the first installed candidate names no variant`() {
+        val installed = mapOf("com.byd.automap" to ("1.2.3" to 45L))
+        assertEquals(
+            "apps: music=absent spotify=absent amap=1.2.3/45",
             RecordingDumpFormat.appVersionsLine { installed[it] },
         )
     }

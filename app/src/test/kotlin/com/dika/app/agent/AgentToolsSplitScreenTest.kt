@@ -42,6 +42,8 @@ class AgentToolsSplitScreenTest {
     private val tripDao = mockk<TripDao>()
     private val chargeDao = mockk<ChargeDao>()
     private val dispatcher = mockk<ActionDispatcher>(relaxed = true)
+        // The route goes to BYD's Automap; that package coming to the front is the proof the tool waits for.
+        .also { io.mockk.every { it.willOpenPinned(any()) } returns "com.byd.automap" }
     private val ruleDao = mockk<RuleDao> { coEvery { getCount() } returns 0 }
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
@@ -89,7 +91,7 @@ class AgentToolsSplitScreenTest {
     ).apply {
         injectSplit(splitPreferences, splitMgr)
         launcherAppsProvider = { launcherFixture }
-        naviForegroundCheck = { true }
+        pinnedForegroundCheck = { _, _ -> true }
         naviVerifyAttempts = 1
         naviVerifyIntervalMs = 1L
     }

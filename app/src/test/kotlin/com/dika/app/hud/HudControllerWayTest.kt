@@ -8,7 +8,6 @@ import com.dika.app.data.vehicle.HelperBootstrap
 import com.dika.app.data.vehicle.HelperClient
 import com.dika.app.data.vehicle.HudNaviReply
 import com.dika.app.helper.HelperBinderProtocol
-import com.dika.app.navdata.NavA11yFeed
 import com.dika.app.navdata.NavGuidance
 import com.dika.app.navdata.NavGuidanceHub
 import io.mockk.coEvery
@@ -46,7 +45,6 @@ class HudControllerWayTest {
 
     @Before fun reset() {
         NavGuidanceHub.reset()
-        NavA11yFeed.enabled = false
         prefs().edit().clear().commit()
         shadowOf(context.packageManager).installPackage(
             PackageInfo().apply { packageName = "com.ts.car.someip.service" })
@@ -65,7 +63,6 @@ class HudControllerWayTest {
         time.close()
         NavGuidanceHub.reset()
         NavGuidanceHub.hudWay = 0
-        NavA11yFeed.enabled = false
     }
 
     private fun prefs() = context.getSharedPreferences(HudController.PREFS_NAME, Context.MODE_PRIVATE)

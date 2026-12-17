@@ -5,22 +5,29 @@ import com.dika.app.diagnostics.Trace
 import com.dika.app.diagnostics.TraceArea
 
 /** Unified guidance snapshot: ONE source of truth for both the HUD push loop and the
- *  voice agent's get_route_info. Written by NavA11yFeed (a11y thread) and the
- *  notification listener (binder thread), read from coroutines; hence @Synchronized
- *  writers and a @Volatile snapshot.
+ *  voice agent's get_route_info, read from coroutines; hence @Synchronized writers and a
+ *  @Volatile snapshot.
+ *
+ *  NO WRITER TODAY. Both feeds that filled it — the accessibility pump and the notification
+ *  mirror of the foreign navigator — were removed with that navigator, and
+ *  [NavPackages.GUIDANCE_SOURCES] is empty, so a snapshot always reads inactive. The hub stays
+ *  because every consumer is brand-neutral and already handles "no guidance": the HUD push loop,
+ *  the instrument-cluster card and the voice question all fall back instead of lying. Adding an
+ *  AMap reader that calls [update] / [updateFromNotification] revives the chain with no change
+ *  here — see [NavPackages.GUIDANCE_SOURCES] for what a head-unit dump has to supply first.
  *
  *  Semantics (donor-derived):
  *  - field-wise merge: a partial update never wipes known values;
  *  - active expires 90 s after the last update of any source;
  *  - speed limit has its own 30 s freshness (a limit sign must not outlive its road);
  *  - the maneuver has its own 30 s freshness (a passed turn must not outlive its balloon),
- *    counted only once a source spoke without a maneuver: silent sources expire nothing (#301);
+ *    counted only once a source spoke without a maneuver: silent sources expire nothing;
  *  - a read naming another next street without a maneuver of its own drops the held one at
- *    once (#294: a stale arrow outlived its street); a read without a street keeps it (#198);
+ *    once: a stale arrow must not outlive its street; a read without a street keeps it;
  *  - a read without a maneuver whose distance jumped up, by 50 m or more and to twice the held
- *    one or more, drops the held one at once too (#294); a rounding step never doubles it;
- *  - a Navigator-window read WITHOUT guidance widgets ends nothing, as in the donor: on some
- *    cars the window loses its widgets mid-route (issue #199), so only silence ends a route;
+ *    one or more, drops the held one at once too; a rounding step never doubles it;
+ *  - a navigator-window read WITHOUT guidance widgets ends nothing: on some cars the window
+ *    loses its widgets mid-route, so only silence ends a route;
  *  - a read whose widgets are there but carry no text keeps the route alive (keepAlive).
  *
  *  A route's start and end are one HUD trace line each, the end followed by one route-summary
@@ -400,14 +407,15 @@ object NavGuidanceHub {
     // Counters fed from outside the hub. Each counts only while a route is active, so a finished
     // route's counters stay as they were until the next route starts.
 
-    /** NavA11yFeed: a navigator read without guidance. */
+    /** A future accessibility reader: a navigator read without guidance. */
     @Synchronized
     fun countA11yNoGuidance() {
         maneuverExpiryArmed = true
         if (current.active) stats.a11yNoGuidance++
     }
 
-    /** NavA11yFeed: navigator events flow but no window can be read ([blind] true), or it reads again. */
+    /** A future accessibility reader: navigator events flow but no window can be read
+     *  ([blind] true), or it reads again. */
     @Synchronized
     fun a11yBlind(blind: Boolean, nowMs: Long = System.currentTimeMillis()) {
         a11yBlindNow = blind

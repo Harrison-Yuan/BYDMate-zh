@@ -506,9 +506,9 @@ class LogRecorder internal constructor(
             // only once READ_LOGS is granted AND the app process restarted - the daemon
             // runs under the shell uid), guidance feed transitions, grant self-heal.
             "dika_helper:*", "HelperBinderRx:*", "HudIconLoader:*",
-            "NavA11yFeed:*", "NavGuidanceHub:*", "GrantSelfHeal:*",
-            // Amap-channel wave: notification lane + parser tags.
-            "MediaSessionListener:*", "NaviNotifLane:*", "NaviNotifParser:*",
+            "NavGuidanceHub:*", "GrantSelfHeal:*",
+            // Amap-channel wave: the notification listener (music sessions foothold).
+            "MediaSessionListener:*",
             // Listener rebind (#325) and the time zone lock (#379).
             "NotifListenerRebind:*", "TimezoneLock:*",
             // Cluster music card: what the bridge decided and wrote.
@@ -584,7 +584,7 @@ class LogRecorder internal constructor(
             // Amap broadcast failures, the cluster frame and probe, the split engines, the
             // HUD text transliterator, the knob, steering heat, the network edge monitor, the
             // rule confirm overlay, the autostart worker, the crash log and the listener grant.
-            "NavA11yExtractor:*", "HudAmapBroadcaster:*", "HudAmapClusterLoop:*", "ClusterFrameUi7:*",
+            "HudAmapBroadcaster:*", "HudAmapClusterLoop:*", "ClusterFrameUi7:*",
             "Split37Engine:*", "NativeSplitLauncher:*", "HudTextSanitizer:*", "KnobPlayPause:*",
             "SteeringHeatChannel:*", "HudSwitchChannel:*", "SpoilerChannel:*", "WiperServiceChannel:*", "RearSeatHeatChannel:*", "BatteryPreheatChannel:*", "NetworkAvailMon:*", "ConfirmOverlay:*", "ServiceStartWorker:*",
             "CrashLog:*", "MediaSessionGrant:*",

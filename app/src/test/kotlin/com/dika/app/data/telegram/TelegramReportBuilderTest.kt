@@ -121,7 +121,7 @@ class TelegramReportBuilderTest {
                 "",
                 "⚠️ <b>Открыто: окно водителя</b>",
                 "",
-                "📍 <a href=\"https://yandex.ru/maps/?pt=27.560000,53.900000&amp;z=16&amp;l=map\">Открыть на карте</a>",
+                "📍 <a href=\"https://uri.amap.com/marker?position=27.560000,53.900000\">Открыть на карте</a>",
             ),
             report.text.lines(),
         )
@@ -269,15 +269,22 @@ class TelegramReportBuilderTest {
         assertEquals("🔋 Заряд &lt;&amp;&gt; <b>64%</b>", text.lines()[2])
     }
 
-    @Test fun `ru opens Yandex Maps, zh opens AMap, en opens Google Maps, with the ampersand escaped`() {
+    /** The link is AMap for every interface language — Yandex is not installed here and Google is
+     *  blocked — and only its caption follows the language. Minsk is outside China, so the GCJ-02
+     *  step passes the pair through untouched; the shift itself is covered by the round-trip test. */
+    @Test fun `every language opens the same amap link, only the caption is localized`() {
+        val link = "📍 <a href=\"https://uri.amap.com/marker?position=27.560000,53.900000\">"
         val ru = build(fields = setOf(ReportField.LOCATION), lang = "ru").text.lines().last()
-        assertTrue(ru, ru.startsWith("📍 <a href=\"https://yandex.ru/maps/?pt=27.560000,53.900000&amp;z=16&amp;l=map\">"))
-        // Minsk is outside China, so the GCJ-02 step passes the pair through untouched; the shift
-        // itself is covered by the round-trip test below.
         val zh = build(fields = setOf(ReportField.LOCATION), lang = "zh").text.lines().last()
-        assertTrue(zh, zh.startsWith("📍 <a href=\"https://uri.amap.com/marker?position=27.560000,53.900000\">"))
         val en = build(fields = setOf(ReportField.LOCATION), lang = "en").text.lines().last()
-        assertTrue(en, en.startsWith("📍 <a href=\"https://www.google.com/maps/search/?api=1&amp;query=53.900000,27.560000\">"))
+        listOf(ru, zh, en).forEach { assertTrue(it, it.startsWith(link)) }
+        // uri.amap.com takes the pair as LONGITUDE,LATITUDE and needs no escaped separator.
+        assertFalse("the link grew an ampersand or a language parameter", "&amp;" in ru || "lang" in ru)
+        assertEquals("Открыть на карте</a>", ru.removePrefix(link))
+        assertTrue(
+            "the caption follows the interface language while the link does not",
+            ru.removePrefix(link) != zh.removePrefix(link) && zh.removePrefix(link).endsWith("</a>"),
+        )
     }
 
     @Test fun `no trip at all is skipped`() {
@@ -495,9 +502,11 @@ class TelegramReportBuilderTest {
     @Test fun `no map link, no point, and own text that looks like one never gives a point`() {
         assertNull(TelegramReportBuilder.mapPoint(build(fields = setOf(ReportField.SOC)).text))
         assertNull(TelegramReportBuilder.mapPoint(build(inputs = inputs(location = null)).text))
-        val forged = "📍 <a href=\"https://yandex.ru/maps/?pt=1.000000,2.000000&amp;z=16\">x</a>"
+        // Forged in the shape mapUrl produces today: user text is escaped, so the 📍 block never
+        // appears as a marker the reporter would read a place out of.
+        val forged = "📍 <a href=\"https://uri.amap.com/marker?position=1.000000,2.000000\">x</a>"
         assertNull(TelegramReportBuilder.mapPoint(build(fields = setOf(ReportField.SOC), custom = forged).text))
-        assertNull(TelegramReportBuilder.mapPoint("<b>h</b>\n\n📍 <a href=\"https://yandex.ru/maps/?pt=1&amp;z=16\">x</a>"))
+        assertNull(TelegramReportBuilder.mapPoint("<b>h</b>\n\n📍 <a href=\"https://uri.amap.com/marker?position=1,2\">x</a>"))
         assertFalse(MapPoint(53.9, 27.56).toString().contains("53"))
     }
 

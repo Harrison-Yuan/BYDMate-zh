@@ -42,38 +42,6 @@ class SetupPresetPreviewGuardsTest {
         assertFalse(SetupField.BATTERY_CONSUMPTION_BAD in invertedValues)
     }
 
-    @Test fun `preview skips route_navigator when chosen navigator package is not installed`() {
-        val wazePreset = SetupPreset("Nav", mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("waze")))
-        val current = mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("yandex"))
-        val yandexOnlyEnv = SetupEnvironment(isPackageInstalled = { it == "ru.yandex.yandexnavi" })
-
-        val wazePreview = SetupPresetCodec.preview(wazePreset, current, yandexOnlyEnv)
-        assertTrue(SetupField.SYSTEM_ROUTE_NAVIGATOR in wazePreview.skippedFields)
-        assertTrue(wazePreview.applicableChanges.isEmpty())
-        assertTrue(SetupWarning.MissingPackage(SetupField.SYSTEM_ROUTE_NAVIGATOR, "com.waze") in wazePreview.warnings)
-
-        val mapsPreset = SetupPreset("Maps", mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("maps")))
-        val mapsAccepted = SetupPresetCodec.preview(
-            mapsPreset,
-            current,
-            SetupEnvironment(isPackageInstalled = { it == "ru.yandex.yandexmaps" }),
-        )
-        assertFalse(SetupField.SYSTEM_ROUTE_NAVIGATOR in mapsAccepted.skippedFields)
-        assertEquals(
-            listOf(SetupChange(SetupField.SYSTEM_ROUTE_NAVIGATOR, SetupValue.Str("yandex"), SetupValue.Str("maps"))),
-            mapsAccepted.applicableChanges,
-        )
-
-        val mapsSkipped = SetupPresetCodec.preview(mapsPreset, current, SetupEnvironment(isPackageInstalled = { false }))
-        assertTrue(SetupField.SYSTEM_ROUTE_NAVIGATOR in mapsSkipped.skippedFields)
-        assertTrue(mapsSkipped.applicableChanges.isEmpty())
-        assertTrue(
-            mapsSkipped.warnings.any {
-                it is SetupWarning.MissingPackage && it.field == SetupField.SYSTEM_ROUTE_NAVIGATOR
-            },
-        )
-    }
-
     @Test fun `preview skips blind_spot enabled true when camera or overlay permission is missing`() {
         val preset = SetupPreset("Blind", mapOf(SetupField.BLIND_SPOT_ENABLED to SetupValue.Bool(true)))
         val current = mapOf(SetupField.BLIND_SPOT_ENABLED to SetupValue.Bool(false))
@@ -178,18 +146,5 @@ class SetupPresetPreviewGuardsTest {
         val json = SetupPresetCodec.exportJson(preset, "4.6.0")
         val parsed = SetupPresetCodec.parse(json)
         assertTrue("Expected Ok for bracket-heavy preset name, got $parsed", parsed is SetupPresetParseResult.Ok)
-    }
-
-    @Test fun `preview accepts yandex navigator when only rustore package is installed`() {
-        val preset = SetupPreset("Nav", mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("yandex")))
-        val current = mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("dgis"))
-        val rustoreEnv = SetupEnvironment(isPackageInstalled = { it == "ru.yandex.yandexnavi.rustore" })
-
-        val preview = SetupPresetCodec.preview(preset, current, rustoreEnv)
-        assertFalse(SetupField.SYSTEM_ROUTE_NAVIGATOR in preview.skippedFields)
-        assertEquals(
-            listOf(SetupChange(SetupField.SYSTEM_ROUTE_NAVIGATOR, SetupValue.Str("dgis"), SetupValue.Str("yandex"))),
-            preview.applicableChanges,
-        )
     }
 }

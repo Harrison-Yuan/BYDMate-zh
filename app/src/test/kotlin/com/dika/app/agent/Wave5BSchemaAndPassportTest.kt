@@ -71,7 +71,7 @@ class Wave5BSchemaAndPassportTest {
     private val tripDao = mockk<TripDao>(relaxed = true)
     private val chargeDao = mockk<ChargeDao>(relaxed = true)
     private val dispatcher = mockk<ActionDispatcher>(relaxed = true)
-        .also { every { it.willOpenPinned(any()) } returns null }
+        .also { every { it.willOpenPinned(any()) } returns "com.byd.automap" }
     private val ruleDao = mockk<RuleDao>(relaxed = true)
     private val engine = mockk<AutomationEngine>(relaxed = true)
     private val places = mockk<PlaceRepository>(relaxed = true)
@@ -100,7 +100,7 @@ class Wave5BSchemaAndPassportTest {
         llmConnections = llmConnections,
     ).also {
         it.nowMs = { 1_000_000_000_000L }
-        it.naviForegroundCheck = { true }
+        it.pinnedForegroundCheck = { _, _ -> true }
         it.naviVerifyAttempts = 1
         it.naviVerifyIntervalMs = 1L
     }

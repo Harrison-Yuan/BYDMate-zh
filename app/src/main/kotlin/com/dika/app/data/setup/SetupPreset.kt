@@ -16,7 +16,7 @@ enum class SetupSection(val jsonKey: String) {
 }
 
 /**
- * Every share-safe setting carried by a setup preset (strictly 62 fields — zero secrets,
+ * Every share-safe setting carried by a setup preset (strictly 61 fields — zero secrets,
  * keys, tokens, personal addresses, tariffs, or hardware-bound positions/keycodes).
  */
 enum class SetupField(
@@ -89,10 +89,9 @@ enum class SetupField(
     SPLIT_NARROW_PKG(SetupSection.SPLIT, "narrow_pkg"),
     SPLIT_NARROW_SIDE(SetupSection.SPLIT, "narrow_side"),
 
-    // System (3)
+    // System (2)
     SYSTEM_KNOB_PLAY_PAUSE(SetupSection.SYSTEM, "knob_play_pause"),
     SYSTEM_ADB_RESTORE_ENABLED(SetupSection.SYSTEM, "adb_restore_enabled"),
-    SYSTEM_ROUTE_NAVIGATOR(SetupSection.SYSTEM, "route_navigator"),
 
     // Assistant (7)
     ASSISTANT_VOICE_LANGUAGE(SetupSection.ASSISTANT, "voice_language"),

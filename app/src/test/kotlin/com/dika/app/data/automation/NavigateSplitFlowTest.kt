@@ -161,7 +161,7 @@ class NavigateSplitFlowTest {
     }
 
     @Test
-    fun `2gis with go true - the intent goes out, nothing is pressed`() = runTest {
+    fun `an unreadable start button with go true - the intent goes out, nothing is pressed`() = runTest {
         val env = FakeEnv(pair = null)
 
         val result = NavigateSplitFlow(env).run(go = true, autoGoSupported = false)
@@ -169,7 +169,7 @@ class NavigateSplitFlowTest {
         assertTrue(result.success)
         assertEquals(1, env.sent)
         assertEquals(0, env.clicks)
-        assertTrue(env.log.contains("auto-go: 2gis не поддерживается"))
+        assertTrue(env.log.contains("auto-go: start button not readable on this navigator"))
     }
 
     @Test

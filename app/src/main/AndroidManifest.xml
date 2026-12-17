@@ -57,11 +57,6 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
-        <!-- ACTION_VIEW for navigate action (Yandex Navigator deep-link) -->
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="yandexnavi" />
-        </intent>
         <!-- AMap deep links: the package moves with the model year, so visibility is by scheme.
              NavigatorRegistry resolves "which app" from these; without them queryIntentActivities
              returns nothing and every Chinese unit would look like it has no map installed. -->

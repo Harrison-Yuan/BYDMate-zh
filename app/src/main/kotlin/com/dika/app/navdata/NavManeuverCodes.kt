@@ -1,10 +1,13 @@
 package com.dika.app.navdata
 
-/** Yandex Navigator maneuver -> GAODE code, three input forms: a11y balloon description,
- *  notification icon resource name, and back to a short Russian phrase for the voice agent.
- *  Ported from @rbgboost's YandexHUD (field-tested on DiLink 5); the RU phrase tables are
- *  kept verbatim, only camera/traffic-light paths were dropped. What those tables leave at 0
- *  goes to the competitors' dictionaries (Kom-DiKa, OpenBYD 2.5), mapped onto our codes. */
+/** The GAODE maneuver codes the HUD and the cluster card are drawn from, plus the vocabulary tables
+ *  that produced them. The tables are the Yandex half of that job — an a11y balloon description, a
+ *  notification icon resource name, a short Russian phrase for the voice agent — ported from
+ *  @rbgboost's YandexHUD (field-tested on DiLink 5), with the camera and traffic-light paths dropped
+ *  and what the tables left at 0 filled in from the competitors' dictionaries (Kom-DiKa, OpenBYD 2.5).
+ *  Nothing feeds them today: the Yandex reader is gone and AMap's window has not been mapped yet, so
+ *  the GAODE_* constants are the part a Chinese adapter reuses while the tables below are the shape
+ *  that adapter must produce. */
 @Suppress("TooManyFunctions") // one parser per input form and per dictionary
 object NavManeuverCodes {
     const val GAODE_LEFT = 1

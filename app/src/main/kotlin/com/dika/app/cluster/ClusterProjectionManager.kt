@@ -126,7 +126,7 @@ object ClusterProjectionManager {
     // (MIN_SCALE_PCT..MAX, default 100 = 1:1). Tunes what the projected app renders INSIDE the
     // window — how big the UI is and how much map fits — independent of the window size/position.
     const val KEY_SCALE_PCT = "scale_pct"
-    // App to project onto the cluster (default Yandex Navi). Label is cached only for the settings row.
+    // App to project onto the cluster (default: the unit's stock map). Label is cached only for the settings row.
     const val KEY_TARGET_PACKAGE = "target_package"
     const val KEY_TARGET_LABEL = "target_label"
     // Last VirtualDisplay id we created. Persisted so a fresh app process can release the display
@@ -916,7 +916,7 @@ object ClusterProjectionManager {
         return prefs.getBoolean(KEY_DIRECT_PROJECTION, false)
     }
 
-    /** Package to project — user-selectable in settings, defaults to Yandex Navi. */
+    /** Package to project — user-selectable in settings, defaults to the unit's stock map. */
     private fun targetPackage(context: Context): String =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_TARGET_PACKAGE, NAVI_PACKAGE) ?: NAVI_PACKAGE
@@ -1982,8 +1982,8 @@ object ClusterProjectionManager {
     /**
      * Creates the projection VirtualDisplay, preferring PUBLIC flags: accessibility ignores
      * private virtual displays (confirmed on-car 2026-07-15: display 9 missing from
-     * mWindowsForAccessibilityObserver), which blinds findNavigatorRoot()/NavA11yFeed —
-     * get_route_info and the HUD feed — whenever the Navigator is projected. A PUBLIC display
+     * mWindowsForAccessibilityObserver), which blinds findNavigatorRoot() — the navigator window
+     * read behind get_route_info and the HUD feed — whenever the map is projected. A PUBLIC display
      * is a11y-tracked. The firmware may reject PUBLIC for the shell uid (AOSP wants
      * CAPTURE_VIDEO_OUTPUT, which shell lacks); fall back to the field-tested private
      * flags (OpenBYD) so projection itself works either way.

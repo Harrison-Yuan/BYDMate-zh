@@ -106,7 +106,7 @@ class WidgetPreferences(private val prefs: SharedPreferences) {
 
     /**
      * When true, the LEFT third of the widget launches the configured app
-     * (default Yandex Navigator). The rest opens DiKa. When false, a tap
+     * (default: the unit's stock map). The rest opens DiKa. When false, a tap
      * anywhere opens DiKa — historical behaviour.
      */
     fun isLeftTapZoningEnabled(): Boolean =

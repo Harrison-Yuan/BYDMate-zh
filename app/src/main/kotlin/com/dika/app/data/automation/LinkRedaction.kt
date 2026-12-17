@@ -10,11 +10,11 @@ import java.net.URISyntaxException
  */
 internal object LinkRedaction {
 
-    // A link (scheme://…), a bare navigator, map or phone URI (geo:, yandexnavi:, tel:…) or an
-    // intent's data (dat=…).
+    // A link (scheme://…), a bare map or phone URI (geo:, tel:…) or an intent's data (dat=…).
+    // The AMap dialects (bydautomap://, androidamap://, amapuri://) are caught by the scheme:// form.
     private val URI_LIKE = Regex(
         """\bdat=\S+|[A-Za-z][A-Za-z0-9+.\-]*://\S+|""" +
-            """\b(?:geo|yandexnavi|yandexmaps|dgis|tel|sms|smsto|mailto|intent|content|file):\S+""",
+            """\b(?:geo|tel|sms|smsto|mailto|intent|content|file):\S+""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -30,7 +30,7 @@ internal object LinkRedaction {
 
     // The dispatcher's own labels whose whole value is a number or a place.
     private val PHONE_LABELS = setOf("dial")
-    private val COORD_LABELS = setOf("navigate", "navigate_show", "navigate_maps", "navigate_maps_show")
+    private val COORD_LABELS = setOf("navigate", "navigate_show")
     private val LABEL = Regex("""^([a-z_]+):(.*)$""", RegexOption.DOT_MATCHES_ALL)
 
     private val PHONE_SCHEMES = setOf("tel", "sms", "smsto")

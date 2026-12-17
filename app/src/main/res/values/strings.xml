@@ -260,7 +260,7 @@
     <string name="settings_widget_left_tap_zoning_label">Зонирование тапов</string>
     <string name="settings_widget_left_tap_zoning_description">Левая 1/3 - открывает выбранное приложение; остальное - DiKa.</string>
     <string name="settings_widget_left_tap_label">Приложение для левого тапа</string>
-    <string name="settings_widget_left_tap_description">По умолчанию Яндекс.Навигатор. Если приложение удалено, тап не сработает.</string>
+    <string name="settings_widget_left_tap_description">По умолчанию штатная карта Amap. Если приложение удалено, тап не сработает.</string>
     <string name="settings_widget_buttons_label">Кнопки на виджете</string>
     <string name="settings_widget_buttons_description">Один тап по виджету выдвигает 4 кнопки, двойной тап открывает DiKa. Кнопка запускает правило с триггером «Нажатие кнопки».</string>
 
@@ -536,7 +536,7 @@
     <string name="automation_action_hazard_on_hint">Выключается только действием «Аварийка: выключить». Добавьте его после паузы. Для заднего хода нужны два правила: «Передача = R» и «Передача не R».</string>
     <string name="automation_action_yandex_music">Яндекс.Музыка</string>
     <string name="automation_action_call">Звонок</string>
-    <string name="automation_action_navigate">Маршрут в Я.Навигаторе</string>
+    <string name="automation_action_navigate">Маршрут в Amap</string>
     <string name="automation_action_url">Открыть URL</string>
     <string name="automation_action_delay">Пауза</string>
     <string name="automation_action_media_volume">Громкость медиа</string>
@@ -605,7 +605,7 @@
     <string name="automation_call_auto_dial_hint">Без нажатия зелёной кнопки</string>
 
     <!-- Navigate edit dialog -->
-    <string name="automation_navigate_dialog_title">Маршрут в Я.Навигаторе</string>
+    <string name="automation_navigate_dialog_title">Маршрут в Amap</string>
     <string name="automation_navigate_no_places_hint">Сначала добавьте место кнопкой «Места» вверху экрана</string>
     <string name="automation_navigate_pick_place_placeholder">Выберите место…</string>
 
@@ -1303,7 +1303,7 @@
     <string name="automation_setting_play_sound">Выполнять со звуком</string>
     <string name="auto_act_launch_app">Запуск приложения</string>
     <string name="auto_act_call">Звонок</string>
-    <string name="auto_act_navigate">Маршрут в Я.Навигаторе</string>
+    <string name="auto_act_navigate">Маршрут в Amap</string>
     <string name="auto_act_open_url">Открыть URL</string>
     <string name="auto_act_yandex_music">Яндекс.Музыка</string>
     <string name="auto_msg_media_volume_missing">Действие #%1$d: уровень громкости не задан</string>
@@ -1426,13 +1426,6 @@
     <string name="settings_persona_kind_reindeer">Добрый Олень</string>
     <string name="settings_agent_gender_male">Мужской</string>
     <string name="settings_agent_gender_female">Женский</string>
-    <string name="settings_route_navigator_label">Навигатор для маршрутов</string>
-    <string name="settings_route_navigator_yandex">Яндекс Навигатор</string>
-    <string name="settings_route_navigator_dgis">2ГИС</string>
-    <string name="settings_route_navigator_maps">Яндекс Карты</string>
-    <string name="settings_route_navigator_waze">Waze</string>
-    <string name="settings_route_navigator_amap">Amap (高德地图)</string>
-    <string name="settings_route_navigator_hint">Какое приложение открывать для маршрутов и поиска на карте</string>
     <string name="settings_agent_memory_title">Память о водителе</string>
     <string name="settings_agent_memory_hint">Агент запоминает имя и устойчивые предпочтения, когда вы ему об этом говорите. Скажите «забудь …», чтобы убрать один факт</string>
     <string name="settings_agent_memory_empty">Пока ничего не запомнено</string>
@@ -1519,7 +1512,7 @@
     <string name="settings_hud_status_on">Передача на HUD активна</string>
     <string name="settings_hud_status_bind_failed">Не удалось подключиться к шине SOME/IP</string>
     <string name="settings_hud_status_cluster_only">HUD в этой машине нет: подсказки идут в штатную карточку навигации на приборке</string>
-    <string name="settings_hud_hint">Нужна комплектация с проекционным дисплеем. Данные берутся из окна Яндекс Навигатора</string>
+    <string name="settings_hud_hint">Нужна комплектация с проекционным дисплеем. Данные берутся из окна навигатора, читалка окон Amap ещё не готова</string>
     <string name="settings_hud_mode_title">Способ вывода на стекло</string>
     <string name="settings_hud_mode_1">Способ 1</string>
     <string name="settings_hud_mode_2">Способ 2</string>
@@ -1579,7 +1572,6 @@
     <string name="split_picker_title_narrow">Выберите приложение для узкой панели (1/3)</string>
     <string name="split_freeform_reboot_hint">Разделение экрана включится после перезагрузки машины</string>
     <string name="split_freeform_unsupported_hint">Разделение экрана недоступно на прошивке этой машины</string>
-    <string name="navigate_maps_shortcut_failed">Карты не приняли маршрут: добавьте Место «Дом» или «Работа» в DiKa</string>
     <string name="split_launch_failed">Не удалось запустить разделение экрана</string>
     <string name="split_launch_failed_adb">Не удалось запустить разделение экрана: требуется разблокированный ADB</string>
     <!-- Automation action: split_screen -->
@@ -1839,7 +1831,6 @@
     <string name="automation_import_nav_search">поиск «%1$s»</string>
     <string name="automation_import_nav_show">только показать точку</string>
     <string name="automation_import_nav_go">сразу «Поехали»</string>
-    <string name="automation_import_nav_maps">в Яндекс Картах</string>
     <string name="automation_import_minimize">затем свернуть</string>
     <string name="help_badge_content_description">Подсказка</string>
 
@@ -1875,10 +1866,7 @@
     <string name="dispatch_media_key_invalid">Неизвестная команда плеера</string>
     <string name="dispatch_media_key_failed">Плеер не принял команду: %1$s</string>
     <string name="dispatch_phone_missing">phone не задан</string>
-    <string name="dispatch_dgis_fallback">2ГИС не установлен, открыт Яндекс Навигатор</string>
-    <string name="dispatch_maps_fallback">Яндекс Карты не установлены, открыт Яндекс Навигатор</string>
-    <string name="dispatch_waze_fallback">Waze не установлен, открыт Яндекс Навигатор</string>
-    <string name="dispatch_amap_fallback">Карты Amap не найдено, открыт Яндекс Навигатор</string>
+    <string name="dispatch_amap_fallback">Карт Amap не найдено, маршрут открыт в системной карте</string>
     <string name="dispatch_shortcut_unknown">неизвестный shortcut: %1$s</string>
     <string name="dispatch_coords_missing">lat/lon не заданы</string>
     <string name="dispatch_url_missing">url не задан</string>

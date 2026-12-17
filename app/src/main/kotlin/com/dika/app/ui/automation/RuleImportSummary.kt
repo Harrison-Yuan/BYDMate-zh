@@ -6,7 +6,6 @@ import com.dika.app.data.automation.ActionDispatcher
 import com.dika.app.data.automation.AutomationEngine
 import com.dika.app.data.automation.OneShotTrigger
 import com.dika.app.data.automation.PowerOffWiperRule
-import com.dika.app.data.automation.RouteNavigatorUris
 import com.dika.app.data.automation.ScheduleSpec
 import com.dika.app.data.automation.SharedRule
 import com.dika.app.data.local.entity.ActionDef
@@ -236,11 +235,10 @@ private fun navigateDetail(json: JSONObject, lc: Context, autoGo: (JSONObject) -
     val flags = listOfNotNull(
         lc.getString(R.string.automation_import_nav_show)
             .takeIf { shortcut == null && query == null && json.optBoolean("show", false) },
-        // A route the dispatcher cannot press «Поехали» on (Maps, 2GIS) is still a route: no flag.
+        // A route whose start button cannot be read (no AMap window structure yet) is still a
+        // route: no flag. An `app` left in an imported rule is ignored — it selects nothing.
         lc.getString(R.string.automation_import_nav_go)
             .takeIf { autoGo(json) },
-        lc.getString(R.string.automation_import_nav_maps)
-            .takeIf { json.optString("app").trim().equals(RouteNavigatorUris.MAPS, ignoreCase = true) },
     )
     return (listOf(target) + flags).joinToString(", ")
 }

@@ -114,7 +114,7 @@ class TelegramReporterLocationTest {
         val (message, point) = calls()
         assertEquals("/bottok/sendMessage", message.path)
         val link = form(message)["text"]!!.lines().last()
-        assertTrue(link, link.startsWith("📍 <a href=\"https://yandex.ru/maps/?pt=27.560000,53.900000&amp;z=16&amp;l=map\">"))
+        assertTrue(link, link.startsWith("📍 <a href=\"https://uri.amap.com/marker?position=27.560000,53.900000\">"))
         assertEquals("/bottok/sendLocation", point.path)
         assertEquals(
             mapOf("chat_id" to "555", "latitude" to "53.900000", "longitude" to "27.560000", "disable_notification" to "true"),
@@ -122,12 +122,13 @@ class TelegramReporterLocationTest {
         )
     }
 
-    @Test fun `the point matches a Google link too, west and south included`() = runBlocking {
+    @Test fun `the native point matches the amap link too, west and south included`() = runBlocking {
         reporter.language = { "en" }
         place(-22.906847 to -43.172897)
         assertEquals(TelegramReporter.SendResult.Sent, report())
         val (message, point) = calls()
-        assertTrue(form(message)["text"]!!.contains("query=-22.906847,-43.172897"))
+        // uri.amap.com wants LONGITUDE,LATITUDE; Rio is outside China, so GCJ-02 passes it through.
+        assertTrue(form(message)["text"]!!.contains("position=-43.172897,-22.906847"))
         val fields = form(point) // the body reads once
         assertEquals("-22.906847", fields["latitude"])
         assertEquals("-43.172897", fields["longitude"])

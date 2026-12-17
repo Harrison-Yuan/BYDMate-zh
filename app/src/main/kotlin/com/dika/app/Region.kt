@@ -1,6 +1,5 @@
 package com.dika.app
 
-import com.dika.app.data.automation.RouteNavigatorUris
 import com.dika.app.navdata.NavPackages
 
 /**
@@ -8,16 +7,21 @@ import com.dika.app.navdata.NavPackages
  *
  * The upstream project targets Russian and Belarusian owners; this build is for Chinese owners and
  * does not attempt to serve anyone else. Most values below are a DEFAULT, never a restriction: the
- * Yandex/2GIS/Waze deep links and the other assistant languages all stay in the app and stay
- * selected-able, because deleting them buys nothing (the speech models are downloaded at runtime,
- * not bundled) and keeping them is what lets this fork still pull upstream commits.
+ * assistant languages other than the interface default all stay selectable, because deleting them
+ * buys nothing (the speech models are downloaded at runtime, not bundled) and keeping them is what
+ * lets this fork still pull upstream commits.
  *
- * The interface language is the exception: only Chinese and English are offered, so the four other
- * upstream translations are gone from the picker rather than merely unfavoured.
+ * The navigation deep links are the exception: the foreign ones (Yandex Navigator, Yandex Maps,
+ * 2GIS, Waze) are gone, because no Chinese DiLink unit has those apps and every one of them needed
+ * its own URI dialect. What is left is the AMap family, resolved per unit by
+ * [com.dika.app.navdata.NavigatorRegistry].
+ *
+ * The interface language is the other exception: only Chinese and English are offered, so the four
+ * other upstream translations are gone from the picker rather than merely unfavoured.
  *
  * They live in one file on purpose. Scattered across SettingsRepository, ActionDispatcher and the
  * widget code, these choices drift apart and quietly combine into broken pairs — a Chinese default
- * language next to a Yandex default navigator makes "导航回家" launch an app the car does not have.
+ * language next to a foreign default navigator makes "导航回家" launch an app the car does not have.
  * A single file also concentrates every upstream merge conflict in one place.
  */
 object Region {
@@ -47,15 +51,12 @@ object Region {
      */
     const val DC_TARIFF = "1.60"
 
-    /** «Навигатор для маршрутов» / 路线导航应用 of a fresh install. Resolved to a real package at
-     *  launch by [com.dika.app.navdata.NavigatorRegistry], so BYD's build and AMap Auto both work. */
-    const val ROUTE_NAVIGATOR = RouteNavigatorUris.AMAP
-
     /**
      * App the instrument-cluster projection moves to the cluster display, and the app the widget's
      * left tap opens. Projection only relocates a window — it reads no guidance data — so pointing it
-     * at BYD's map works today; the HUD's turn arrows still do not, because the guidance reader is
-     * gated on NavPackages.GUIDANCE_SOURCES (Yandex-only until a head-unit dump supplies AMap's ids).
+     * at BYD's map works today. The HUD's turn arrows do not: their source is
+     * [com.dika.app.navdata.NavPackages.GUIDANCE_SOURCES], which is empty until a head-unit dump
+     * supplies AMap's window structure.
      */
     val PROJECTION_TARGET_PACKAGE = NavPackages.STOCK_MAP_PACKAGE
 

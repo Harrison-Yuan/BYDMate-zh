@@ -10,12 +10,9 @@ internal object LogcatLineFilter {
 
     private const val ACTIVITY_MANAGER = "/ActivityManager("
 
-    /** Packages whose ActivityManager lines are kept: ours and the navigators the app reads. */
+    /** Packages whose ActivityManager lines are kept: ours and the navigator the app drives. */
     private val PACKAGES = listOf(
         "com.dika",
-        "ru.yandex.yandexnavi",
-        "ru.yandex.yandexmaps",
-        "ru.dublgis",
         // Chinese units run BYD's AMap build or a standalone AMap Auto; both are the navigator here.
         "com.byd.automap",
         "com.byd.launchermap",

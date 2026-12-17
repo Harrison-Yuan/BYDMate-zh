@@ -278,8 +278,6 @@ data class SettingsUiState(
     val seasonalPersonasUnlocked: Boolean = false,
     val agentGender: String = "m",
     val voiceLanguage: String = VoiceLanguage.DEFAULT.code,
-    /** #190: which map app the navigate action opens (yandex / dgis / maps / waze / amap). */
-    val routeNavigator: String = com.dika.app.Region.ROUTE_NAVIGATOR,
     /** Long-term facts the agent remembered about the driver (DriverMemory). */
     val agentMemoryFacts: List<String> = emptyList(),
     val agentMemorySlots: Map<com.dika.app.agent.DriverMemory.Slot, String> = emptyMap(),
@@ -600,15 +598,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val seasonalPersonasUnlocked = com.dika.app.voice.SeasonalPersonaUnlock.isUnlocked(appContext)
             val agentGender = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getString("agent_gender", "m") ?: "m"
-            val routeNavigator = com.dika.app.data.automation.RouteNavigatorUris.normalize(
-                appContext.getSharedPreferences(
-                    com.dika.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
-                // An install that never chose one gets this fork's region navigator; normalize keeps
-                // its own null fallback on Yandex so a stored garbage value still resolves upstream-safe.
-                ).getString(
-                    com.dika.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR,
-                    com.dika.app.Region.ROUTE_NAVIGATOR,
-                ))
 
             val connections = readConnectionSettings()
 
@@ -646,7 +635,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     seasonalPersonasUnlocked = seasonalPersonasUnlocked,
                     agentGender = agentGender,
                     voiceLanguage = voiceLanguage.code,
-                    routeNavigator = routeNavigator,
                     agentMemoryFacts = driverMemory.facts(),
                     agentMemorySlots = driverMemory.slots(),
                     agentMemoryEntries = driverMemory.entries(),
@@ -1585,21 +1573,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         val persona = voicePrefs.getString("agent_persona", null) ?: AgentPersona.NAVIGATOR.id
         val unlocked = com.dika.app.voice.SeasonalPersonaUnlock.isUnlocked(appContext)
         _uiState.update { it.copy(agentPersona = persona, seasonalPersonasUnlocked = unlocked) }
-    }
-
-    /**
-     * Picks the map app the navigate action opens (#190, #200): "yandex" (default), "dgis" or "maps".
-     * Persisted in the same SharedPreferences("voice") file as the other agent settings, which
-     * is where [com.dika.app.data.automation.ActionDispatcher] reads it on every route.
-     */
-    fun setRouteNavigator(value: String) {
-        val normalized = com.dika.app.data.automation.RouteNavigatorUris.normalize(value)
-        _uiState.update { it.copy(routeNavigator = normalized) }
-        appContext.getSharedPreferences(
-            com.dika.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
-        ).edit()
-            .putString(com.dika.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, normalized)
-            .apply()
     }
 
     /**

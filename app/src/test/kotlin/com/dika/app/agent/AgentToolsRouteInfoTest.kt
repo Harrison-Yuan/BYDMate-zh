@@ -12,9 +12,6 @@ import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.domain.battery.BatteryStateRepository
 import com.dika.app.domain.calculator.RangeCalculator
 import com.dika.app.domain.calculator.RangeEstimate
-import com.dika.app.media.NaviNotificationParser
-import com.dika.app.media.NaviRouteHolder
-import com.dika.app.media.NaviScreenReader
 import com.dika.app.navdata.NavGuidance
 import com.dika.app.navdata.NavGuidanceHub
 import com.dika.app.voice.VoiceGate
@@ -30,6 +27,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/**
+ * «导航还有多久» reads [NavGuidanceHub] and nothing else: the notification and window parses this
+ * tool used to merge belonged to the foreign guidance source that is gone. With no writer the hub
+ * always reads inactive, so the honest answer is the error — and these tests pin both halves of
+ * that contract, the fields a live hub produces and the refusal when there is none.
+ */
 class AgentToolsRouteInfoTest {
 
     private val gate = mockk<VoiceGate>(relaxed = true)
@@ -61,77 +64,88 @@ class AgentToolsRouteInfoTest {
         openRouterClient = openRouterClient,
         settingsRepository = settingsRepository,
         context = context,
-    ).also { it.nowMs = { 1_000_000_000_000L } }
-
-    private fun fullScreen() = NaviScreenReader.ScreenInfo(
-        speedLimit = "60",
-        exitNumber = null,
-        maneuverDistance = "250 м",
-        remainingDistance = "28 км",
-        remainingTime = "27 мин",
-        arrivalTime = "10:10",
-        street = "ул. Качаны",
-    )
+    ).also { it.nowMs = { T0 } }
 
     @Before
     @After
-    fun resetHolder() {
-        NaviRouteHolder.clear(NaviRouteHolder.NAVI_PACKAGE)
+    fun resetHub() {
         NavGuidanceHub.reset()
     }
 
-    @Test fun get_route_info_errors_when_holder_empty() = runTest {
+    @Test fun get_route_info_errors_when_the_hub_is_empty() = runTest {
         val out = JSONObject(tools().execute(AgentToolCall("1", "get_route_info", "{}")))
         assertTrue(out.has("error"))
     }
 
-    @Test fun get_route_info_returns_parsed_and_raw_fields() = runTest {
-        NaviRouteHolder.update(
-            NaviRouteHolder.NAVI_PACKAGE, "5 км", "Через 300 м направо", null,
-            1_000_000_000_000L - 3 * 60_000L,
-            NaviNotificationParser.Parsed(
-                maneuver = "направо", maneuverResource = "notification_right_sdl",
-                distance = "300 м", street = "улица Ленина", bigTexts = listOf("18:40", "42 км"),
-            ),
+    /** A hub older than the route timeout is not a route: the tool must say so rather than read out
+     *  the last maneuver it happened to hold. */
+    @Test fun `stale hub is not reported as guidance`() = runTest {
+        NavGuidanceHub.update(
+            NavGuidance(maneuverGaode = 2, distanceMeters = 300),
+            NavGuidanceHub.Source.A11Y,
+            nowMs = T0 - NavGuidanceHub.ACTIVE_TIMEOUT_MS - 1,
         )
         val out = JSONObject(tools().execute(AgentToolCall("1", "get_route_info", "{}")))
+        assertTrue(out.has("error"))
+    }
+
+    @Test fun `a live hub gives the maneuver, street and limit with its age`() = runTest {
+        NavGuidanceHub.update(
+            NavGuidance(maneuverGaode = 2, distanceMeters = 300, road = "пр. Мира", speedLimit = 60),
+            NavGuidanceHub.Source.A11Y,
+            nowMs = T0 - 30_000L,
+        )
+        val out = JSONObject(tools().execute(AgentToolCall("1", "get_route_info", "{}")))
+        assertFalse(out.has("error"))
         assertEquals("направо", out.getString("maneuver"))
         assertEquals("300 м", out.getString("maneuver_distance"))
-        assertEquals("улица Ленина", out.getString("street"))
-        assertEquals("18:40", out.getJSONArray("route_lines").getString(0))
-        assertEquals("5 км", out.getString("raw_title"))
-        assertEquals(3, out.getLong("age_min"))
+        assertEquals("пр. Мира", out.getString("street"))
+        assertEquals("60", out.getString("speed_limit"))
+        assertEquals(30L, out.getLong("hub_age_sec"))
         assertTrue(out.has("note"))
-        assertFalse(out.has("maneuver_icon"))
     }
 
-    @Test fun `get_route_info exposes maneuver_icon when icon is unknown`() = runTest {
-        NaviRouteHolder.update(
-            NaviRouteHolder.NAVI_PACKAGE, "5 км", null, null,
-            1_000_000_000_000L,
-            NaviNotificationParser.Parsed(
-                maneuver = null, maneuverResource = "notification_right_sdl",
-                distance = "350 м", street = null, bigTexts = emptyList(),
-            ),
+    @Test fun `the hub gives the remaining distance and time`() = runTest {
+        NavGuidanceHub.update(
+            NavGuidance(maneuverGaode = 2, distanceMeters = 300, road = "пр. Мира",
+                etaSeconds = 3900, totalDistMeters = 12_000),
+            NavGuidanceHub.Source.A11Y,
+            nowMs = T0 - 30_000L,
         )
         val out = JSONObject(tools().execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertEquals("notification_right_sdl", out.getString("maneuver_icon"))
-        assertFalse(out.has("maneuver"))
+        assertEquals("12.0 км", out.getString("remaining_distance"))
+        assertEquals("1 ч 05 мин", out.getString("remaining_time"))
     }
 
-    @Test fun get_route_info_extras_only_fallback_keeps_raw_fields() = runTest {
-        NaviRouteHolder.update(
-            NaviRouteHolder.NAVI_PACKAGE, "5 км", "Через 300 м направо", null,
-            1_000_000_000_000L,
+    @Test fun `short remaining time is formatted in minutes`() = runTest {
+        NavGuidanceHub.update(
+            NavGuidance(maneuverGaode = 2, distanceMeters = 300, etaSeconds = 600, totalDistMeters = 500),
+            NavGuidanceHub.Source.A11Y,
+            nowMs = T0,
         )
         val out = JSONObject(tools().execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertEquals("5 км", out.getString("raw_title"))
+        assertEquals("10 мин", out.getString("remaining_time"))
+        assertEquals("500 м", out.getString("remaining_distance"))
+    }
+
+    /** An unrecognised maneuver code simply leaves the field out; nothing is invented for it. */
+    @Test fun `a maneuver the tables do not name leaves the field out`() = runTest {
+        NavGuidanceHub.update(
+            NavGuidance(maneuverGaode = 999, distanceMeters = 300),
+            NavGuidanceHub.Source.A11Y,
+            nowMs = T0,
+        )
+        val out = JSONObject(tools().execute(AgentToolCall("1", "get_route_info", "{}")))
+        assertFalse(out.has("error"))
         assertFalse(out.has("maneuver"))
+        assertEquals("300 м", out.getString("maneuver_distance"))
     }
 
     @Test fun get_route_info_appends_soc_and_range() = runTest {
-        NaviRouteHolder.update(
-            NaviRouteHolder.NAVI_PACKAGE, "5 км", null, null, 1_000_000_000_000L,
+        NavGuidanceHub.update(
+            NavGuidance(maneuverGaode = 2, distanceMeters = 300, etaSeconds = 600, totalDistMeters = 5_000),
+            NavGuidanceHub.Source.A11Y,
+            nowMs = T0,
         )
         val t = tools()
         every { gate.vehicleSnapshot() } returns AgentToolsReadTest.snapshot(soc = 80, totalElec = 1234.5)
@@ -142,144 +156,7 @@ class AgentToolsRouteInfoTest {
         assertEquals(320, out.getInt("range_km"))
     }
 
-    @Test fun `get_route_info from screen when holder is empty`() = runTest {
-        val t = tools()
-        t.naviScreenProvider = { fullScreen() }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertFalse(out.has("error"))
-        assertFalse(out.has("maneuver"))
-        assertFalse(out.has("raw_title"))
-        assertEquals("250 м", out.getString("maneuver_distance"))
-        assertEquals("28 км", out.getString("remaining_distance"))
-        assertEquals("27 мин", out.getString("remaining_time"))
-        assertEquals("10:10", out.getString("arrival_time"))
-        assertEquals("ул. Качаны", out.getString("street"))
-        assertEquals("60", out.getString("speed_limit"))
-        assertEquals(0L, out.getLong("age_min"))
-    }
-
-    @Test fun `notification street wins over screen street`() = runTest {
-        NaviRouteHolder.update(
-            NaviRouteHolder.NAVI_PACKAGE, "5 км", null, null,
-            1_000_000_000_000L,
-            NaviNotificationParser.Parsed(
-                maneuver = null, maneuverResource = null,
-                distance = null, street = "улица Ленина", bigTexts = emptyList(),
-            ),
-        )
-        val t = tools()
-        t.naviScreenProvider = { fullScreen() }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertEquals("улица Ленина", out.getString("street"))
-        assertEquals("28 км", out.getString("remaining_distance"))
-    }
-
-    @Test fun `screen provider throws - notification fields still returned`() = runTest {
-        NaviRouteHolder.update(
-            NaviRouteHolder.NAVI_PACKAGE, "5 км", null, null,
-            1_000_000_000_000L,
-            NaviNotificationParser.Parsed(
-                maneuver = "прямо", maneuverResource = null,
-                distance = "500 м", street = "пр. Мира", bigTexts = emptyList(),
-            ),
-        )
-        val t = tools()
-        t.naviScreenProvider = { throw RuntimeException("a11y tree unavailable") }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertFalse(out.has("error"))
-        assertEquals("прямо", out.getString("maneuver"))
-        assertEquals("500 м", out.getString("maneuver_distance"))
-        assertEquals("пр. Мира", out.getString("street"))
-    }
-
-    @Test fun `hub numerics fill gaps when notification and screen are gone`() = runTest {
-        NavGuidanceHub.update(
-            NavGuidance(maneuverGaode = 2, distanceMeters = 300, road = "пр. Мира", speedLimit = 60),
-            NavGuidanceHub.Source.A11Y,
-            nowMs = 1_000_000_000_000L - 30_000L,
-        )
-        val t = tools()
-        t.naviScreenProvider = { null }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertFalse(out.has("error"))
-        assertEquals("направо", out.getString("maneuver"))
-        assertEquals("300 м", out.getString("maneuver_distance"))
-        assertEquals("пр. Мира", out.getString("street"))
-        assertEquals("60", out.getString("speed_limit"))
-        assertEquals(30L, out.getLong("hub_age_sec"))
-    }
-
-    @Test fun `stale hub does not rescue empty sources`() = runTest {
-        NavGuidanceHub.update(
-            NavGuidance(maneuverGaode = 2, distanceMeters = 300),
-            NavGuidanceHub.Source.A11Y,
-            nowMs = 1_000_000_000_000L - NavGuidanceHub.ACTIVE_TIMEOUT_MS - 1,
-        )
-        val t = tools()
-        t.naviScreenProvider = { null }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertTrue(out.has("error"))
-    }
-
-    @Test fun `notification fields win over hub`() = runTest {
-        NavGuidanceHub.update(
-            NavGuidance(maneuverGaode = 1, distanceMeters = 999, road = "хаб-улица"),
-            NavGuidanceHub.Source.A11Y,
-            nowMs = 1_000_000_000_000L - 5_000L,
-        )
-        NaviRouteHolder.update(
-            NaviRouteHolder.NAVI_PACKAGE, "5 км", null, null,
-            1_000_000_000_000L,
-            NaviNotificationParser.Parsed(
-                maneuver = "направо", maneuverResource = null,
-                distance = "300 м", street = "улица Ленина", bigTexts = emptyList(),
-            ),
-        )
-        val t = tools()
-        t.naviScreenProvider = { null }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertEquals("направо", out.getString("maneuver"))
-        assertEquals("300 м", out.getString("maneuver_distance"))
-        assertEquals("улица Ленина", out.getString("street"))
-    }
-
-    @Test fun `hub fills remaining distance and time when screen is gone`() = runTest {
-        NavGuidanceHub.update(
-            NavGuidance(maneuverGaode = 2, distanceMeters = 300, road = "пр. Мира",
-                etaSeconds = 3900, totalDistMeters = 12_000),
-            NavGuidanceHub.Source.A11Y,
-            nowMs = 1_000_000_000_000L - 30_000L,
-        )
-        val t = tools()
-        t.naviScreenProvider = { null }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertEquals("12.0 км", out.getString("remaining_distance"))
-        assertEquals("1 ч 05 мин", out.getString("remaining_time"))
-    }
-
-    @Test fun `screen remaining fields win over hub`() = runTest {
-        NavGuidanceHub.update(
-            NavGuidance(maneuverGaode = 2, distanceMeters = 300, etaSeconds = 3900, totalDistMeters = 12_000),
-            NavGuidanceHub.Source.A11Y,
-            nowMs = 1_000_000_000_000L - 5_000L,
-        )
-        val t = tools()
-        t.naviScreenProvider = { fullScreen() }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertEquals("28 км", out.getString("remaining_distance"))
-        assertEquals("27 мин", out.getString("remaining_time"))
-    }
-
-    @Test fun `short remaining time formatted in minutes`() = runTest {
-        NavGuidanceHub.update(
-            NavGuidance(maneuverGaode = 2, distanceMeters = 300, etaSeconds = 600, totalDistMeters = 500),
-            NavGuidanceHub.Source.A11Y,
-            nowMs = 1_000_000_000_000L,
-        )
-        val t = tools()
-        t.naviScreenProvider = { null }
-        val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertEquals("10 мин", out.getString("remaining_time"))
-        assertEquals("500 м", out.getString("remaining_distance"))
+    private companion object {
+        const val T0 = 1_000_000_000_000L
     }
 }

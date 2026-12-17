@@ -1,38 +1,33 @@
 package com.dika.app.data.automation
 
+import com.dika.app.navdata.NavPackages
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/** «Открой навигатор» tries the chosen app first and the Yandex Navigator last (#416). */
+/**
+ * «Открой навигатор» launches the AMap family and nothing else. A retired stored choice —
+ * "yandex", "dgis", "waze" — must not leak a tail into this list: a package no Chinese unit has
+ * installed only adds a launch that cannot resolve (#416).
+ */
 class RouteNavigatorUrisLaunchPackagesTest {
 
-    @Test fun yandex_maps_choice_tries_the_maps_packages_then_the_navigator() {
-        assertEquals(
-            listOf(
-                "ru.yandex.yandexmaps", "ru.yandex.yandexmaps.beta",
-                "ru.yandex.yandexmaps.inhouse", "ru.yandex.yandexmaps.rustore",
-                "ru.yandex.yandexnavi",
-            ),
-            RouteNavigatorUris.launchPackages(RouteNavigatorUris.MAPS),
-        )
+    private val foreign = listOf(
+        "ru.yandex.yandexnavi", "ru.yandex.yandexnavi.inhouse", "ru.yandex.yandexnavi.rustore",
+        "ru.yandex.yandexmaps", "ru.yandex.yandexmaps.beta", "ru.yandex.yandexmaps.inhouse",
+        "ru.yandex.yandexmaps.rustore", "ru.dublgis.dgismobile", "com.waze",
+    )
+
+    @Test fun `the list is exactly every amap ui package`() {
+        assertEquals(NavPackages.AMAP_UI.toList(), RouteNavigatorUris.launchPackages())
     }
 
-    @Test fun dgis_and_waze_try_their_own_package_then_the_navigator() {
-        assertEquals(
-            listOf("ru.dublgis.dgismobile", "ru.yandex.yandexnavi"),
-            RouteNavigatorUris.launchPackages(RouteNavigatorUris.DGIS),
-        )
-        assertEquals(
-            listOf("com.waze", "ru.yandex.yandexnavi"),
-            RouteNavigatorUris.launchPackages(RouteNavigatorUris.WAZE),
-        )
+    @Test fun `no foreign navigator or maps package is ever offered`() {
+        foreign.forEach { assertFalse("the launch list grew $it", it in RouteNavigatorUris.launchPackages()) }
     }
 
-    @Test fun missing_or_unknown_choice_means_the_yandex_navigator_only() {
-        val only = listOf("ru.yandex.yandexnavi")
-        assertEquals(only, RouteNavigatorUris.launchPackages(null))
-        assertEquals(only, RouteNavigatorUris.launchPackages(""))
-        assertEquals(only, RouteNavigatorUris.launchPackages("2gis"))
-        assertEquals(only, RouteNavigatorUris.launchPackages(RouteNavigatorUris.YANDEX))
+    /** BYD's own map comes first: it is the one the driver sees on screen. */
+    @Test fun `byds build leads the list`() {
+        assertEquals(NavPackages.BYD_AUTOMAP_PACKAGE, RouteNavigatorUris.launchPackages().first())
     }
 }

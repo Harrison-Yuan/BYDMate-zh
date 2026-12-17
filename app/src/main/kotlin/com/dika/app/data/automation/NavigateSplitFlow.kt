@@ -8,15 +8,17 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /**
- * One `navigate` dispatch, split-aware and able to press «Поехали» for the driver.
+ * One `navigate` dispatch, split-aware and able to press «出发» for the driver.
  *
  * Two facts from the car (2026-09-16) shape this:
  *  - the firmware answers ANY activity launch into a task that stands in the split root with
- *    startFullWindow, and the Navigator is recreated twice and loses the route. No intent flag
+ *    startFullWindow, and the map is recreated twice and loses the route. No intent flag
  *    avoids it. A route built BEFORE the split is switched on, on the other hand, survives.
  *    So the split is ended first, the route is built fullscreen, and the pair is put back.
- *  - «Поехали» is a plain text node in the Navigator's a11y tree, so the route-preview screen
- *    is both the readback that the route was built and the button to start guidance.
+ *  - the route-preview screen is the readback that the route was built, and the «出发» button is
+ *    a node in the navigator's a11y tree — for the navigator whose tree was dumped. AMap's
+ *    structure is not known yet, so [autoGoSupported] is false and this second half never runs;
+ *    the flow keeps the shape so an AMap reader only has to make that gate true.
  *
  * Everything the flow touches is behind [Env]; the flow itself is pure control logic.
  */
@@ -58,8 +60,9 @@ internal class NavigateSplitFlow(
 
     /**
      * @param go             the driver said «поехали», not «построй маршрут»: press the button.
-     * @param autoGoSupported this dispatch ends on a Yandex Navigator route screen (2GIS and the
-     *                        search/show modes have no «Поехали» node to wait for).
+     * @param autoGoSupported this dispatch ends on a route screen whose «出发» button the a11y read
+     *                        can find. False today for every AMap build, and for the search and
+     *                        show modes, which have no such node at all.
      */
     suspend fun run(go: Boolean, autoGoSupported: Boolean): DispatchResult {
         val pair = env.activeSplitPair()
@@ -130,7 +133,7 @@ internal class NavigateSplitFlow(
             }
             return sent
         }
-        if (go && !autoGoSupported) env.log("auto-go: 2gis не поддерживается")
+        if (go && !autoGoSupported) env.log("auto-go: start button not readable on this navigator")
         val failure = if (autoGoSupported && (go || pair != null)) awaitRoute(go, stale) else null
         if (pair == null) return if (failure == null) sent else DispatchResult(false, failure)
         env.wait(cfg.restoreDelayMs)

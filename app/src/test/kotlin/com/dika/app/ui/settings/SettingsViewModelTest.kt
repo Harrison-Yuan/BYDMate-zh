@@ -1133,65 +1133,6 @@ class SettingsViewModelTest {
         )
     }
 
-    /**
-     * #190: an install that never chose one gets this fork's region navigator (AMap), and the setter
-     * mirrors into the same voice prefs the dispatcher reads.
-     */
-    @Test fun `route navigator defaults to the region map and persists the choice`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(RouteNavigatorUris.AMAP, vm.uiState.value.routeNavigator)
-
-        vm.setRouteNavigator(RouteNavigatorUris.DGIS)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(RouteNavigatorUris.DGIS, vm.uiState.value.routeNavigator)
-        val ctx: Context = ApplicationProvider.getApplicationContext()
-        assertEquals(
-            RouteNavigatorUris.DGIS,
-            ctx.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, "")
-        )
-    }
-
-    /** #305: Waze persists and a fresh view model reads it back. */
-    @Test fun `route navigator waze persists and reads back`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        vm.setRouteNavigator("waze")
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals("waze", vm.uiState.value.routeNavigator)
-        val ctx: Context = ApplicationProvider.getApplicationContext()
-        assertEquals(
-            "waze",
-            ctx.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, "")
-        )
-        val reread = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals("waze", reread.uiState.value.routeNavigator)
-    }
-
-    /** The dump header must carry the choice: it is the only place a user log shows it. */
-    @Test fun `the diagnostic header reports the chosen route navigator`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        vm.setRouteNavigator(RouteNavigatorUris.DGIS)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        // The test exec seam returns immediate EOF so start() writes and keeps the header cleanly.
-        vm.startLogRecording()
-        testDispatcher.scheduler.advanceUntilIdle()
-        val header = awaitDiagnosticHeader()
-
-        assertTrue(
-            "the settings block must report the navigator, was:\n$header",
-            header.contains("route_navigator=dgis"),
-        )
-    }
-
     /** Wave 1: the dump carries the agent section — tools and answer of the last turns. */
     @Test fun `the diagnostic header reports the agent journal`() = runTest {
         val journal = com.dika.app.voice.VoiceJournal()
@@ -1307,10 +1248,13 @@ class SettingsViewModelTest {
                 )
             )
             vehicleKind = com.dika.app.data.nativestack.VehicleKind.EV
+            // The hub is a process-wide singleton: another test's route would leak into the
+            // pinned hub_snapshot and route_summary lines.
+            com.dika.app.navdata.NavGuidanceHub.reset()
+            com.dika.app.navdata.NavGuidanceHub.hudWay = 0
             val vm = buildViewModel(voiceJournal = journal)
             testDispatcher.scheduler.advanceUntilIdle()
             fillHeaderSettings()
-            vm.setRouteNavigator(RouteNavigatorUris.DGIS)
             testDispatcher.scheduler.advanceUntilIdle()
 
             stubHeaderCollaborators()
@@ -1434,18 +1378,6 @@ class SettingsViewModelTest {
             Thread.sleep(10)
         }
         throw AssertionError("no diagnostic header was written within $timeoutMs ms")
-    }
-
-    /** A value written by an older build (or garbage) must not leak into the UI or the dispatcher. */
-    @Test fun `an unknown stored navigator reads back as yandex`() = runTest {
-        val ctx: Context = ApplicationProvider.getApplicationContext()
-        ctx.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, "2gis").commit()
-
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(RouteNavigatorUris.YANDEX, vm.uiState.value.routeNavigator)
     }
 
     @Test fun `testAgentModel on Answer sets result with seconds and answer prefix`() = runTest {

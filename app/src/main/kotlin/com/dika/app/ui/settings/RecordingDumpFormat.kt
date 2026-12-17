@@ -19,19 +19,19 @@ internal object RecordingDumpFormat {
     private const val TS_PATTERN = "yyyy-MM-dd HH:mm:ss"
 
     /** Label → package candidates, the first installed one wins. HUD and cluster bugs depend on
-     *  the navigator's build (#198, #199), music and the card on the player's. */
+     *  the navigator's build, music and the card on the player's. */
     private val APPS: List<Pair<String, List<String>>> = listOf(
-        "yandexnavi" to NavPackages.YANDEX_NAVI.toList(),
-        "yandexmaps" to NavPackages.YANDEX_MAPS.toList(),
         "music" to listOf("ru.yandex.music"),
-        "dublgis" to listOf("ru.dublgis.dgismobile"),
         "spotify" to listOf("com.spotify.music"),
         // First installed one wins, so BYD's build is listed ahead of the standalone AMap Auto.
         "amap" to NavPackages.AMAP_UI.toList(),
     )
 
-    /** `apps: yandexnavi=24.5.1/12345 ...`; [version] answers versionName and versionCode of an
-     *  installed package, null when it is absent. A variant package names its suffix. */
+    /** `apps: amap=12.5.2/345 ...`; [version] answers versionName and versionCode of an
+     *  installed package, null when it is absent. When a candidate other than the first one answered,
+     *  its difference from the first names the variant — a shared prefix (`.rustore` behind its base
+     *  package) reads as a bare suffix, while an unrelated package (the standalone AMap Auto behind
+     *  BYD's build) prints whole, which is the answer the reader wanted anyway. */
     fun appVersionsLine(version: (String) -> Pair<String?, Long>?): String =
         "apps: " + APPS.joinToString(" ") { (label, packages) ->
             val found = packages.firstNotNullOfOrNull { pkg -> version(pkg)?.let { pkg to it } }

@@ -20,11 +20,11 @@ class LogcatPipeTest {
         assertFalse(LogcatLineFilter.keep(am('I', "Start proc 4242:com.byd.weather/u0a12 for service")))
     }
 
-    @Test fun `our process and the navigators are kept`() {
+    @Test fun `our process and the amap builds are kept`() {
         assertTrue(LogcatLineFilter.keep(am('I', "Start proc 4242:com.dika.app/u0a99 for service {com.dika.app/com.dika.app.service.TrackingService}")))
-        assertTrue(LogcatLineFilter.keep(am('I', "Start proc 5151:ru.yandex.yandexnavi/u0a77 for activity")))
-        assertTrue(LogcatLineFilter.keep(am('I', "Displayed ru.yandex.yandexmaps/.MainActivity: +1s20ms")))
-        assertTrue(LogcatLineFilter.keep(am('I', "Start proc 6262:ru.dublgis.dgismobile/u0a78 for activity")))
+        assertTrue(LogcatLineFilter.keep(am('I', "Start proc 5151:com.byd.automap/u0a77 for activity")))
+        assertTrue(LogcatLineFilter.keep(am('I', "Displayed com.byd.launchermap/.MainActivity: +1s20ms")))
+        assertTrue(LogcatLineFilter.keep(am('I', "Start proc 6262:com.autonavi.amapauto/u0a78 for activity")))
     }
 
     @Test fun `kills, force stops, deaths and ANRs are kept for any package`() {

@@ -55,10 +55,10 @@ object NavigatorRegistry {
     )
 
     /**
-     * The package to pin a navigate intent to, or null when no map app on this unit resolves a
-     * probe. Callers fall back to [com.dika.app.data.automation.RouteNavigatorUris.AMAP_PACKAGE],
-     * which keeps working for a unit where the chosen navigator is installed but the package
-     * manager refuses to say so.
+     * The package to pin a navigate intent to, or null when no map app on this unit resolves a probe.
+     * A null is not a failure: [com.dika.app.data.automation.ActionDispatcher] then sends an unpinned
+     * `geo:` link, which hands the route to whatever map Android considers the system default instead
+     * of pretending a package we never saw is installed.
      */
     fun preferredPackage(context: Context): String? {
         val first = candidates(context).firstOrNull()

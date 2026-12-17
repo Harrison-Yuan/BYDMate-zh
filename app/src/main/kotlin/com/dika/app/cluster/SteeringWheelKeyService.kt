@@ -17,7 +17,6 @@ import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.diagnostics.Trace
 import com.dika.app.diagnostics.TraceArea
 import com.dika.app.media.KnobPlayPause
-import com.dika.app.navdata.NavA11yFeed
 import com.dika.app.service.TrackingService
 import com.dika.app.ui.widget.toggleSplitByUser
 import com.dika.app.util.appLocalizedContext
@@ -48,8 +47,8 @@ private val TEXT_KEYS_OUTSIDE_RANGES = setOf(81, 216, 217)
  * Steering-wheel key filter for cluster projection. When the settings master switch
  * ([ClusterProjectionManager.KEY_MIRROR_ENABLED]) is ON, a short press of the configured trigger
  * button (keycode in [ClusterProjectionManager.KEY_TRIGGER_KEYCODE], default
- * [DEFAULT_TRIGGER_KEYCODE] = the right star) toggles Yandex Navi between the cluster and the centre
- * screen and is consumed; every other key (switch OFF, a non-trigger button, the right-star
+ * [DEFAULT_TRIGGER_KEYCODE] = the right star) toggles the projected map app between the cluster and
+ * the centre screen and is consumed; every other key (switch OFF, a non-trigger button, the right-star
  * long-press that opens the native action menu) passes through untouched. A separate switch
  * ([ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE]) makes a volume-knob press play/pause the active
  * MediaSession instead of letting the firmware switch the audio source.
@@ -323,9 +322,16 @@ class SteeringWheelKeyService : AccessibilityService() {
             .fromApplication(applicationContext, ClusterEntryPoint::class.java)
             .also { cachedEntryPoint = it }
 
-    /** Root of the Navigator window wherever it lives: the active window, a minimized
-     *  mini-window, or the instrument cluster (display 2, projection mode). Caller must
-     *  recycle the returned node. Null when the Navigator has no window anywhere. */
+    /**
+     * Root of the navigator window wherever it lives: the active window, a minimized mini-window,
+     * or the instrument cluster (display 2, projection mode). Caller must recycle the returned
+     * node. Null when no window belongs to a package in [com.dika.app.navdata.NavPackages.GUIDANCE_SOURCES].
+     *
+     * That set is empty today, so this returns null and the guidance chain reads nothing. The
+     * window enumeration itself is brand-neutral and stays: once AMap's view ids are dumped from a
+     * head unit and its packages are added to GUIDANCE_SOURCES, this works again unchanged for the
+     * HUD feed, the cluster card and `NaviGoButton`'s «出发» read.
+     */
     fun findNavigatorRoot(): android.view.accessibility.AccessibilityNodeInfo? {
         val active = runCatching { rootInActiveWindow }.getOrNull()
         if (active != null) {
@@ -341,8 +347,9 @@ class SteeringWheelKeyService : AccessibilityService() {
         return null
     }
 
-    /** Roots of every window on all displays that belongs to the Navigator, for the no-guidance
-     *  log; null when the window list cannot be read. Caller must recycle every returned node. */
+    /** Roots of every window on all displays owned by a guidance-source package, for the
+     *  no-guidance log; null when the window list cannot be read. Caller must recycle every
+     *  returned node. Empty while [com.dika.app.navdata.NavPackages.GUIDANCE_SOURCES] is. */
     fun navigatorWindowRoots(): List<android.view.accessibility.AccessibilityNodeInfo>? {
         val windowList = allWindows() ?: return null
         return windowList.mapNotNull { window ->
@@ -361,9 +368,7 @@ class SteeringWheelKeyService : AccessibilityService() {
         } else windows
     }.getOrNull()
 
-    // Single volatile read when the HUD feature is off - see NavA11yFeed.enabled.
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        NavA11yFeed.onEvent(this, event)
         // Whoever just took the MAIN screen, reported the moment it happens: the blind-spot
         // window has to be gone before the native 360 view is drawn, and the UsageStats poll is
         // half a second behind. Events from the cluster are dropped by the filter, and the poll
@@ -426,7 +431,7 @@ class SteeringWheelKeyService : AccessibilityService() {
                 _connected.value = value
             }
 
-        /** Live service instance for on-demand window reads (NaviScreenReader). Set on
+        /** Live service instance for on-demand window reads (the navigator root callers). Set on
          *  connect, cleared on unbind/destroy - callers must handle null. */
         @Volatile
         var instance: SteeringWheelKeyService? = null

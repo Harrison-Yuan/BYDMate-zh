@@ -32,7 +32,8 @@ class AgentToolsNavigateRangeTest {
     private val tripDao = mockk<TripDao>(relaxed = true)
     private val chargeDao = mockk<ChargeDao>(relaxed = true)
     private val dispatcher = mockk<ActionDispatcher>(relaxed = true)
-        .also { io.mockk.every { it.willOpenPinned(any()) } returns null }
+        // The route goes to BYD's Automap; that package coming to the front is the proof the tool waits for.
+        .also { io.mockk.every { it.willOpenPinned(any()) } returns "com.byd.automap" }
     private val ruleDao = mockk<RuleDao>(relaxed = true)
     private val engine = mockk<AutomationEngine>(relaxed = true)
     private val places = mockk<PlaceRepository>(relaxed = true)
@@ -58,7 +59,7 @@ class AgentToolsNavigateRangeTest {
         context = context,
     ).also {
         it.nowMs = { 1_000_000_000_000L }
-        it.naviForegroundCheck = { true }
+        it.pinnedForegroundCheck = { _, _ -> true }
         it.naviVerifyAttempts = 1
         it.naviVerifyIntervalMs = 1L
     }

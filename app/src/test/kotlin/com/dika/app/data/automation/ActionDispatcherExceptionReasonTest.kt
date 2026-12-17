@@ -93,25 +93,45 @@ class ActionDispatcherExceptionReasonTest {
         assertFalse(log, log.contains("291234567"))
     }
 
-    @Test fun `a navigate step logs its deep link and label without coordinates`() = runBlocking {
-        failToStart()
-        dispatcher.dispatch(ActionDef("navigate", "n", "navigate", """{"lat":53.9045,"lon":27.5615}"""), null)
+    /** Dispatches [action] on a unit whose map answers [byd]/[amap], and returns the dispatcher's log. */
+    private suspend fun navigateLog(action: ActionDef, byd: List<String> = emptyList(), amap: List<String> = emptyList()): String {
+        val real = com.dika.app.navdata.NavigatorRegistry.resolveProbe
+        com.dika.app.navdata.NavigatorRegistry.resolveProbe = { _, probe ->
+            when {
+                probe.startsWith("bydautomap://") -> byd
+                probe.startsWith("androidamap://") -> amap
+                else -> emptyList()
+            }
+        }
+        try {
+            failToStart()
+            dispatcher.dispatch(action, null)
+            return dispatcherLog()
+        } finally {
+            com.dika.app.navdata.NavigatorRegistry.resolveProbe = real
+        }
+    }
 
-        val log = dispatcherLog()
-        assertTrue(log, log.contains("uri=yandexnavi://build_route_on_map?<redacted>"))
+    @Test fun `a navigate step logs its deep link and label without coordinates`() = runBlocking {
+        val log = navigateLog(
+            ActionDef("navigate", "n", "navigate", """{"lat":53.9045,"lon":27.5615}"""),
+            byd = listOf("com.byd.automap"),
+        )
+
+        assertTrue(log, log.contains("uri=bydautomap://route?<redacted>"))
         assertTrue(log, log.contains("label=navigate:<coords>"))
         assertFalse(log, log.contains("53.9045") || log.contains("27.5615"))
     }
 
-    @Test fun `a Maps navigate step logs its deep link and label without coordinates`() = runBlocking {
-        failToStart()
-        dispatcher.dispatch(
-            ActionDef("navigate", "n", "navigate", """{"lat":53.9045,"lon":27.5615,"app":"maps"}"""), null,
+    /** A standalone AMap build gets the amapuri dialect; an `app` left in an old payload changes nothing. */
+    @Test fun `a standalone amap navigate step logs its deep link without coordinates`() = runBlocking {
+        val log = navigateLog(
+            ActionDef("navigate", "n", "navigate", """{"lat":53.9045,"lon":27.5615,"app":"maps"}"""),
+            amap = listOf("com.autonavi.amapauto"),
         )
 
-        val log = dispatcherLog()
-        assertTrue(log, log.contains("uri=yandexmaps://maps.yandex.ru/?<redacted>"))
-        assertTrue(log, log.contains("label=navigate_maps:<coords>"))
+        assertTrue(log, log.contains("uri=amapuri://route/plan/?<redacted>"))
+        assertTrue(log, log.contains("label=navigate:<coords>"))
         assertFalse(log, log.contains("53.9045") || log.contains("27.5615"))
     }
 }

@@ -15,7 +15,6 @@ import com.dika.app.diagnostics.TraceRecorder
 import com.dika.app.helper.HelperBinderProtocol
 import com.dika.app.navdata.NavGuidance
 import com.dika.app.navdata.NavGuidanceHub
-import com.dika.app.navdata.NavA11yFeed
 import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -68,7 +67,6 @@ class HudControllerTest {
 
     @Before fun reset() {
         NavGuidanceHub.reset()
-        NavA11yFeed.enabled = false
         context.getSharedPreferences(HudController.PREFS_NAME, Context.MODE_PRIVATE)
             .edit().clear().commit()
     }
@@ -77,14 +75,12 @@ class HudControllerTest {
         time.close()
         NavGuidanceHub.reset()
         NavGuidanceHub.hudWay = 0
-        NavA11yFeed.enabled = false
     }
 
     @Test fun `unsupported head unit makes zero helper calls and stays inert`() {
         val c = controller()
         c.setEnabled(true)
         assertEquals(HudController.Status.UNSUPPORTED, c.status.value)
-        assertFalse(NavA11yFeed.enabled)
         assertFalse(c.requiresA11y())
         assertFalse(context.getSharedPreferences(HudController.PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(HudController.KEY_SUPPORTED, true))
@@ -92,14 +88,13 @@ class HudControllerTest {
         verify { helperBootstrap wasNot Called }
     }
 
-    @Test fun `supported path binds starts service and enables feed`() {
+    @Test fun `supported path binds and starts the navi service`() {
         installSomeIp()
         coEvery { helperBootstrap.ensureRunning() } returns true
         val bridge = connectedBridge()
         val c = controller(bridge)
         c.setEnabled(true)
         assertEquals(HudController.Status.ON, c.status.value)
-        assertTrue(NavA11yFeed.enabled)
         assertTrue(c.requiresA11y())
         coVerify { helperClient.enableAccessibilityService() }
         verify { bridge.startService(HudSomeIpBridge.SERVICE_ID_NAVI) }
@@ -118,7 +113,6 @@ class HudControllerTest {
             bridge.stopService(HudSomeIpBridge.SERVICE_ID_NAVI)
             bridge.unbind()
         }
-        assertFalse(NavA11yFeed.enabled)
         assertEquals(HudController.Status.OFF, c.status.value)
     }
 
@@ -151,7 +145,6 @@ class HudControllerTest {
         assertEquals(HudController.Status.ON, c.status.value)
         onLost()   // gateway binding died
         awaitTrue { c.status.value == HudController.Status.BIND_FAILED }
-        assertFalse(NavA11yFeed.enabled)
         c.startIfEnabled()   // TrackingService restart on next ignition
         awaitTrue { c.status.value == HudController.Status.ON }
         verify(exactly = 2) { bridge.startService(HudSomeIpBridge.SERVICE_ID_NAVI) }
@@ -351,36 +344,7 @@ class HudControllerTest {
         assertFalse(bridgeBuilt)
         assertFalse(hudPrefs().getBoolean(HudController.KEY_SUPPORTED, true))
         assertFalse(c.requiresA11y())
-        assertTrue(NavA11yFeed.enabled)
         assertEquals(NavGuidanceHub.WAY_AMAP_CLUSTER, NavGuidanceHub.hudWay)
-        c.setEnabled(false)
-    }
-
-    @Test fun `#325 the cluster path reads the Navigator window too, still with zero helper calls`() {
-        installPkg("com.example.amapservice")
-        val c = controller()
-        c.setEnabled(true)
-        assertEquals(HudController.Status.CLUSTER_ONLY, c.status.value)
-        // Navigator posts guidance notifications only while it is NOT on screen: without the
-        // window read the cluster card gets nothing while the driver looks at the Navigator.
-        assertTrue(NavA11yFeed.enabled)
-        verify { helperClient wasNot Called }
-        verify { helperBootstrap wasNot Called }
-        c.setEnabled(false)
-        assertFalse(NavA11yFeed.enabled)
-    }
-
-    @Test fun `#325 a service restart on the cluster path turns the window read back on`() {
-        installPkg("com.example.amapservice")
-        hudPrefs().edit().putBoolean(HudController.KEY_ENABLED, true).commit()
-        val c = controller()
-        c.startIfEnabled()
-        assertTrue(NavA11yFeed.enabled)
-        c.stop()
-        assertFalse(NavA11yFeed.enabled)
-        c.startIfEnabled()
-        assertEquals(HudController.Status.CLUSTER_ONLY, c.status.value)
-        assertTrue(NavA11yFeed.enabled)
         c.setEnabled(false)
     }
 

@@ -16,8 +16,6 @@ import com.dika.app.domain.battery.BatteryState
 import com.dika.app.domain.battery.BatteryStateRepository
 import com.dika.app.domain.calculator.RangeCalculator
 import com.dika.app.domain.calculator.RangeEstimate
-import com.dika.app.media.NaviRouteHolder
-import com.dika.app.media.NaviScreenReader
 import com.dika.app.navdata.NavGuidance
 import com.dika.app.navdata.NavGuidanceHub
 import com.dika.app.voice.VoiceGate
@@ -42,6 +40,8 @@ class AgentToolsRouteEnergyTest {
     private val tripDao = mockk<TripDao>(relaxed = true)
     private val chargeDao = mockk<ChargeDao>(relaxed = true)
     private val dispatcher = mockk<ActionDispatcher>(relaxed = true)
+        // The route goes to BYD's Automap; that package coming to the front is the proof the tool waits for.
+        .also { every { it.willOpenPinned(any()) } returns "com.byd.automap" }
     private val ruleDao = mockk<RuleDao>(relaxed = true)
     private val engine = mockk<AutomationEngine>(relaxed = true)
     private val places = mockk<PlaceRepository>(relaxed = true)
@@ -71,7 +71,6 @@ class AgentToolsRouteEnergyTest {
     @Before
     @After
     fun resetState() {
-        NaviRouteHolder.clear(NaviRouteHolder.NAVI_PACKAGE)
         NavGuidanceHub.reset()
     }
 
@@ -131,20 +130,16 @@ class AgentToolsRouteEnergyTest {
         assertTrue(ee.has("warning"))
     }
 
-    @Test fun `no energy_estimate when hub inactive and no screen distance`() = runTest {
-        // Give routeInfo something to work with (notification only, no hub, no screen)
-        NaviRouteHolder.update(
-            NaviRouteHolder.NAVI_PACKAGE, "5 км", null, null, 1_000_000_000_000L,
-        )
+    /** The hub is the only remaining source, so an inactive one answers with the error and never an
+     *  invented energy estimate. */
+    @Test fun `no energy_estimate when the hub is inactive`() = runTest {
         val t = tools()
-        t.naviScreenProvider = { null }
         every { gate.vehicleSnapshot() } returns AgentToolsReadTest.snapshot(soc = 60, totalElec = 1234.5)
         coEvery { range.estimateDetailed(any(), any()) } returns RangeEstimate(
             rangeKm = 200.0, avgKwhPer100 = 18.0, capacityKwh = 72.9, remainingKwh = 36.0,
         )
         val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-        assertFalse(out.has("error"))
-        // No remainingKm source -> energy_estimate must be absent
+        assertTrue(out.has("error"))
         assertFalse(out.has("energy_estimate"))
     }
 
@@ -193,7 +188,7 @@ class AgentToolsRouteEnergyTest {
         )
         val t = tools().apply {
             locationProvider = { 53.9 to 27.56 }
-            naviForegroundCheck = { true }
+            pinnedForegroundCheck = { _, _ -> true }
             naviVerifyAttempts = 1
             naviVerifyIntervalMs = 1L
         }
@@ -206,7 +201,7 @@ class AgentToolsRouteEnergyTest {
         coEvery { places.getAllSnapshot() } returns listOf(
             PlaceEntity(name = "Дача", lat = 54.2, lon = 28.3, radiusM = 100),
         )
-        every { dispatcher.willOpenPinned(any()) } returns null
+        every { dispatcher.willOpenPinned(any()) } returns "com.byd.automap"
         coEvery { dispatcher.dispatch(any(), any()) } returns DispatchResult(true)
         coEvery { settingsRepository.getChargeConnector() } returns ChargeConnector.GBT
         coEvery { chargerSearchClient.find(any(), any(), any(), any()) } returns
@@ -219,46 +214,5 @@ class AgentToolsRouteEnergyTest {
         t.execute(AgentToolCall("3", "navigate_to", """{"destination":"точка","lat":57.0,"lon":36.0}"""))
         t.execute(AgentToolCall("4", "find_chargers", "{}"))
         coVerify(exactly = 3) { range.estimate(50, 1234.5, null, -10) }
-    }
-
-    // --- parseDistanceKm strict full-string tests (MAJOR 2) ---
-
-    private fun screenWith(dist: String?) = NaviScreenReader.ScreenInfo(
-        speedLimit = null, exitNumber = null, maneuverDistance = null,
-        remainingDistance = dist,
-        remainingTime = null, arrivalTime = null, street = null,
-    )
-
-    private fun stubRange(t: AgentTools) {
-        every { gate.vehicleSnapshot() } returns AgentToolsReadTest.snapshot(soc = 50, totalElec = 1234.5)
-        coEvery { range.estimateDetailed(50, 1234.5) } returns RangeEstimate(
-            rangeKm = 202.5, avgKwhPer100 = 18.0, capacityKwh = 72.9, remainingKwh = 36.45,
-        )
-    }
-
-    private class DistanceCase(val label: String, val dist: String, val expectedKm: Double?, val delta: Double = 0.001)
-
-    @Test fun `navigator distance text parses to remaining_km or gives no energy_estimate`() = runTest {
-        val cases = listOf(
-            DistanceCase("thousands separator space 1 234 km gives 1234", "1 234 км", 1234.0, delta = 0.01),
-            DistanceCase("800 m gives 0.8 km", "800 м", 0.8),
-            DistanceCase("1 comma 5 km gives 1.5", "1,5 км", 1.5),
-            DistanceCase("negative distance string gives no energy_estimate", "-5 км", null),
-            DistanceCase("text prefix gives no energy_estimate", "Осталось 124 км", null),
-            DistanceCase("empty distance string gives no energy_estimate", "", null),
-        )
-        for (c in cases) {
-            val t = tools()
-            t.naviScreenProvider = { screenWith(c.dist) }
-            stubRange(t)
-            val out = JSONObject(t.execute(AgentToolCall("1", "get_route_info", "{}")))
-            if (c.expectedKm == null) {
-                assertFalse("case: ${c.label}: $out", out.has("energy_estimate"))
-            } else {
-                assertTrue("case: ${c.label}: $out", out.has("energy_estimate"))
-                assertEquals("case: ${c.label}", c.expectedKm,
-                    out.getJSONObject("energy_estimate").getDouble("remaining_km"), c.delta)
-            }
-        }
     }
 }

@@ -6,7 +6,6 @@ import com.dika.app.data.vehicle.HelperBootstrap
 import com.dika.app.data.vehicle.HelperClient
 import com.dika.app.diagnostics.Trace
 import com.dika.app.diagnostics.TraceArea
-import com.dika.app.navdata.NavA11yFeed
 import com.dika.app.navdata.NavGuidanceHub
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -261,7 +260,6 @@ class HudController @Inject constructor(
         if (on) {
             scope.launch { startSequence() }
         } else {
-            NavA11yFeed.enabled = false   // stop tree reads immediately; teardown is async
             scope.launch { stopSequence(HudArming.REASON_HUD_OFF) }
         }
     }
@@ -293,7 +291,6 @@ class HudController @Inject constructor(
 
     /** TrackingService.onDestroy hook. */
     fun stop() {
-        NavA11yFeed.enabled = false
         scope.launch { stopSequence(HudArming.REASON_SERVICE_STOP) }
     }
 
@@ -338,7 +335,6 @@ class HudController @Inject constructor(
                     bridge = b
                     // A family a process death left up is stopped before a new route can start one.
                     HudWayChannels.stopLmcnLeftover(b, prefs())
-                    NavA11yFeed.enabled = true
                     loop = HudPushLoop(b, speedSignEnabled = { isSpeedSignEnabled() },
                         amap = HudAmapBroadcaster(context),
                         maneuvers = HudManeuverJournal(prefs()))
@@ -369,9 +365,6 @@ class HudController @Inject constructor(
         // Fail closed: a probe that failed for any reason but "not installed" may hide a working gateway.
         if (clusterPathAvailable()) {
             amapCluster = HudAmapClusterLoop(context, prefs()).also { it.start(scope) }
-            // Navigator posts no hint notifications while it is on screen: the card follows the
-            // window read then (#325). A tree read only, no helper calls.
-            NavA11yFeed.enabled = true
             NavGuidanceHub.setGatewaylessClusterPath(true)
             NavGuidanceHub.hudWay = NavGuidanceHub.WAY_AMAP_CLUSTER
             setStatus(Status.CLUSTER_ONLY)
@@ -426,7 +419,6 @@ class HudController @Inject constructor(
      *  of hitting the bridge!=null guard forever, and so the push loop stops firing
      *  into a dead binder (final-review fix 1). */
     private fun onBindingLost() {
-        NavA11yFeed.enabled = false
         scope.launch {
             mutex.withLock {
                 loop?.stop()
@@ -447,7 +439,6 @@ class HudController @Inject constructor(
 
     /** [reason]: why the output stops (HUD off or service stop), for the disarm line. */
     private suspend fun stopSequence(reason: String) {
-        NavA11yFeed.enabled = false
         mutex.withLock {
             startJob?.let { it.cancel(); it.join() }
             startJob = null
@@ -455,9 +446,6 @@ class HudController @Inject constructor(
             leftoverJob = null
             putBackJob?.cancelAndJoin()
             putBackJob = null
-            // startJob may have flipped the feed back on between our first write and its
-            // completion (no suspension points after bind()) - re-clear (final-review fix 3).
-            NavA11yFeed.enabled = false
             loop?.stop()
             loop = null
             // Blank the CAN fields and stop the family, then close the car's navigation status and put

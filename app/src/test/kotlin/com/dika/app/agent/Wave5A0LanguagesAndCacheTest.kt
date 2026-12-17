@@ -69,7 +69,7 @@ class Wave5A0LanguagesAndCacheTest {
     private val tripDao = mockk<TripDao>(relaxed = true)
     private val chargeDao = mockk<ChargeDao>(relaxed = true)
     private val dispatcher = mockk<ActionDispatcher>(relaxed = true)
-        .also { every { it.willOpenPinned(any()) } returns null }
+        .also { every { it.willOpenPinned(any()) } returns "com.byd.automap" }
     private val ruleDao = mockk<RuleDao>(relaxed = true)
     private val engine = mockk<AutomationEngine>(relaxed = true)
     private val places = mockk<PlaceRepository>(relaxed = true)
@@ -96,7 +96,7 @@ class Wave5A0LanguagesAndCacheTest {
         llmConnections = llmConnections,
     ).also {
         it.nowMs = { 1_000_000_000_000L }
-        it.naviForegroundCheck = { true }
+        it.pinnedForegroundCheck = { _, _ -> true }
         it.naviVerifyAttempts = 1
         it.naviVerifyIntervalMs = 1L
     }
@@ -162,6 +162,7 @@ class Wave5A0LanguagesAndCacheTest {
         coEvery { places.getAllSnapshot() } returns emptyList()
         for ((word, expectedShortcut) in targets) {
             clearMocks(dispatcher, weather)
+            every { dispatcher.willOpenPinned(any()) } returns "com.byd.automap"
             coEvery { dispatcher.dispatch(any(), any()) } returns DispatchResult(true)
             val args = JSONObject().put("destination", word).toString()
             val out = JSONObject(t.execute(AgentToolCall("1", "navigate_to", args)))

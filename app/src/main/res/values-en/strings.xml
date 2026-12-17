@@ -247,7 +247,7 @@
     <string name="settings_widget_left_tap_zoning_label">Tap zoning</string>
     <string name="settings_widget_left_tap_zoning_description">Left 1/3 - opens the selected app; the rest - DiKa.</string>
     <string name="settings_widget_left_tap_label">App for left tap</string>
-    <string name="settings_widget_left_tap_description">Default is Yandex Navigator. If the app is removed, the tap will not work.</string>
+    <string name="settings_widget_left_tap_description">Default is the unit\'s stock AMap. If that app is uninstalled, the tap does nothing.</string>
     <string name="settings_widget_buttons_label">Widget buttons</string>
     <string name="settings_widget_buttons_description">A single tap slides out 4 buttons, a double tap opens DiKa. A button runs a rule with the "Button press" trigger.</string>
     <string name="settings_app_units_header">Units and currency</string>
@@ -483,7 +483,7 @@
     <string name="automation_action_hazard_on_hint">Turns off only with the action “Hazard lights: off”. Add it after a wait. Reverse needs two rules: “Gear = R” and “Gear not R”.</string>
     <string name="automation_action_yandex_music">Yandex Music</string>
     <string name="automation_action_call">Call</string>
-    <string name="automation_action_navigate">Route in Y.Navigator</string>
+    <string name="automation_action_navigate">Route in AMap</string>
     <string name="automation_action_url">Open URL</string>
     <string name="automation_action_delay">Wait</string>
     <string name="automation_action_media_volume">Media volume</string>
@@ -542,7 +542,7 @@
     <string name="automation_call_phone_label">Phone number</string>
     <string name="automation_call_auto_dial_label">Call automatically</string>
     <string name="automation_call_auto_dial_hint">Without pressing the green button</string>
-    <string name="automation_navigate_dialog_title">Route in Y.Navigator</string>
+    <string name="automation_navigate_dialog_title">Route in AMap</string>
     <string name="automation_navigate_no_places_hint">Add a place first with the Places button at the top</string>
     <string name="automation_navigate_pick_place_placeholder">Choose a place...</string>
     <string name="automation_url_dialog_title">Open URL</string>
@@ -1157,7 +1157,7 @@
     <string name="automation_setting_play_sound">Play sound on trigger</string>
     <string name="auto_act_launch_app">Launch app</string>
     <string name="auto_act_call">Call</string>
-    <string name="auto_act_navigate">Route in Y.Navigator</string>
+    <string name="auto_act_navigate">Route in AMap</string>
     <string name="auto_act_open_url">Open URL</string>
     <string name="auto_act_yandex_music">Yandex Music</string>
     <string name="auto_msg_media_volume_missing">Action #%1$d: volume level not set</string>
@@ -1280,13 +1280,6 @@
     <string name="settings_persona_kind_reindeer">Kind Reindeer</string>
     <string name="settings_agent_gender_male">Male</string>
     <string name="settings_agent_gender_female">Female</string>
-    <string name="settings_route_navigator_label">Navigator for routes</string>
-    <string name="settings_route_navigator_yandex">Yandex Navigator</string>
-    <string name="settings_route_navigator_dgis">2GIS</string>
-    <string name="settings_route_navigator_maps">Yandex Maps</string>
-    <string name="settings_route_navigator_waze">Waze</string>
-    <string name="settings_route_navigator_amap">Amap</string>
-    <string name="settings_route_navigator_hint">Which app opens for routes and map search</string>
     <string name="settings_agent_memory_title">Driver memory</string>
     <string name="settings_agent_memory_hint">The agent remembers your name and lasting preferences when you tell it to. Say “forget …” to drop a single fact</string>
     <string name="settings_agent_memory_empty">Nothing remembered yet</string>
@@ -1372,7 +1365,7 @@
     <string name="settings_hud_status_on">Streaming to the HUD</string>
     <string name="settings_hud_status_bind_failed">Could not connect to the SOME/IP bus</string>
     <string name="settings_hud_status_cluster_only">This car has no HUD: hints go to the stock navigation card on the cluster</string>
-    <string name="settings_hud_hint">Requires a trim with the head-up display. Data comes from the Yandex Navigator window</string>
+    <string name="settings_hud_hint">Requires a trim with the head-up display. The turn data is read from the navigator\'s window; the AMap reader is still pending</string>
     <string name="settings_hud_mode_title">Glass output method</string>
     <string name="settings_hud_mode_1">Method 1</string>
     <string name="settings_hud_mode_2">Method 2</string>
@@ -1432,7 +1425,6 @@
     <string name="split_picker_title_narrow">Choose an app for the narrow pane (1/3)</string>
     <string name="split_freeform_reboot_hint">Split screen will activate after restarting the car</string>
     <string name="split_freeform_unsupported_hint">Split screen is not available on this car\'s firmware</string>
-    <string name="navigate_maps_shortcut_failed">Maps did not accept the route: add a «Home» or «Work» Place in DiKa</string>
     <string name="split_launch_failed">Failed to launch split screen</string>
     <string name="split_launch_failed_adb">Failed to launch split screen: unlocked ADB is required</string>
     <!-- Automation action: split_screen -->
@@ -1682,7 +1674,6 @@
     <string name="automation_import_nav_search">search “%1$s”</string>
     <string name="automation_import_nav_show">show the point only</string>
     <string name="automation_import_nav_go">starts the route right away</string>
-    <string name="automation_import_nav_maps">in Yandex Maps</string>
     <string name="automation_import_minimize">then minimize</string>
     <string name="help_badge_content_description">Hint</string>
 
@@ -1718,10 +1709,7 @@
     <string name="dispatch_media_key_invalid">Unknown player command</string>
     <string name="dispatch_media_key_failed">The player did not accept the command: %1$s</string>
     <string name="dispatch_phone_missing">phone not set</string>
-    <string name="dispatch_dgis_fallback">2GIS is not installed, Yandex Navigator opened</string>
-    <string name="dispatch_maps_fallback">Yandex Maps is not installed, Yandex Navigator opened</string>
-    <string name="dispatch_waze_fallback">Waze is not installed, Yandex Navigator opened</string>
-    <string name="dispatch_amap_fallback">Amap was not found, trying Yandex Navigator instead</string>
+    <string name="dispatch_amap_fallback">AMap was not found, the route opened in the system map</string>
     <string name="dispatch_shortcut_unknown">unknown shortcut: %1$s</string>
     <string name="dispatch_coords_missing">lat/lon not set</string>
     <string name="dispatch_url_missing">url not set</string>

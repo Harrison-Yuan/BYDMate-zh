@@ -573,7 +573,7 @@ internal fun ClusterProjectionSection() {
             )
         }
         SettingDivider()
-        // App to project — defaults to Yandex Navi. Takes effect on the next star press, not live.
+        // App to project — defaults to the unit's stock map. Takes effect on the next star press, not live.
         SettingValueRow(
             title = stringResource(R.string.settings_display_app_title),
             value = targetLabel,

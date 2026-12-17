@@ -1,6 +1,5 @@
 package com.dika.app
 
-import com.dika.app.data.automation.RouteNavigatorUris
 import com.dika.app.data.local.decideLanguage
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.navdata.NavPackages
@@ -23,7 +22,6 @@ class RegionTest {
     @Test fun `an install that never chose anything lands on the region settings`() {
         assertEquals("zh", Region.UI_LANGUAGE)
         assertEquals("CNY", Region.CURRENCY)
-        assertEquals(RouteNavigatorUris.AMAP, Region.ROUTE_NAVIGATOR)
         assertEquals("com.byd.automap", Region.PROJECTION_TARGET_PACKAGE)
         assertEquals("zh", decideLanguage())
     }
@@ -46,18 +44,13 @@ class RegionTest {
         assertEquals(Region.WIDGET_LEFT_TAP_PACKAGE, WidgetPreferences.DEFAULT_LEFT_TAP_APP_PKG)
     }
 
-    /** Every region target is a map app this fork knows about, and none of them is a Yandex package. */
-    @Test fun `region packages are amap, never a leftover yandex default`() {
+    /** Every region target is a map app this fork knows about, and none of them is a leftover
+     *  foreign navigator or maps package the upstream build defaulted to. */
+    @Test fun `region packages are amap, never a leftover foreign default`() {
         assertTrue(NavPackages.AMAP_UI.contains(Region.PROJECTION_TARGET_PACKAGE))
         assertTrue(NavPackages.AMAP_UI.contains(Region.WIDGET_LEFT_TAP_PACKAGE))
-        val yandex = NavPackages.YANDEX_NAVI + NavPackages.YANDEX_MAPS
-        assertFalse("projection target regressed to Yandex", Region.PROJECTION_TARGET_PACKAGE in yandex)
-        assertFalse("widget target regressed to Yandex", Region.WIDGET_LEFT_TAP_PACKAGE in yandex)
-    }
-
-    /** A stored choice still wins over the region default; the region only fills the unset case. */
-    @Test fun `an explicit yandex choice survives the region default`() {
-        assertEquals(RouteNavigatorUris.YANDEX, RouteNavigatorUris.normalize(RouteNavigatorUris.YANDEX))
-        assertEquals(RouteNavigatorUris.AMAP, RouteNavigatorUris.normalize(Region.ROUTE_NAVIGATOR))
+        val foreign = listOf("ru.yandex.yandexnavi", "ru.yandex.yandexmaps", "ru.dublgis.dgismobile", "com.waze")
+        assertFalse("projection target regressed to a foreign map", Region.PROJECTION_TARGET_PACKAGE in foreign)
+        assertFalse("widget target regressed to a foreign map", Region.WIDGET_LEFT_TAP_PACKAGE in foreign)
     }
 }

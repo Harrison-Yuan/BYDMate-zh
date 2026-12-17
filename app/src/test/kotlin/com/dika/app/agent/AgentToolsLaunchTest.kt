@@ -40,7 +40,8 @@ class AgentToolsLaunchTest {
     private val tripDao = mockk<TripDao>()
     private val chargeDao = mockk<ChargeDao>()
     private val dispatcher = mockk<ActionDispatcher>(relaxed = true)
-        .also { io.mockk.every { it.willOpenPinned(any()) } returns null }
+        // The route goes to BYD's Automap; that package coming to the front is the proof the tool waits for.
+        .also { io.mockk.every { it.willOpenPinned(any()) } returns "com.byd.automap" }
     private val ruleDao = mockk<RuleDao>()
     private val engine = mockk<AutomationEngine>()
     private val places = mockk<PlaceRepository>()
@@ -68,7 +69,7 @@ class AgentToolsLaunchTest {
         clusterVoiceControl = clusterVoiceControl,
         chargerSearchClient = chargerSearchClient,
     ).apply {
-        naviForegroundCheck = { true }; naviVerifyAttempts = 1; naviVerifyIntervalMs = 1L
+        pinnedForegroundCheck = { _, _ -> true }; naviVerifyAttempts = 1; naviVerifyIntervalMs = 1L
     }
 
     // (a) destination matches a saved place (case-insensitively) -> route by lat/lon.
@@ -280,18 +281,11 @@ class AgentToolsLaunchTest {
         assertEquals("ru.yandex.yandexnavi", payload.getString("packageName"))
     }
 
-    // --- #334: "навигатор" follows «Навигатор для маршрутов» ---
-
-    private fun chooseNavigator(value: String) {
-        val prefs = mockk<SharedPreferences>()
-        every { prefs.getString("route_navigator", null) } returns value
-        every { context.getSharedPreferences("voice", Context.MODE_PRIVATE) } returns prefs
-    }
+    // --- «навигатор» follows the AMap family, BYD's own build first ---
 
     private val navigatorFixture = launcherFixture + listOf(
-        "Waze" to "com.waze",
-        "2ГИС" to "ru.dublgis.dgismobile",
-        "Яндекс Карты" to "ru.yandex.yandexmaps",
+        "高德地图" to "com.autonavi.amapauto",
+        "车机地图" to "com.byd.launchermap",
     )
 
     private suspend fun launchedPackage(name: String, apps: List<Pair<String, String>>): String {
@@ -303,33 +297,32 @@ class AgentToolsLaunchTest {
         return JSONObject(captured.captured.payload!!).getString("packageName")
     }
 
-    // Fails today: the alias is hardcoded to ru.yandex.yandexnavi.
-    @Test fun launch_app_navigator_opens_waze_when_waze_is_chosen() = runTest {
-        chooseNavigator("waze")
-        assertEquals("com.waze", launchedPackage("навигатор", navigatorFixture))
+    @Test fun launch_app_navigator_opens_the_amap_build_the_unit_has() = runTest {
+        // BYD's map is listed ahead of the standalone AMap Auto, so it wins when both are present.
+        assertEquals("com.byd.launchermap", launchedPackage("навигатор", navigatorFixture))
     }
 
-    // Fails today for the same reason.
-    @Test fun launch_app_navigator_opens_2gis_when_2gis_is_chosen() = runTest {
-        chooseNavigator("dgis")
-        assertEquals("ru.dublgis.dgismobile", launchedPackage("навигатор", navigatorFixture))
+    /** The alias carries no per-install choice any more: whatever the unit has, it launches that. */
+    @Test fun launch_app_navigator_launches_whichever_amap_build_the_launcher_lists() = runTest {
+        val onlyAmapAuto = launcherFixture + listOf("高德地图" to "com.autonavi.amapauto")
+        assertEquals("com.autonavi.amapauto", launchedPackage("навигатор", onlyAmapAuto))
+        val onlyStock = launcherFixture + listOf("地图" to com.dika.app.navdata.NavPackages.BYD_AUTOMAP_PACKAGE)
+        assertEquals(com.dika.app.navdata.NavPackages.BYD_AUTOMAP_PACKAGE, launchedPackage("навигатор", onlyStock))
     }
 
-    @Test fun launch_app_navigator_opens_yandex_maps_when_maps_is_chosen() = runTest {
-        chooseNavigator("maps")
-        assertEquals("ru.yandex.yandexmaps", launchedPackage("навигатор", navigatorFixture))
-    }
-
-    // Guard: the chosen app is not installed -> Yandex Navigator, like routes do.
-    @Test fun launch_app_navigator_falls_back_to_yandex_when_chosen_app_is_missing() = runTest {
-        chooseNavigator("waze")
+    /** No AMap package in the launcher list: the alias gives up and the plain label match decides. */
+    @Test fun launch_app_navigator_falls_back_to_the_label_match_without_an_amap_build() = runTest {
         assertEquals("ru.yandex.yandexnavi", launchedPackage("навигатор", launcherFixture))
     }
 
-    // Guard: the explicit name keeps meaning Yandex whatever is chosen.
-    @Test fun launch_app_yandex_navigator_name_stays_yandex_when_waze_is_chosen() = runTest {
-        chooseNavigator("waze")
-        assertEquals("ru.yandex.yandexnavi", launchedPackage("яндекс навигатор", navigatorFixture))
+    /** The foreign navigator aliases are gone; the name is no longer an alias, just a label. */
+    @Test fun `a foreign navigator name is no longer an alias`() = runTest {
+        val captured = slot<ActionDef>()
+        coEvery { dispatcher.dispatch(capture(captured), any()) } returns DispatchResult(true)
+        val t = tools().apply { launcherAppsProvider = { navigatorFixture } }
+        val out = JSONObject(t.execute(AgentToolCall("1", "launch_app", """{"name":"яндекс навигатор"}""")))
+        assertFalse(out.toString(), out.has("ok"))
+        assertTrue(out.getString("error"), out.getString("error").contains("приложение не найдено"))
     }
 
     // (b) partial unambiguous match -> launches Settings.

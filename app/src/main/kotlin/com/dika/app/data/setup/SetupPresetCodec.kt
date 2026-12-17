@@ -7,13 +7,11 @@ import com.dika.app.cluster.MAX_SCALE_PCT
 import com.dika.app.cluster.MIN_OFFSET_PCT
 import com.dika.app.cluster.MIN_PROJECTION_PCT
 import com.dika.app.cluster.MIN_SCALE_PCT
-import com.dika.app.data.automation.RouteNavigatorUris
 import com.dika.app.data.automation.RuleShareJsonLimits
 import com.dika.app.data.charging.ChargeConnector
 import com.dika.app.data.local.LocalePreferences
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.hud.HudController
-import com.dika.app.navdata.NavPackages
 import com.dika.app.split.SplitPair
 import com.dika.app.split.SplitPreferencesImpl
 import com.dika.app.split.SplitSide
@@ -488,32 +486,12 @@ private object SetupPreviewGuards {
             val pkg = (requested as SetupValue.Str).value
             if (!env.isPackageInstalled(pkg)) SetupWarning.MissingPackage(field, pkg) else null
         }
-        SetupField.SYSTEM_ROUTE_NAVIGATOR -> routeNavigatorWarning((requested as SetupValue.Str).value, env)
         SetupField.WIDGET_ENABLED,
         SetupField.BLIND_SPOT_ENABLED,
         SetupField.SYSTEM_ADB_RESTORE_ENABLED,
         SetupField.CLUSTER_DIRECT_PROJECTION,
         -> capabilityWarning(field, requested, env)
         else -> null
-    }
-
-    private fun routeNavigatorWarning(nav: String, env: SetupEnvironment): SetupWarning? = when (nav) {
-        RouteNavigatorUris.MAPS ->
-            if (NavPackages.YANDEX_MAPS.any { env.isPackageInstalled(it) }) null
-            else SetupWarning.MissingPackage(SetupField.SYSTEM_ROUTE_NAVIGATOR, NavPackages.YANDEX_MAPS.first())
-        RouteNavigatorUris.YANDEX ->
-            if (NavPackages.YANDEX_NAVI.any { env.isPackageInstalled(it) }) null
-            else SetupWarning.MissingPackage(SetupField.SYSTEM_ROUTE_NAVIGATOR, RouteNavigatorUris.YANDEX_PACKAGE)
-        // AMap's package moves with the model year, so a unit running BYD's own build is not
-        // "missing AMap" -- any member of the family satisfies the preset.
-        RouteNavigatorUris.AMAP ->
-            if (NavPackages.AMAP_UI.any { env.isPackageInstalled(it) }) null
-            else SetupWarning.MissingPackage(SetupField.SYSTEM_ROUTE_NAVIGATOR, NavPackages.AMAP_UI.first())
-        else -> {
-            val pkg = RouteNavigatorUris.packageOf(nav)
-            if (env.isPackageInstalled(pkg)) null
-            else SetupWarning.MissingPackage(SetupField.SYSTEM_ROUTE_NAVIGATOR, pkg)
-        }
     }
 
     private fun capabilityWarning(field: SetupField, requested: SetupValue, env: SetupEnvironment): SetupWarning? {
@@ -660,13 +638,6 @@ private object SetupFieldValidators {
     )
 
     private fun vehicleAndAssistantParsers(): Map<SetupField, (Any?) -> SetupValue?> {
-        val navigators = setOf(
-            RouteNavigatorUris.YANDEX,
-            RouteNavigatorUris.DGIS,
-            RouteNavigatorUris.MAPS,
-            RouteNavigatorUris.WAZE,
-            RouteNavigatorUris.AMAP,
-        )
         val voiceLanguages = VoiceLanguage.entries.map { it.code }.toSet()
         val personas = AgentPersona.entries.map { it.id }.toSet()
         return mapOf(
@@ -694,7 +665,6 @@ private object SetupFieldValidators {
             SetupField.SPLIT_NARROW_SIDE to strIn(setOf("left", "right")),
             SetupField.SYSTEM_KNOB_PLAY_PAUSE to boolParser,
             SetupField.SYSTEM_ADB_RESTORE_ENABLED to boolParser,
-            SetupField.SYSTEM_ROUTE_NAVIGATOR to strIn(navigators),
             SetupField.ASSISTANT_VOICE_LANGUAGE to strIn(voiceLanguages),
             SetupField.ASSISTANT_AGENT_GENDER to strIn(setOf("m", "f")),
             SetupField.ASSISTANT_AGENT_PERSONA to strIn(personas),

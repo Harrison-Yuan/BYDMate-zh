@@ -50,13 +50,16 @@ class RuleImportSummaryTest {
         val split = preview.actions[2]
         val search = preview.actions[3]
         assertTrue(home, home.contains(lc.getString(R.string.automation_import_nav_home)))
-        assertTrue(home, home.contains(lc.getString(R.string.automation_import_nav_go)))
+        // AMap's start button lives in a window this build cannot read yet, so no step promises
+        // «Поехали»: the dispatcher builds the route and the driver taps the button.
+        assertFalse(home, home.contains(lc.getString(R.string.automation_import_nav_go)))
         assertFalse(home, home.contains("54.1"))
         assertTrue(music, music.contains("search «Queen»"))
         assertTrue(music, music.contains(lc.getString(R.string.automation_import_minimize)))
         assertTrue(split, split.contains(lc.getString(R.string.split_action_side_right)))
         assertTrue(search, search.contains(lc.getString(R.string.automation_import_nav_search, "АЗС")))
-        assertTrue(search, search.contains(lc.getString(R.string.automation_import_nav_maps)))
+        // "show" and "app" in an imported payload select nothing: a query opens the search, and an
+        // `app` left over from an older rule is ignored.
         assertFalse(search, search.contains(lc.getString(R.string.automation_import_nav_go)))
         assertFalse(search, search.contains(lc.getString(R.string.automation_import_nav_show)))
     }
@@ -87,23 +90,24 @@ class RuleImportSummaryTest {
         assertEquals(listOf("Центральный экран: выключить", "Центральный экран: включить"), preview.actions)
     }
 
+    /** The preview promises «Поехали» exactly where the dispatcher says it will press it, and nowhere
+     *  else: today [com.dika.app.data.automation.ActionDispatcher.autoGoWillRun] answers false for
+     *  every payload, because AMap's start button lives in a window this build cannot read yet. */
     @Test fun `import preview promises «Поехали» only where the dispatcher presses it`() {
         val lc = ctx.appLocalizedContext()
         val go = lc.getString(R.string.automation_import_nav_go)
         val show = lc.getString(R.string.automation_import_nav_show)
         val rule = SharedRuleFixture.withActions(
             ActionDef("", "Дача", "navigate", """{"lat":54.1,"lon":27.2,"name":"Дача","go":true}"""),
-            ActionDef("", "Дача", "navigate", """{"lat":54.1,"lon":27.2,"name":"Дача","go":true,"app":"maps"}"""),
+            ActionDef("", "Дача", "navigate", """{"lat":54.1,"lon":27.2,"name":"Дача","go":true,"show":true}"""),
         )
-        val dispatcher = realDispatcher()
-        val navigator = RuleImportSummary.preview(rule, ctx, dispatcher::autoGoWillRun).actions[0]
-        val maps = RuleImportSummary.preview(rule, ctx, dispatcher::autoGoWillRun).actions[1]
-        assertTrue(navigator, navigator.contains(go))
-        // Maps builds the route but has no «Поехали» the dispatcher can press: no promise, and
-        // no «только показать точку» either, since a route is still built.
-        assertFalse(maps, maps.contains(go))
-        assertFalse(maps, maps.contains(show))
-        assertTrue(maps, maps.contains(lc.getString(R.string.automation_import_nav_maps)))
+        // A stand-in for the dispatcher's answer: only the first payload would press the button.
+        val autoGo: (org.json.JSONObject) -> Boolean = { !it.optBoolean("show", false) }
+        val preview = RuleImportSummary.preview(rule, ctx, autoGo)
+        assertTrue(preview.actions[0], preview.actions[0].contains(go))
+        // A point shown is not a route started: no «Поехали» promise, and the show flag is there.
+        assertFalse(preview.actions[1], preview.actions[1].contains(go))
+        assertTrue(preview.actions[1], preview.actions[1].contains(show))
     }
 
     @Test fun `import preview shows a delay as a readable duration`() {

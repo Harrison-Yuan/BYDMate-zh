@@ -173,7 +173,7 @@
     <string name="settings_widget_left_tap_zoning_label">点击区域</string>
     <string name="settings_widget_left_tap_zoning_description">左侧 1/3 - 打开选定应用；其余部分 - 打开 DiKa。</string>
     <string name="settings_widget_left_tap_label">左侧点击的应用</string>
-    <string name="settings_widget_left_tap_description">默认为 Yandex 导航。如果应用已卸载，点击将无效。</string>
+    <string name="settings_widget_left_tap_description">默认为车机自带的高德地图。如果该应用被卸载，点击将无效。</string>
     <string name="settings_widget_buttons_label">小组件按钮</string>
     <string name="settings_widget_buttons_description">单击滑出 4 个按钮，双击打开 DiKa。按钮运行带有"按钮按下"触发器的规则。</string>
 
@@ -448,7 +448,7 @@
     <string name="automation_action_hazard_on_hint">只能通过“关闭双闪”动作关闭，请在等待之后添加该动作。倒车需要两条规则：“档位 = R”和“档位不等于 R”。</string>
     <string name="automation_action_yandex_music">Yandex 音乐</string>
     <string name="automation_action_call">拨打电话</string>
-    <string name="automation_action_navigate">Yandex 导航路线</string>
+    <string name="automation_action_navigate">高德导航路线</string>
     <string name="automation_action_url">打开 URL</string>
     <string name="automation_action_delay">等待</string>
 
@@ -477,7 +477,7 @@
     <string name="automation_call_auto_dial_hint">无需按绿色按钮</string>
 
     <!-- Navigate edit dialog -->
-    <string name="automation_navigate_dialog_title">Yandex 导航路线</string>
+    <string name="automation_navigate_dialog_title">高德导航路线</string>
     <string name="automation_navigate_no_places_hint">请先用顶部的“地点”按钮添加地点</string>
     <string name="automation_navigate_pick_place_placeholder">选择地点...</string>
 
@@ -1226,7 +1226,7 @@
     <string name="automation_setting_play_sound">执行时播放提示音</string>
     <string name="auto_act_launch_app">启动应用</string>
     <string name="auto_act_call">拨打电话</string>
-    <string name="auto_act_navigate">Yandex 导航路线</string>
+    <string name="auto_act_navigate">高德导航路线</string>
     <string name="auto_act_open_url">打开 URL</string>
     <string name="auto_act_yandex_music">Yandex 音乐</string>
     <!-- sentry (zh was missing) -->
@@ -1388,13 +1388,6 @@
     <string name="settings_persona_kind_reindeer">善良驯鹿</string>
     <string name="settings_agent_gender_male">男声</string>
     <string name="settings_agent_gender_female">女声</string>
-    <string name="settings_route_navigator_label">路线导航应用</string>
-    <string name="settings_route_navigator_yandex">Yandex 导航</string>
-    <string name="settings_route_navigator_dgis">2GIS</string>
-    <string name="settings_route_navigator_maps">Yandex 地图</string>
-    <string name="settings_route_navigator_waze">Waze</string>
-    <string name="settings_route_navigator_amap">高德地图</string>
-    <string name="settings_route_navigator_hint">规划路线和地图搜索时打开哪个应用</string>
     <string name="settings_agent_memory_title">驾驶员记忆</string>
     <string name="settings_agent_memory_hint">当你告诉智能体时，它会记住你的名字和长期偏好。说“忘记……”即可删除某一条</string>
     <string name="settings_agent_memory_empty">暂无记忆内容</string>
@@ -1480,7 +1473,7 @@
     <string name="settings_hud_status_on">正在向 HUD 传输</string>
     <string name="settings_hud_status_bind_failed">无法连接 SOME/IP 总线</string>
     <string name="settings_hud_status_cluster_only">此车辆没有 HUD：提示显示在仪表的原厂导航卡片上</string>
-    <string name="settings_hud_hint">需要配备抬头显示的车型。数据来自 Yandex 导航窗口</string>
+    <string name="settings_hud_hint">需要配备抬头显示的车型。转向数据读取自导航应用窗口，高德窗口适配尚未完成</string>
     <string name="settings_hud_mode_title">挡风玻璃显示方式</string>
     <string name="settings_hud_mode_1">方式 1</string>
     <string name="settings_hud_mode_2">方式 2</string>
@@ -1540,7 +1533,6 @@
     <string name="split_picker_title_narrow">选择窄屏区域 (1/3) 的应用</string>
     <string name="split_freeform_reboot_hint">重启车机后将启用分屏</string>
     <string name="split_freeform_unsupported_hint">此车机固件不支持分屏</string>
-    <string name="navigate_maps_shortcut_failed">地图未接受该路线：请在 DiKa 中添加「家」或「公司」地点</string>
     <string name="split_launch_failed">启动分屏失败</string>
     <string name="split_launch_failed_adb">启动分屏失败：需要已解锁的 ADB</string>
     <!-- Automation action: split_screen -->
@@ -1789,7 +1781,6 @@
     <string name="automation_import_nav_search">搜索“%1$s”</string>
     <string name="automation_import_nav_show">仅显示位置</string>
     <string name="automation_import_nav_go">立即开始导航</string>
-    <string name="automation_import_nav_maps">在 Yandex 地图中</string>
     <string name="automation_import_minimize">然后最小化</string>
     <string name="help_badge_content_description">提示</string>
 
@@ -1825,10 +1816,7 @@
     <string name="dispatch_media_key_invalid">未知的播放器命令</string>
     <string name="dispatch_media_key_failed">播放器未接受命令：%1$s</string>
     <string name="dispatch_phone_missing">未设置 phone</string>
-    <string name="dispatch_dgis_fallback">未安装 2GIS，已打开 Yandex 导航</string>
-    <string name="dispatch_maps_fallback">未安装 Yandex 地图，已打开 Yandex 导航</string>
-    <string name="dispatch_waze_fallback">未安装 Waze，已打开 Yandex 导航</string>
-    <string name="dispatch_amap_fallback">未找到高德地图，已尝试改用 Yandex 导航</string>
+    <string name="dispatch_amap_fallback">未找到高德地图，已交给系统默认地图打开</string>
     <string name="dispatch_shortcut_unknown">未知 shortcut：%1$s</string>
     <string name="dispatch_coords_missing">未设置 lat/lon</string>
     <string name="dispatch_url_missing">未设置 url</string>

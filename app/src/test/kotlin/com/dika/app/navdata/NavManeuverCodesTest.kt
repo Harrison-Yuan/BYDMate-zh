@@ -9,16 +9,15 @@ class NavManeuverCodesTest {
 
     private fun gaode(text: String?) = NavManeuverCodes.fromA11yDescription(text)
 
-    @Test fun `packages set contains navigator variants`() {
-        assertTrue("ru.yandex.yandexnavi" in NavPackages.YANDEX_NAVI)
-        assertTrue("ru.yandex.yandexnavi.inhouse" in NavPackages.YANDEX_NAVI)
-        assertTrue("ru.yandex.yandexnavi.rustore" in NavPackages.YANDEX_NAVI)
-        assertTrue("ru.yandex.yandexmaps" in NavPackages.YANDEX_MAPS)
-        assertTrue("ru.yandex.yandexmaps.beta" in NavPackages.YANDEX_MAPS)
-        assertTrue("ru.yandex.yandexmaps.inhouse" in NavPackages.YANDEX_MAPS)
-        assertTrue("ru.yandex.yandexmaps.rustore" in NavPackages.YANDEX_MAPS)
-        assertTrue(NavPackages.GUIDANCE_SOURCES.containsAll(NavPackages.YANDEX_NAVI))
-        assertTrue(NavPackages.GUIDANCE_SOURCES.containsAll(NavPackages.YANDEX_MAPS))
+    /** The maneuver tables stay for the AMap adapter, but no package may feed them yet: admitting
+     *  one without a dumped window layout would hand the HUD a silently empty route. */
+    @Test fun `the amap family is known and no guidance source is admitted yet`() {
+        assertTrue("com.byd.automap" in NavPackages.BYD_MAP)
+        assertTrue("com.byd.launchermap" in NavPackages.BYD_MAP)
+        assertTrue("com.autonavi.amapauto" in NavPackages.AMAP_AUTO)
+        assertEquals("com.byd.automap", NavPackages.STOCK_MAP_PACKAGE)
+        assertTrue(NavPackages.AMAP_UI.containsAll(NavPackages.BYD_MAP + NavPackages.AMAP_AUTO))
+        assertEquals(emptySet<String>(), NavPackages.GUIDANCE_SOURCES)
     }
 
     @Test fun `null and blank map to unknown`() {
