@@ -31,20 +31,21 @@ class CurrencyListTest {
         assertEquals("₾", repo.getCurrencySymbol())
     }
 
-    @Test fun `codes are unique and BYN stays the first and default`() {
+    @Test fun `codes are unique and CNY stays the first and default`() {
         val codes = CURRENCIES.map { it.code }
         assertEquals(codes.distinct(), codes)
-        assertEquals("BYN", CURRENCIES.first().code)
-        assertTrue(CURRENCIES.any { it.code == SettingsRepository.DEFAULT_CURRENCY })
+        assertEquals("CNY", CURRENCIES.first().code)
+        assertEquals(SettingsRepository.DEFAULT_CURRENCY, CURRENCIES.first().code)
     }
 
-    @Test fun `an unknown saved code falls back to the first`() = runTest {
+    @Test fun `an unknown saved code falls back to CNY`() = runTest {
         dao.map[SettingsRepository.KEY_CURRENCY] = "XXX"
-        assertEquals("BYN", repo.getCurrency().code)
+        assertEquals("CNY", repo.getCurrency().code)
     }
 
     @Test fun `BRL and IDR are present once and existing currencies keep their order`() {
         val expectedPrefix = listOf(
+            SettingsRepository.Currency("CNY", "¥"),
             SettingsRepository.Currency("BYN", "BYN"),
             SettingsRepository.Currency("RUB", "₽"),
             SettingsRepository.Currency("UAH", "₴"),
@@ -55,7 +56,6 @@ class CurrencyListTest {
             SettingsRepository.Currency("USD", "$"),
             SettingsRepository.Currency("EUR", "€"),
             SettingsRepository.Currency("PLN", "zł"),
-            SettingsRepository.Currency("CNY", "¥"),
             SettingsRepository.Currency("UZS", "UZS"),
             SettingsRepository.Currency("KGS", "сом"),
             SettingsRepository.Currency("MDL", "MDL"),
@@ -89,12 +89,12 @@ class CurrencyListTest {
         assertEquals("abcdefgh", repo.getCurrencySymbol())
     }
 
-    @Test fun `CUSTOM currency with blank or missing custom text falls back to BYN`() = runTest {
+    @Test fun `CUSTOM currency with blank or missing custom text falls back to CNY`() = runTest {
         dao.map[SettingsRepository.KEY_CURRENCY] = SettingsRepository.CUSTOM_CURRENCY_CODE
-        assertEquals("BYN", repo.getCurrency().code)
+        assertEquals("CNY", repo.getCurrency().code)
 
         dao.map[SettingsRepository.KEY_CURRENCY_CUSTOM] = "   "
-        assertEquals("BYN", repo.getCurrency().code)
+        assertEquals("CNY", repo.getCurrency().code)
     }
 
     @Test fun `CURRENCIES stays fixed and has no CUSTOM entry`() {

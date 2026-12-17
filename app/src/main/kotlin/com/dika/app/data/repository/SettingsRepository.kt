@@ -197,6 +197,10 @@ open class SettingsRepository @Inject constructor(
         )
 
         val CURRENCIES = listOf(
+            // First, because resolveCurrency() falls back to CURRENCIES.first() for any code it
+            // does not know: a Chinese interface whose unknown-currency fallback printed BYN (the
+            // Belarusian ruble) would price every trip in a currency the owner cannot even read.
+            Currency("CNY", "¥"),
             Currency("BYN", "BYN"),
             Currency("RUB", "₽"),
             Currency("UAH", "₴"),
@@ -207,7 +211,6 @@ open class SettingsRepository @Inject constructor(
             Currency("USD", "$"),
             Currency("EUR", "€"),
             Currency("PLN", "zł"),
-            Currency("CNY", "¥"),
             Currency("UZS", "UZS"),
             Currency("KGS", "сом"),
             Currency("MDL", "MDL"),

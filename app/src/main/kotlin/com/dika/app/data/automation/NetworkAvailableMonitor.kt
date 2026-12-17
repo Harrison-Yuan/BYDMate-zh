@@ -163,18 +163,17 @@ class NetworkAvailableMonitor @Inject constructor(
     private companion object {
         const val TAG = "NetworkAvailMon"
         const val PROBE_TIMEOUT_MS = 2000
-        // Yandex DNS primary/secondary + Quad9 as a neutral fallback. We
-        // explicitly avoid 1.1.1.1 / 8.8.8.8: BYD ships a kernel routing
-        // allow-list on the system APN (rmnet_data1, table 20) that keeps
-        // ~80 OEM-related IPs reachable even when the user has toggled
-        // "Cellular Data" off — and Cloudflare's 1.1.1.1 is one of them.
-        // Probing it produced false-positive edges where regular apps had
-        // zero internet but our trigger still fired. Yandex / Quad9 DNS are
-        // not on that allow-list, so a successful TCP handshake to any of
-        // them really does prove user-space apps have working internet.
+        // Chinese public resolvers: AliDNS and DNSPod, with Quad9 last as a neutral fallback for a
+        // unit that ever roams. We still deliberately avoid 1.1.1.1 / 8.8.8.8: BYD ships a kernel
+        // routing allow-list on the system APN (rmnet_data1, table 20) that keeps ~80 OEM-related
+        // IPs reachable even when the user has toggled "Cellular Data" off — and Cloudflare's
+        // 1.1.1.1 is one of them. Probing it produced false-positive edges where regular apps had
+        // zero internet but our trigger still fired. The same reasoning applies to Google's 8.8.8.8,
+        // which is additionally unreachable here. tryProbe() accepts the first handshake, so a
+        // resolver that happens to be blocked only costs its 2 s timeout on the failure path.
         val PROBE_TARGETS: List<Pair<String, Int>> = listOf(
-            "77.88.8.8" to 53,
-            "77.88.8.1" to 53,
+            "223.5.5.5" to 53,
+            "119.29.29.29" to 53,
             "9.9.9.9" to 53,
         )
     }
