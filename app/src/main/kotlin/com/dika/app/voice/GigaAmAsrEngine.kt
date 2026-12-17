@@ -203,6 +203,9 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
     private val cloudDecode: (suspend (FloatArray) -> Result<String>)? = null,
     /** Non-blocking readiness check for [cloudDecode] (checked by [isReady] in cloud mode). */
     private val cloudReady: () -> Boolean = { true },
+    /** Incremental partial-decode cadence while speech is in progress (ms). 0 disables partials,
+     *  keeping the old decode-final-segment-only behavior for tests and low-end callers. */
+    private val partialDecodeMs: Int = 0,
 ) : ContinuousAsr {
 
     // A tripped guard means the last loads aborted the whole process from native code
@@ -348,7 +351,19 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
             Trace.event(TraceArea.VOICE, "vad-ready", "ms" to vadMs, "prebuilt" to (spare != null))
             if (warmVad) prewarmNextVad()
             val preRoll = if (preRollMs > 0) SpeechPreRoll(preRollMs * SAMPLE_RATE / 1000) else null
-            collectFrames(pcm, vad, preRoll, noise) { segment -> decodeSegment(segment, recognizer, cloud) }
+            val partialStepSamples = if (cloud == null && partialDecodeMs > 0) {
+                partialDecodeMs * SAMPLE_RATE / 1000
+            } else 0
+            collectFrames(
+                pcm = pcm,
+                vad = vad,
+                preRoll = preRoll,
+                noise = noise,
+                partialStepSamples = partialStepSamples,
+                partialDecode = if (partialStepSamples > 0) {
+                    { samples -> recognizer!!.decode(samples) }
+                } else null,
+            ) { segment -> decodeSegment(segment, recognizer, cloud) }
         } finally {
             noise.summary()
             vad.close()   // recognizer intentionally NOT closed: cached for the next session
@@ -371,16 +386,49 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
     }
 }
 
-/** Drives per-frame VAD segmentation, road-noise flushing, and pre-roll alignment for one session. */
+/** Growable float buffer for the in-progress speech segment used by incremental partial decode. */
+private class FloatAccumulator(capacity: Int = 16_384) {
+    private var data = FloatArray(capacity)
+    private var size = 0
+
+    fun append(frame: FloatArray) {
+        if (size + frame.size > data.size) {
+            var next = data.size * 2
+            while (next < size + frame.size) next *= 2
+            data = data.copyOf(next)
+        }
+        frame.copyInto(data, size)
+        size += frame.size
+    }
+
+    fun snapshot(): FloatArray = data.copyOf(size)
+
+    fun clear() {
+        size = 0
+    }
+}
+
+/** Drives per-frame VAD segmentation, road-noise flushing, pre-roll alignment, and optional
+ *  incremental partial decoding for one session. */
 private suspend fun FlowCollector<ContinuousAsrEvent>.collectFrames(
     pcm: Flow<ShortArray>,
     vad: VadHandle,
     preRoll: SpeechPreRoll?,
     noise: NoiseGate,
+    partialStepSamples: Int = 0,
+    partialDecode: (suspend (FloatArray) -> String)? = null,
     decode: suspend (FloatArray) -> ContinuousAsrEvent?,
 ) {
     var speaking = false
     var silentMs = 0L
+    val partialBuffer = if (partialStepSamples > 0 && partialDecode != null) FloatAccumulator() else null
+    var sincePartialSamples = 0
+    var lastPartial = ""
+    fun resetPartial() {
+        partialBuffer?.clear()
+        sincePartialSamples = 0
+        lastPartial = ""
+    }
     pcm.collect { shorts ->
         val frame = FloatArray(shorts.size) { i -> shorts[i] / 32768f }
         vad.acceptWaveform(frame)
@@ -393,7 +441,20 @@ private suspend fun FlowCollector<ContinuousAsrEvent>.collectFrames(
                 preRoll?.speechStart()
                 speaking = true
                 silentMs = 0L
+                resetPartial()
                 emit(ContinuousAsrEvent.SpeechStart)
+            }
+            if (partialBuffer != null && partialDecode != null) {
+                partialBuffer.append(frame)
+                sincePartialSamples += frame.size
+                if (sincePartialSamples >= partialStepSamples) {
+                    sincePartialSamples = 0
+                    val text = partialDecode(partialBuffer.snapshot()).takeIf { it.isNotBlank() }
+                    if (text != null && text != lastPartial) {
+                        lastPartial = text
+                        emit(ContinuousAsrEvent.PartialTranscript(text))
+                    }
+                }
             }
         } else {
             silentMs += (shorts.size * 1000L) / GigaAmAsrEngine.SAMPLE_RATE
@@ -402,6 +463,7 @@ private suspend fun FlowCollector<ContinuousAsrEvent>.collectFrames(
         while (!vad.empty()) {
             val segment = popSegment(vad, preRoll)
             speaking = false
+            resetPartial()
             if (segment.isEmpty()) continue
             val event = decode(segment)
             noise.onSegment()
@@ -411,6 +473,7 @@ private suspend fun FlowCollector<ContinuousAsrEvent>.collectFrames(
             vad.reset()
             preRoll?.reset()
             speaking = false
+            resetPartial()
         }
     }
 }

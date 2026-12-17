@@ -75,6 +75,11 @@ object VoiceModule {
     // Enabled on every Android SDK so Silero VAD's onset latency never clips the first syllable.
     private const val SPEECH_PRE_ROLL_MS = 400
 
+    // Incremental partial-transcript cadence while speech is in progress. Re-decoding the
+    // accumulated segment with the offline recognizer every 500 ms gives the driver live
+    // recognition ahead of the VAD segment close without requiring a second streaming model.
+    private const val PARTIAL_DECODE_MS = 500
+
     /** Direct offline-engine builder, kept as a non-Hilt entry point for the Android 10 head-unit tests. */
     fun provideContinuousAsr(mm: GigaAmModelManager, guard: AsrLoadGuard): ContinuousAsr =
         GigaAmAsrEngine(
@@ -82,6 +87,7 @@ object VoiceModule {
             loadGuard = guard,
             warmVad = LegacyHeadUnit.isAndroid10,
             preRollMs = SPEECH_PRE_ROLL_MS,
+            partialDecodeMs = PARTIAL_DECODE_MS,
         )
 
     @Provides @Singleton
@@ -107,7 +113,7 @@ object VoiceModule {
                         preRollMs = SPEECH_PRE_ROLL_MS,
                         cloudDecode = { samples -> stt.transcribe(samples, GigaAmAsrEngine.SAMPLE_RATE, language()) },
                         cloudReady = { stt.lastKnownConfigured },
-                    )
+                    )  // cloud one-shot STT has no partial results; PARTIAL_DECODE_MS is offline-only
                 }
             },
         )

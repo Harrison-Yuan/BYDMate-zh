@@ -100,6 +100,120 @@ class AgentEvalLiveTest {
         assertTrue("below the pass bar:\n" + belowBar.joinToString("\n\n"), belowBar.isEmpty())
     }
 
+    /**
+     * Full-loop multi-turn eval: real model through [AgentOrchestrator.ask] (history, tool loop,
+     * short-circuit) with a recording fake tool executor, so every turn has to actually execute
+     * the expected tool instead of merely producing a tool call in one isolated round.
+     */
+    @Test fun the_model_handles_multi_turn_conversations_in_the_full_loop() = runBlocking {
+        assumeFalse("not started by scripts/agent-eval.sh — live eval skipped", System.getenv("AGENT_EVAL") != "1")
+        assumeFalse("OPENROUTER_API_KEY is not set — live eval skipped", apiKey == null)
+        val schemas = tools().schemas()
+        val belowBar = mutableListOf<String>()
+        for (model in models) {
+            val failures = mutableListOf<String>()
+            val turnMs = mutableListOf<Long>()
+            var total = 0
+            var passed = 0
+            println("agent multi-turn eval: model=$model conversations=${AgentEvalCases.CONVERSATIONS.size}")
+            for (conv in AgentEvalCases.CONVERSATIONS) {
+                val backend = EvalBackend(client, model, apiKey!!)
+                val recording = RecordingTools(schemas)
+                val orchestrator = AgentOrchestrator(backend, recording.tools)
+                for ((index, turn) in conv.turns.withIndex()) {
+                    total++
+                    val before = recording.calls.size
+                    val started = System.nanoTime()
+                    val result = orchestrator.ask(turn.utterance)
+                    val took = (System.nanoTime() - started) / NANOS_PER_MS
+                    turnMs += took
+                    val verdict = judgeTurn(turn, result, recording.calls.drop(before))
+                    if (verdict == null) {
+                        passed++
+                        println("  ok   turn ${index + 1} ${took} ms  ${conv.name}: ${turn.utterance}")
+                    } else {
+                        failures += "${conv.name}#${index + 1} ${turn.utterance} — $verdict"
+                        println("  FAIL turn ${index + 1} ${took} ms  ${conv.name}: ${turn.utterance}: $verdict")
+                    }
+                }
+            }
+            println(
+                "agent multi-turn eval: $passed/$total turns passed on $model; " +
+                    "median ${median(turnMs)} ms, p90 ${p90(turnMs)} ms",
+            )
+            if (passed < total * MIN_PASS_RATE) {
+                belowBar += "$model:\n" + failures.joinToString("\n")
+            }
+        }
+        assertTrue("multi-turn below the pass bar:\n" + belowBar.joinToString("\n\n"), belowBar.isEmpty())
+    }
+
+    private fun judgeTurn(turn: EvalTurn, result: AgentResult, calls: List<AgentToolCall>): String? {
+        if (result !is AgentResult.Answer) return "expected an answer, got $result"
+        if (result.text.isBlank()) return "blank final answer"
+        val expectedTool = turn.tool
+        if (expectedTool == null) {
+            return if (calls.isEmpty()) null else "expected words only, got ${calls.map { it.name }}"
+        }
+        val matched = calls.any { call ->
+            call.name == expectedTool && turn.args.all { arg ->
+                call.arguments.contains(arg, ignoreCase = true)
+            }
+        }
+        return if (matched) null else "expected $expectedTool${turn.args}, got " +
+            calls.joinToString { "${it.name}(${it.arguments})" }
+    }
+
+    /** Real-model [AgentBackend] that speaks the same OpenAI-compatible wire format as the app. */
+    private class EvalBackend(
+        private val client: OpenRouterClient,
+        private val model: String,
+        private val apiKey: String,
+    ) : AgentBackend {
+        override suspend fun isConfigured() = true
+        override suspend fun chat(
+            messages: List<AgentMessage>,
+            tools: JSONArray?,
+            onDelta: ((String) -> Unit)?,
+        ): Result<AgentReply> {
+            val conn = LlmConnection(LlmConnectionResolver.ID_OPENROUTER, "OpenRouter", OPENROUTER_BASE, apiKey, model)
+            val wire = LlmAgentBackend.toWire(messages, cacheStaticPrefix = LlmAgentBackend.cachesStaticPrefix(conn))
+            val result = if (onDelta != null) {
+                client.chatStream(
+                    OPENROUTER_BASE, apiKey, model, wire, tools,
+                    LlmAgentBackend.providerExtras(conn, streaming = true), onDelta,
+                )
+            } else {
+                client.chatRaw(
+                    OPENROUTER_BASE, apiKey, model, wire, tools,
+                    LlmAgentBackend.providerExtras(conn, streaming = false),
+                )
+            }
+            return result.map { LlmAgentBackend.parseReply(it) }
+        }
+    }
+
+    /** Recording tool executor: logs every call and returns a compact stub result, so the loop
+     *  can be judged on the actual tool invocations rather than on the model's first reply. */
+    private class RecordingTools(schemas: JSONArray) {
+        val calls: MutableList<AgentToolCall> = mutableListOf()
+        val tools: AgentTools = mockk<AgentTools>(relaxed = true).also { mock ->
+            coEvery { mock.schemas() } returns schemas
+            coEvery { mock.execute(any(), any()) } coAnswers {
+                val call = firstArg<AgentToolCall>()
+                calls += call
+                stubResult(call.name)
+            }
+        }
+
+        private fun stubResult(name: String): String = when (name) {
+            "get_vehicle_state" -> """{"soc_percent":64,"range_km":280}"""
+            "query_trips" -> """{"period":"week","trips":5,"distance_km":123.4}"""
+            "create_automation" -> """{"ok":true,"rule":"Заряд ниже 15% — закрыть все окна"}"""
+            else -> """{"ok":true}"""
+        }
+    }
+
     private class Reply(val message: JSONObject, val totalMs: Long, val firstDeltaMs: Long?)
 
     /** One round exactly as the app sends it to OpenRouter: streaming, with the app's latency

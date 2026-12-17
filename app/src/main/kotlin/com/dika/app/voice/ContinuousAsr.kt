@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.Flow
  *  VAD-detected phrase; SilenceTick lets the session loop track auto-stop. */
 sealed interface ContinuousAsrEvent {
     data class Utterance(val text: String) : ContinuousAsrEvent
+    /** Incremental (partial) transcript of the phrase still in progress, emitted while the
+     *  driver is speaking so the UI can show recognition before the VAD segment closes. */
+    data class PartialTranscript(val text: String) : ContinuousAsrEvent
     object SpeechStart : ContinuousAsrEvent
     data class SilenceTick(val silentMs: Long) : ContinuousAsrEvent
     data class DecodeFailed(val reason: String) : ContinuousAsrEvent

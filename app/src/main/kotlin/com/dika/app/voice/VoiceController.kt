@@ -31,7 +31,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -41,7 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -100,15 +98,19 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
 
     // Process-lifetime scope (@Singleton): intentionally never cancelled.
     private val scope = CoroutineScope(SupervisorJob())
-    private val _state = MutableStateFlow<VoiceUiState>(VoiceUiState.Idle)
-    val state: StateFlow<VoiceUiState> = _state.asStateFlow()
+    // Observable UI state, listening flag, busy gate, auto-reset and dialog-clear timer live in
+    // the state machine; VoiceController only orchestrates capture/ASR/routing/agent work.
+    private val ui = VoiceSessionStateMachine(scope) { ttsEngine.speaking }.also {
+        it.clearDialogHook = { ListeningOverlay.clearDialog() }
+    }
+    private val _state: MutableStateFlow<VoiceUiState> get() = ui.mutableState
+    val state: StateFlow<VoiceUiState> get() = ui.state
 
     // Continuous session indicator (Wave B), consumed by the listening-widget UI. Distinct from
     // [state], which flashes each utterance's terminal outcome and resets independently.
-    private val _listening = MutableStateFlow(false)
-    val listening: StateFlow<Boolean> = _listening.asStateFlow()
+    private val _listening: MutableStateFlow<Boolean> get() = ui.mutableListening
+    val listening: StateFlow<Boolean> get() = ui.listening
 
-    private val busy = AtomicBoolean(false)
     @Volatile private var sessionJob: Job? = null
     // Android 10 head units: the press is waiting for the ASR warm-up (startContinuousSessionWhenWarm).
     @Volatile private var warmupJob: Job? = null
@@ -136,7 +138,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
      * branch of onPttPressed() holds busy while it journals and announces the failure.
      * Used by VoiceAutomationActions to gate speak/agent_query actions.
      */
-    fun sessionActive(): Boolean = listening.value || busy.get()
+    fun sessionActive(): Boolean = ui.sessionActive()
 
     /** Test seams, same rationale as [lastSpeakingSeenMs]: deterministic await conditions
      *  instead of fixed sleeps, no public API surface added. */
@@ -181,23 +183,14 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     private class PendingClose(val reason: String, val job: Job)
     @Volatile private var pendingClose: PendingClose? = null
 
-    // After a terminal state (Done/NotUnderstood/Blocked) the voice UI state auto-returns to Idle
-    // so it never sticks (the "не распознал" red used to stay forever). Kept short so it
-    // feels instant. resetGen invalidates a pending reset once a newer session owns the state
-    // machine; the busy check stops a stale reset from firing mid-session.
-    @Volatile private var resetJob: Job? = null
-    private val resetGen = AtomicInteger(0)
-    // Test seam — overridable so unit tests need not wait the full delay.
-    internal var idleResetDelayMs: Long = IDLE_RESET_DELAY_MS
+    // Test seams delegated to the state machine so unit tests need not wait the full delays.
+    internal var idleResetDelayMs: Long
+        get() = ui.idleResetDelayMs
+        set(value) { ui.idleResetDelayMs = value }
 
-    // Wave D2: the orb dialog block ("Ты: …" / "Агент: …") is cleared this long after the spoken
-    // answer finishes (or after it is shown, if TTS is off). Overridable so unit tests need not wait
-    // the full 6s -- mirrors idleResetDelayMs above.
-    internal var dialogClearDelayMs: Long = DIALOG_CLEAR_MS
-
-    // Pending orb-dialog clear scheduled after a terminal answer; cancelled by a new utterance so the
-    // block never collapses mid-conversation. Only ever touched from scheduleClear/cancelScheduledClear.
-    @Volatile private var clearJob: Job? = null
+    internal var dialogClearDelayMs: Long
+        get() = ui.dialogClearDelayMs
+        set(value) { ui.dialogClearDelayMs = value }
 
     // Test seams — real impl shows/updates/hides the persistent "Слушаю"/"Думаю" pill for the
     // whole continuous-session lifetime (Wave B indication).
@@ -209,8 +202,13 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     // the agent/command answer ("Агент: …"), and clearing both. All three are no-op-safe when the
     // orb is not shown (they only mutate state the dialog window observes). Mirror the overlay seams.
     internal var showHeardHook: (String) -> Unit = { text -> ListeningOverlay.showHeard(text) }
+    /** Live partial transcript shown while the driver is still speaking (before the final
+     *  Utterance). Defaults to the dialog's "Ты: …" row; the final transcript overwrites it. */
+    internal var showPartialHook: (String) -> Unit = { text -> ListeningOverlay.showHeard(text) }
     internal var showAnswerHook: (String) -> Unit = { text -> ListeningOverlay.showAnswer(text) }
-    internal var clearDialogHook: () -> Unit = { ListeningOverlay.clearDialog() }
+    internal var clearDialogHook: () -> Unit
+        get() = ui.clearDialogHook
+        set(value) { ui.clearDialogHook = value }
 
     /** Speak a short phrase for every session outcome (not only agent answers).
      *  Overlay text stays detailed; the spoken phrase is terse for the road. */
@@ -312,7 +310,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         } else {
             // ASR not ready (offline model missing for RU/EN, or cloud key / VAD missing for
             // online languages): preserve the degraded UX -- overlay + journal ERROR.
-            if (!busy.compareAndSet(false, true)) return
+            if (!ui.acquireBusy()) return
             // A prior continuous-session hard stop (stopContinuousSession()) leaves stopRequested
             // set; only startContinuousSession() used to clear it. Without this reset, announce()
             // below would silently suppress this branch's overlay+speech forever for a user who
@@ -334,7 +332,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                     outcome = VoiceJournalEntry.Outcome.ERROR, reason = msg, refusal = VoiceRefusal.MODEL_MISSING),
                 if (identity.language.offline) "GigaAM model not ready" else "Cloud STT not ready"
             )
-            busy.set(false)
+            ui.releaseBusy()
             scheduleIdleReset()
             scope.launch { announce(msg, spoken) }
         }
@@ -368,7 +366,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
      *  the agent keeps listening for free — the loop just collects again. Auto-stops after
      *  SILENCE_AUTOSTOP_MS of continuous silence (Wave P: no session cap). */
     private fun startContinuousSession(cause: Long) {
-        if (!busy.compareAndSet(false, true)) {
+        if (!ui.acquireBusy()) {
             Trace.event(TraceArea.VOICE, "ptt-ignored", "reason" to "busy", by = cause)
             return
         }
@@ -389,7 +387,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         routingJob = null
         cancellableAskJob = null
         stopRequested.set(false)
-        _state.value = VoiceUiState.Listening
+        ui.showListening()
         earcon.ok()
         // Duck the music the instant the orb appears -- captureSession's own duck fires only after
         // the GigaAM recognizer is constructed (~1.3 s, field defect APK 337). duckMusic() is
@@ -458,7 +456,11 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                     }
                     if (audible != wasAudible) Trace.event(TraceArea.VOICE, if (audible) "tts-start" else "tts-end")
                     wasAudible = audible
-                    val gated = inPlaybackWindow(now, lastSpeakingSeenMs + TTS_ECHO_GRACE_MS, audible)
+                    // With the platform AEC active the capture chain already suppresses our own
+                    // playback, so keep feeding the recognizer during speech; otherwise fall back
+                    // to the conservative playback window (software echo filter still runs).
+                    val gated = inPlaybackWindow(now, lastSpeakingSeenMs + TTS_ECHO_GRACE_MS, audible) &&
+                        !audioCapture.aecActive
                     if (gated != micGated) {
                         micGated = gated
                         Log.i(TAG, if (gated) "mic gated: playback" else "mic open: playback ended +${now - lastSpeakingSeenMs}ms")
@@ -495,7 +497,14 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                             // The live VAD now detects speech while a routing child is in
                             // flight; clobbering Thinking here would violate the busy-drop
                             // contract (no state change while an utterance is being routed).
-                            if (!processingUtterance) _state.value = VoiceUiState.Listening
+                            if (!processingUtterance) ui.showListening()
+                        }
+                        is ContinuousAsrEvent.PartialTranscript -> {
+                            // Live UI only: recognition stays unconsumed until the final Utterance,
+                            // so silence auto-stop and decode timing are untouched.
+                            if (!processingUtterance && ev.text.isNotBlank()) {
+                                runCatching { showPartialHook(ev.text) }
+                            }
                         }
                         is ContinuousAsrEvent.SilenceTick -> {
                             lastEventMs = System.currentTimeMillis()
@@ -605,8 +614,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 processingUtterance = false
                 runCatching { audioCapture.restoreMusic(syncDuck) }
                 duckLease?.let { runCatching { autoVoiceDuck.deactivate(it) } }
-                _listening.value = false
-                _state.value = VoiceUiState.Idle
+                ui.endSession()
                 // Distinct off-cue so the driver can tell session start (ok) and stop apart by ear.
                 earcon.off()
                 runCatching { hideListeningOverlay() }
@@ -620,7 +628,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                         "Continuous session heard speech but no phrase: stop=${stopReason ?: "cancel"}")
                 }
                 Trace.event(TraceArea.VOICE, "session-stop", "reason" to (stopReason ?: "cancel"), by = traceId)
-                busy.set(false)
+                ui.releaseBusy()
             }
         }
         launchedJob.invokeOnCompletion {
@@ -628,17 +636,16 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             // teardown so _listening, overlay, syncDuck, and busy never stay wedged.
             if (!entered.get()) {
                 runCatching { audioCapture.restoreMusic(syncDuck) }
-                _listening.value = false
-                _state.value = VoiceUiState.Idle
+                ui.endSession()
                 earcon.off()
                 runCatching { hideListeningOverlay() }
                 if (sessionJob === launchedJob) sessionJob = null
                 Trace.event(TraceArea.VOICE, "session-stop", "reason" to (stopReason ?: "cancel"), by = traceId)
-                busy.set(false)
+                ui.releaseBusy()
             }
         }
         sessionJob = launchedJob
-        _listening.value = true
+        ui.setListening(true)
         launchedJob.start()
     }
 
@@ -653,7 +660,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         routingJob?.cancel()
         routingJob = null
         processingUtterance = false
-        _state.value = VoiceUiState.Listening
+        ui.showListening()
         earcon.start()
         runCatching { updateListeningOverlay(appStrings.get(R.string.voice_listening)) }
     }
@@ -730,7 +737,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         val followUp = runCatching { agentOrchestrator.expectsFollowUp() }.getOrDefault(false)
         val res = if (followUp) Resolution.None(VoiceRefusal.AGENT_FOLLOWUP_WINDOW) else resolve(command)
         heard(decodeMs, res.route, (res as? Resolution.None)?.reason)
-        _state.value = VoiceUiState.Thinking
+        ui.showThinking()
         if (res is Resolution.None) {
             turn = turn.copy(agentReason = res.reason)
             agentFallback(command, decodeMs)
@@ -801,45 +808,13 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         }
     }
 
-    /** Schedule the voice UI state's fall-back to Idle after a terminal state. Cancels any prior pending
-     *  reset; the generation token + busy check guarantee a newer session's state is never
-     *  clobbered (a reset only fires if its generation is still current and no session is active). */
-    private fun scheduleIdleReset() {
-        val gen = resetGen.incrementAndGet()
-        resetJob?.cancel()
-        resetJob = scope.launch {
-            delay(idleResetDelayMs)
-            if (resetGen.get() == gen && !busy.get()) {
-                _state.value = VoiceUiState.Idle
-            }
-        }
-    }
+    private fun scheduleIdleReset() = ui.scheduleIdleReset()
 
-    /** Arms the orb-dialog clear after a terminal answer: waits out the spoken answer (immediate if
-     *  TTS is off/idle, since speaking is already false), then hides the dialog block after a dwell.
-     *  Cancels any previously armed clear so only the latest answer's timer runs.
-     *
-     *  A driver who only hears the answer needs the fixed dwell after it is spoken; a driver who
-     *  has to READ it needs time proportional to its length, so an unspoken long answer stays up
-     *  until it can be read (bounded by [DIALOG_READ_MAX_MS] — the orb must not sit there forever). */
-    private fun scheduleClear(text: String, spoken: Boolean) {
-        clearJob?.cancel()
-        clearJob = scope.launch {
-            ttsEngine.speaking.first { !it }   // wait out the spoken answer (immediate if TTS off)
-            delay(readingDwellMs(text, spoken))
-            clearDialogHook()
-        }
-    }
+    private fun scheduleClear(text: String, spoken: Boolean) = ui.scheduleClear(text, spoken)
 
-    /** How long the dialog block stays after the answer is on screen. */
-    private fun readingDwellMs(text: String, spoken: Boolean): Long =
-        if (spoken) dialogClearDelayMs
-        else (text.length * DIALOG_READ_MS_PER_CHAR).coerceIn(dialogClearDelayMs, DIALOG_READ_MAX_MS)
+    private fun readingDwellMs(text: String, spoken: Boolean): Long = ui.readingDwellMs(text, spoken)
 
-    /** Cancels a pending orb-dialog clear so a new utterance keeps the block on screen. */
-    private fun cancelScheduledClear() {
-        clearJob?.cancel()
-    }
+    private fun cancelScheduledClear() = ui.cancelScheduledClear()
 
     /** Close-after-command toggle: a done command or a final agent answer closes the session once
      *  the reply is heard, or, when nothing was said aloud, once the text had time to be read.
@@ -1355,19 +1330,6 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
 
         /** An utterance heard while another one is routed: its transcript is capped like any detail. */
         internal fun busyDropLine(transcript: String): String = logDetail("Utterance dropped while busy: $transcript")
-
-        // Dwell on a terminal state before auto-returning to Idle. Short on purpose —
-        // long enough to read "не распознал", short enough to feel instant.
-        private const val IDLE_RESET_DELAY_MS = 1200L
-
-        // Wave D2: dwell before the orb dialog block ("Ты: …"/"Агент: …") is cleared, measured from
-        // when the spoken answer finishes (or from when it is shown, if TTS is off).
-        private const val DIALOG_CLEAR_MS = 6_000L
-
-        // Reading dwell for an answer nobody spoke aloud: rough Russian reading speed, ~1000
-        // characters per minute, with a hard cap so the block never squats on the screen.
-        private const val DIALOG_READ_MS_PER_CHAR = 60L
-        private const val DIALOG_READ_MAX_MS = 30_000L
 
         // Oldest vehicle snapshot a dictionary question is answered from; an older one goes to the agent.
         private const val ASK_MAX_SNAPSHOT_AGE_MS = 30_000L

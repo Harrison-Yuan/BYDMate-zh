@@ -99,4 +99,100 @@ class AgentEvalOfflineTest {
         }
         // tools.execute is not stubbed at all: any call would fail the test with a mockk error.
     }
+
+    private class ScriptedConversationBackend(private val turns: List<EvalTurn>) : AgentBackend {
+        private var turnIndex = 0
+        override suspend fun isConfigured() = true
+        override suspend fun chat(
+            messages: List<AgentMessage>,
+            tools: JSONArray?,
+            onDelta: ((String) -> Unit)?,
+        ): Result<AgentReply> {
+            if (messages.lastOrNull() is AgentMessage.Tool) {
+                return Result.success(AgentReply("Готово", emptyList()))
+            }
+            val turn = turns[turnIndex++]
+            val tool = turn.tool
+                ?: return Result.success(AgentReply("Уточни, пожалуйста", emptyList()))
+            val args = when (tool) {
+                "vehicle_control" -> """{"command":"${turn.args.firstOrNull() ?: ""}"}"""
+                "create_automation" ->
+                    """{"name":"Правило","trigger":{"kind":"param","param":"SOC","operator":"<","value":"15"},""" +
+                        """"actions":[{"kind":"param","command":"windows_close_all"}]}"""
+                "query_trips" -> """{"period":"week"}"""
+                else -> "{}"
+            }
+            return Result.success(
+                AgentReply(null, listOf(AgentToolCall("c$turnIndex", tool, args))),
+            )
+        }
+    }
+
+    @Test fun `conversations are valid and reference real tools, commands and schemas`() = runTest {
+        val schemas = realTools().schemas()
+        val names = (0 until schemas.length())
+            .map { schemas.getJSONObject(it).getJSONObject("function").getString("name") }
+            .toSet()
+        val ids = AgentCommandCatalog.ALL.map { it.id }.toSet()
+        assertTrue("expected a few multi-turn scenarios", AgentEvalCases.CONVERSATIONS.size >= 4)
+        val allUtterances = mutableListOf<String>()
+        for (conv in AgentEvalCases.CONVERSATIONS) {
+            assertTrue("${conv.name}: needs at least two turns", conv.turns.size >= 2)
+            val duplicates = conv.turns.groupBy { it.utterance }.filterValues { it.size > 1 }
+            assertTrue("${conv.name}: duplicate utterances: ${duplicates.keys}", duplicates.isEmpty())
+            for (turn in conv.turns) {
+                allUtterances += turn.utterance
+                val tool = turn.tool
+                if (tool == null) {
+                    assertTrue("${conv.name}#${turn.utterance}: no-tool turn must not expect args",
+                        turn.args.isEmpty())
+                    continue
+                }
+                assertTrue("${conv.name}#${turn.utterance}: unknown tool $tool", tool in names)
+                if (tool == "vehicle_control") {
+                    val missing = turn.args.filterNot { it in ids }
+                    assertTrue("${conv.name}#${turn.utterance}: unknown command ids $missing",
+                        missing.isEmpty())
+                }
+            }
+        }
+        assertTrue("same utterance appears in more than one conversation",
+            allUtterances.size == allUtterances.distinct().size)
+    }
+
+    @Test fun `multi-turn scenarios run through the full loop with tool execution`() = runTest {
+        val schemas = realTools().schemas()
+        for (conv in AgentEvalCases.CONVERSATIONS) {
+            val calls = mutableListOf<AgentToolCall>()
+            val tools = mockk<AgentTools>(relaxed = true)
+            coEvery { tools.schemas() } returns schemas
+            coEvery { tools.execute(any(), any()) } coAnswers {
+                calls += firstArg<AgentToolCall>()
+                """{"ok":true}"""
+            }
+            val backend = ScriptedConversationBackend(conv.turns)
+            val orchestrator = AgentOrchestrator(backend, tools)
+            for ((index, turn) in conv.turns.withIndex()) {
+                val before = calls.size
+                val result = orchestrator.ask(turn.utterance)
+                assertTrue("${conv.name}#$index '${turn.utterance}': $result", result is AgentResult.Answer)
+                val turnCalls = calls.subList(before, calls.size)
+                if (turn.tool == null) {
+                    assertTrue("${conv.name}#$index expected words only, got ${turnCalls.map { it.name }}",
+                        turnCalls.isEmpty())
+                } else {
+                    val matched = turnCalls.any { call ->
+                        call.name == turn.tool && turn.args.all { arg ->
+                            call.arguments.contains(arg, ignoreCase = true)
+                        }
+                    }
+                    assertTrue(
+                        "${conv.name}#$index expected ${turn.tool}${turn.args}, got " +
+                            turnCalls.joinToString { "${it.name}(${it.arguments})" },
+                        matched,
+                    )
+                }
+            }
+        }
+    }
 }

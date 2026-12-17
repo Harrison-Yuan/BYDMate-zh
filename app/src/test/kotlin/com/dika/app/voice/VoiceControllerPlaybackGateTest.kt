@@ -152,7 +152,11 @@ class VoiceControllerPlaybackGateTest {
         coEvery { it.prewarm() } returns Unit
     }
 
-    private fun rig(orchestrator: AgentOrchestrator = orchestrator(), ttsEnabled: Boolean = false): Rig {
+    private fun rig(
+        orchestrator: AgentOrchestrator = orchestrator(),
+        ttsEnabled: Boolean = false,
+        aecActive: Boolean = false,
+    ): Rig {
         val vad = FakeVad()
         val recognizer = FakeRecognizer(phrases)
         val asr = GigaAmAsrEngine(
@@ -163,6 +167,7 @@ class VoiceControllerPlaybackGateTest {
         val mic = Channel<MicFrame<Any?>>(Channel.UNLIMITED)
         val mark = CompletableDeferred<(ShortArray) -> Any?>()
         val audioCapture = mockk<AudioCapture>(relaxed = true)
+        every { audioCapture.aecActive } returns aecActive
         every { audioCapture.captureSession(any(), any<(ShortArray) -> Any?>()) } answers {
             mark.complete(secondArg())
             mic.consumeAsFlow()
@@ -313,6 +318,20 @@ class VoiceControllerPlaybackGateTest {
         coVerify(exactly = 0) { r.dispatcher.dispatch(any<ActionDef>(), any()) }
         coVerify(exactly = 0) { r.orchestrator.ask(any(), any(), any()) }
         assertTrue(r.controller.listening.value)
+    }
+
+    @Test fun `platform AEC lets speech during playback reach the recognizer`() {
+        val r = rig(aecActive = true)
+
+        audible = true
+        r.speech("закрой окна", frames = 3)
+        r.silence()
+        audible = false
+        r.sync()
+        runBlocking { withTimeout(WAIT_MS) { r.controller.routingJobForTest()?.join() } }
+
+        assertEquals(listOf("закрой окна"), r.journal.entries.value.map { it.transcript })
+        coVerify(exactly = 1) { r.dispatcher.dispatch(match { it.command == "车窗关闭" }, any()) }
     }
 
     // --- Review finding 3: a long answer does not eat the driver's waiting time ---

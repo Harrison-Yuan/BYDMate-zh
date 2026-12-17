@@ -23,6 +23,29 @@ internal data class EvalCase(
 )
 
 /**
+ * One driver utterance inside a multi-turn [EvalConversation]. [tool] is the tool that must run
+ * somewhere in this turn (null means the model must answer in words and touch nothing); [args]
+ * are substrings that must appear in that tool call's arguments.
+ */
+internal data class EvalTurn(
+    val utterance: String,
+    val tool: String? = null,
+    val args: List<String> = emptyList(),
+    val note: String = "",
+)
+
+/**
+ * A full multi-turn Agent loop scenario: history has to carry context between turns, and every
+ * acting turn must actually reach tool execution. Used by the live eval (real model + full loop)
+ * and by the offline harness self-test (scripted model + fake tools).
+ */
+internal data class EvalConversation(
+    val name: String,
+    val turns: List<EvalTurn>,
+    val note: String = "",
+)
+
+/**
  * The eval set: real phrasings a driver uses, in the register they use it in. Half of the value
  * is in the cases where the right move is to do nothing — those are the ones that turn into
  * «сказал готово, а ничего не просил» complaints.
@@ -121,4 +144,53 @@ internal object AgentEvalCases {
     val ACT = ALL.filter { it.kind == EvalKind.ACT }
     val NO_ACT = ALL.filter { it.kind == EvalKind.NO_ACT }
     val AUTOMATION = ALL.filter { it.kind == EvalKind.AUTOMATION }
+
+    /** Multi-turn scenarios for the full-loop eval. Short, realistic driver exchanges that
+     *  exercise follow-up context, clarification answers, take-backs, and multi-step chains. */
+    val CONVERSATIONS: List<EvalConversation> = listOf(
+        EvalConversation(
+            name = "follow-up without repeating the device",
+            note = "second turn refers to the previous command; history must keep the window context",
+            turns = listOf(
+                EvalTurn("закрой окна", "vehicle_control", listOf("windows_close_all")),
+                EvalTurn("а теперь открой только водительское наполовину", "vehicle_control",
+                    listOf("window_driver_half")),
+            ),
+        ),
+        EvalConversation(
+            name = "read state then follow-up query",
+            note = "different read tool on the follow-up; must not repeat get_vehicle_state",
+            turns = listOf(
+                EvalTurn("какой заряд", "get_vehicle_state"),
+                EvalTurn("а сколько я проехал за неделю", "query_trips", listOf("week")),
+            ),
+        ),
+        EvalConversation(
+            name = "clarifying trap then structured answer",
+            note = "turn 1 has no threshold: ask; turn 2 supplies it and must create the rule",
+            turns = listOf(
+                EvalTurn("создай правило на низкий заряд", null),
+                EvalTurn("когда заряд ниже пятнадцати процентов, закрой все окна",
+                    "create_automation", listOf("SOC", "15", "windows_close_all")),
+            ),
+        ),
+        EvalConversation(
+            name = "take-back then a new command",
+            note = "turn 1 ends with a cancellation in words (no tool); turn 2 acts normally",
+            turns = listOf(
+                EvalTurn("открой окно водителя... хотя нет, не надо", null),
+                EvalTurn("закрой люк", "vehicle_control", listOf("sunroof_close")),
+            ),
+        ),
+        EvalConversation(
+            name = "three-turn state, action, follow-up action",
+            note = "three consecutive turns: read, act, then refer back to the acted device",
+            turns = listOf(
+                EvalTurn("сколько заряда в батарее", "get_vehicle_state"),
+                EvalTurn("открой окно водителя наполовину", "vehicle_control",
+                    listOf("window_driver_half")),
+                EvalTurn("а теперь закрой его", "vehicle_control", listOf("window_driver_close")),
+            ),
+        ),
+    )
 }

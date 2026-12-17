@@ -6,6 +6,8 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.util.Log
+import com.dika.app.diagnostics.Trace
+import com.dika.app.diagnostics.TraceArea
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
@@ -17,6 +19,8 @@ class AudioCapture(
     private val prefs: SharedPreferences,
     // Owns the media duck while a firmware voice duck lease is live (#353).
     private val autoVoiceDuck: AutoVoiceDuck = AutoVoiceDuck.OFF,
+    // Test seam: platform AEC attachment for the active AudioRecord session.
+    private val aecFactory: (AudioRecord) -> AcousticEchoSession? = ::attachAndroidAcousticEcho,
 ) {
 
     companion object {
@@ -29,10 +33,12 @@ class AudioCapture(
         // newest once it is full): 15 s outlasts the 10 s request cap plus the VAD's closing
         // silence. The default of 64 frames held only 6.4 s.
         internal const val CAPTURE_BUFFER_FRAMES = 150
-        // VOICE_RECOGNITION, VOICE_COMMUNICATION, MIC, UNPROCESSED, DEFAULT
+        // VOICE_COMMUNICATION first: it is the source Android routes through the platform
+        // AEC/NS chain, so the standard AcousticEchoCanceler has the best chance to be active.
+        // VOICE_RECOGNITION and the rest stay as fallbacks for head units with no voip path.
         private val SOURCES = intArrayOf(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION,    // 6
             MediaRecorder.AudioSource.VOICE_COMMUNICATION,  // 7
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,    // 6
             MediaRecorder.AudioSource.MIC,                  // 1
             MediaRecorder.AudioSource.UNPROCESSED,          // 9
             MediaRecorder.AudioSource.DEFAULT,              // 0
@@ -66,6 +72,13 @@ class AudioCapture(
     // between the command's setStreamVolume and its restore-target registration and
     // silently revert the user's choice.
     private val duckLock = Any()
+
+    /** True while this capture session has the platform AEC effect enabled. VoiceController uses
+     *  it to let frames through during TTS playback (the AEC removes the agent's own voice);
+     *  false keeps the conservative playback gate + [SelfEchoFilter] fallback. */
+    @Volatile
+    internal var aecActive: Boolean = false
+        private set
 
     // No caller-side endpointing: end-of-speech is decided by the recognizer's VAD (GigaAmAsrEngine), not
     // an energy/silence heuristic here. The old RMS gate closed the window ~800 ms in if the user
@@ -114,6 +127,14 @@ class AudioCapture(
             return@callbackFlow
         }
 
+        // Standard platform AEC is the first line of echo suppression; when the head unit
+        // lacks it (or enabling fails), aecActive stays false and the controller keeps its
+        // playback gate + SelfEchoFilter fallback.
+        val aec = runCatching { aecFactory(record) }.getOrNull()
+        aecActive = aec != null
+        Log.i(TAG, "echo cancellation: ${if (aec != null) "platform AEC enabled" else "platform AEC unavailable; software fallback"}")
+        Trace.event(TraceArea.VOICE, "aec", "mode" to if (aec != null) "platform" else "software")
+
         val worker = thread(name = "voice-capture") {
             val buf = ShortArray(READ_CHUNK)
             val start = System.nanoTime()
@@ -129,6 +150,8 @@ class AudioCapture(
         }
 
         awaitClose {
+            runCatching { aec?.release() }
+            aecActive = false
             runCatching { record.stop() }
             runCatching { record.release() }
             // Each cleanup step is independent: a throw in one must not skip the
