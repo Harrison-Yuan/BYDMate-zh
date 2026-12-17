@@ -9,7 +9,7 @@
 [![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material3-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![License](https://img.shields.io/badge/License-PolyForm_Noncommercial-blue?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 [![GitHub release](https://img.shields.io/github/v/release/AndyShaman/DiKa?style=flat-square)](https://github.com/AndyShaman/DiKa/releases)
 [![Website](https://img.shields.io/badge/Website-dika.app-4ADE80?style=flat-square)](https://dika.app/en/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-FF69B4?style=flat-square&logo=githubsponsors&logoColor=white)](SUPPORT.md)
@@ -1507,7 +1507,9 @@ Other options (USDT EVM and YooMoney) and QR codes are in [SUPPORT.md](SUPPORT.m
 
 ## License
 
-**PolyForm Noncommercial 1.0.0**: source-available, noncommercial use only.
+**MIT License**: free for personal and commercial use.
 See [LICENSE](LICENSE) for details.
 
-Copyright (C) 2026 [AndyShaman](https://github.com/AndyShaman)
+Copyright (c) 2026 [Harrison Yuan](https://github.com/Harrison-Yuan)
+
+DiKa is a fork of [BYDMate](https://github.com/AndyShaman/BYDMate); thanks to its original author AndyShaman.
