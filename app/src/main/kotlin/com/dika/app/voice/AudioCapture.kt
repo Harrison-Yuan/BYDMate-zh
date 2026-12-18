@@ -9,9 +9,13 @@ import android.util.Log
 import com.dika.app.diagnostics.Trace
 import com.dika.app.diagnostics.TraceArea
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.onCompletion
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 class AudioCapture(
@@ -44,6 +48,11 @@ class AudioCapture(
             MediaRecorder.AudioSource.DEFAULT,              // 0
         )
         internal const val DUCK_VOLUME_INDEX = 1
+        // Only one thing holds the microphone at a time. A listen window is that owner, and the
+        // always-on wake stream yields to it; the window waits a bounded beat for the handover so
+        // the two AudioRecords never compete (the wake loop notices in its 100 ms read chunks).
+        internal const val WAKE_HANDOVER_WAIT_MS = 400L
+        private const val WAKE_POLL_MS = 20L
         private const val TAG = "AudioCapture"
         // Pre-duck media volume survives process death here; restoreStuckDuck() reads it
         // at service start (stuck-quiet media after a crash / APK update mid session).
@@ -80,6 +89,12 @@ class AudioCapture(
     internal var aecActive: Boolean = false
         private set
 
+    // Live listen windows. The wake stream reads this to know the mic is spoken for and ends itself.
+    private val micWindows = AtomicInteger(0)
+
+    // Set while a wakeSession() holds an AudioRecord, so captureSession can wait for the handover.
+    private val wakeActive = AtomicBoolean(false)
+
     // No caller-side endpointing: end-of-speech is decided by the recognizer's VAD (GigaAmAsrEngine), not
     // an energy/silence heuristic here. The old RMS gate closed the window ~800 ms in if the user
     // hadn't started talking loudly yet, cutting them off mid-phrase. [maxMs] is only a safety
@@ -88,6 +103,11 @@ class AudioCapture(
     // describes the moment the audio was captured -- frames can wait in the channel while the
     // consumer blocks (a decode).
     fun <T> captureSession(maxMs: Long = 8000, mark: (ShortArray) -> T): Flow<MicFrame<T>> = callbackFlow {
+        // Claim the mic before touching the volume: the wake stream polls this count and lets the
+        // record go, and two AudioRecords on the same input would either fail to init or fight over
+        // the samples. Counted, because a follow-up listen window can open before the last closes.
+        micWindows.incrementAndGet()
+        awaitWakeHandover()
         val minBuf = AudioRecord.getMinBufferSize(
             SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(SAMPLE_RATE) // ~0.5s
@@ -160,7 +180,72 @@ class AudioCapture(
             restoreDuck()
             worker.interrupt()
         }
-    }.buffer(CAPTURE_BUFFER_FRAMES)
+    }
+        .buffer(CAPTURE_BUFFER_FRAMES)
+        // The window gives the mic back on every exit path — end of the listen window, a mic that
+        // never opened, a cancelled collector — including the early returns that never reach
+        // awaitClose. onCompletion runs exactly once per collection.
+        .onCompletion { micWindows.decrementAndGet() }
+
+    /**
+     * The always-on wake capture: microphone frames with no media duck and no audio focus.
+     *
+     * A listen window (push-to-talk, the steering-wheel key) owns the mic and the volume, so this
+     * flow ends by itself the moment one opens; the caller restarts it once the window is gone.
+     * Nothing here ducks media on purpose: [captureSession]'s duck is window-scoped, and holding it
+     * for a whole ignition would leave the car apparently broken (and would leak the pre-duck
+     * volume across the restore path).
+     *
+     * Cold and single-subscriber: a second collection while one is live returns nothing rather than
+     * opening a competing AudioRecord.
+     */
+    fun wakeSession(): Flow<ShortArray> = callbackFlow {
+        if (micWindows.get() > 0 || !wakeActive.compareAndSet(false, true)) {
+            close()
+            return@callbackFlow
+        }
+        val minBuf = AudioRecord.getMinBufferSize(
+            SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(SAMPLE_RATE)
+        val record = openRecord(minBuf) ?: run {
+            Log.w(TAG, "wakeSession: mic unavailable")
+            wakeActive.set(false)
+            close()
+            return@callbackFlow
+        }
+        val worker = thread(name = "wake-capture") {
+            val buf = ShortArray(READ_CHUNK)
+            try {
+                record.startRecording()
+                while (!isClosedForSend && micWindows.get() == 0) {
+                    val n = record.read(buf, 0, buf.size)
+                    if (n > 0) trySend(buf.copyOf(n))
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "wakeSession: stopped: ${t.javaClass.simpleName}")
+            } finally {
+                runCatching { record.stop() }
+                close()
+            }
+        }
+        awaitClose {
+            runCatching { record.release() }
+            worker.interrupt()
+            wakeActive.set(false)
+        }
+    }
+
+    /** Bounded wait for [wakeSession] to hand the mic over after a window claimed it. */
+    private suspend fun awaitWakeHandover() {
+        var waited = 0L
+        while (wakeActive.get() && waited < WAKE_HANDOVER_WAIT_MS) {
+            delay(WAKE_POLL_MS)
+            waited += WAKE_POLL_MS
+        }
+        if (waited > 0) {
+            Log.i(TAG, "captureSession: waited ${waited}ms for the wake stream to release the mic")
+        }
+    }
 
     /** Lower background media so it doesn't drown out the speaker / force the user to
      *  shout into the mic. Only acts when music is actually playing and louder than the
