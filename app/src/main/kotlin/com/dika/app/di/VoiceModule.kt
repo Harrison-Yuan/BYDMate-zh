@@ -263,7 +263,8 @@ object VoiceModule {
         // Mirrors SettingsRepository: the assistant and its spoken reply are on until turned off.
         override fun isEnabled(): Boolean =
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-                .getBoolean("voice_enabled", true)
+                .getBoolean(
+                    SettingsRepository.KEY_VOICE_ENABLED, SettingsRepository.DEFAULT_VOICE_ENABLED)
         override fun vehicleSnapshot(): DiParsData? = TrackingService.lastData.value
         override fun snapshotAgeMs(): Long? =
             TrackingService.lastDataAtMs.takeIf { it > 0L }?.let { System.currentTimeMillis() - it }

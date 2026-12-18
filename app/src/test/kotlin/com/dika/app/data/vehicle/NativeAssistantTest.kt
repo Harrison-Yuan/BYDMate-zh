@@ -61,6 +61,38 @@ class NativeAssistantTest {
         coVerify(exactly = 0) { helper.setAppHidden("com.byd.vrassistant", any()) }
     }
 
+    // --- The daemon's answer is the caller's only signal that anything changed. A toggle that
+    // silently no-ops on a dead daemon still shows green, which is how a reboot hid the choice. ---
+
+    @Test fun `setDisabled reports success when the daemon confirms the family`() = runTest {
+        coEvery { helper.setAppHidden("com.byd.autovoice", true) } returns true
+
+        val applied = NativeAssistant.setDisabled(
+            helper, packageManager(null), disabled = true, legacyHeadUnit = false)
+
+        assertTrue(applied)
+    }
+
+    @Test fun `setDisabled reports failure when the daemon resolves no binder`() = runTest {
+        coEvery { helper.setAppHidden("com.byd.autovoice", true) } returns false
+
+        val applied = NativeAssistant.setDisabled(
+            helper, packageManager(null), disabled = true, legacyHeadUnit = false)
+
+        assertFalse(applied)
+    }
+
+    @Test fun `a vrassistant the daemon refused fails the call even when autovoice went through`() = runTest {
+        coEvery { helper.setAppHidden("com.byd.autovoice", true) } returns true
+        coEvery { helper.setAppHidden("com.byd.vrassistant", true) } returns false
+
+        val applied = NativeAssistant.setDisabled(
+            helper, packageManager(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT),
+            disabled = true, legacyHeadUnit = true)
+
+        assertFalse("half a disabled assistant is still an assistant that interrupts", applied)
+    }
+
     // --- No saved choice (a reinstall after an uninstall): the toggle shows the system state. ---
 
     private fun states(

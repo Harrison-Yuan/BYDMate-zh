@@ -15,6 +15,7 @@ class VoiceReadinessTest {
         serviceRunning = true,
         adbVerdict = AdbVerdict.OK,
         adbChecking = false,
+        adbGating = false,
         keyInterceptorLive = true,
         microphoneGranted = true,
         overlayGranted = true,
@@ -109,9 +110,19 @@ class VoiceReadinessTest {
     fun `a silent ADB channel with no check running blocks the loop`() {
         // Every vehicle read and write goes through the daemon, so the assistant would be answering
         // from nothing at all.
-        val readiness = ready { copy(adbVerdict = null, adbChecking = false) }
+        val readiness = ready { copy(adbVerdict = null, adbChecking = false, adbGating = false) }
         assertEquals(ReadinessStatus.BLOCKING, readiness.statusOf(ReadinessItem.ADB_CHANNEL))
         assertEquals(ReadinessItem.ADB_CHANNEL, readiness.blocker?.item)
+    }
+
+    @Test
+    fun `the monitor start gate is pending, not the first blocker of a fresh install`() {
+        // The gate holds every verdict for GATE_MS after the service starts, so a driver who has just
+        // opened the app has a null verdict and no check in flight. Reading that as BLOCKING puts a
+        // red "ADB channel" headline on the first screen of every boot.
+        val readiness = ready { copy(adbVerdict = null, adbChecking = false, adbGating = true) }
+        assertEquals(ReadinessStatus.PENDING, readiness.statusOf(ReadinessItem.ADB_CHANNEL))
+        assertNull("an unopened gate must not be reported as broken", readiness.blocker)
     }
 
     @Test

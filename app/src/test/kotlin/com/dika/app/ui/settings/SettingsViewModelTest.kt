@@ -52,6 +52,7 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -489,13 +490,44 @@ class SettingsViewModelTest {
     @Test fun `setDisableNativeAssistant updates state and applies via helper`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
+        coEvery { helperBootstrap.ensureRunning() } returns true
         coEvery { helperClient.setAppHidden("com.byd.autovoice", true) } returns true
 
         vm.setDisableNativeAssistant(true)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(vm.uiState.value.disableNativeAssistant)
+        assertNull(vm.uiState.value.nativeAssistantError)
         coVerify { helperClient.setAppHidden("com.byd.autovoice", true) }
+    }
+
+    @Test fun `a helper that did not bootstrap keeps the choice but reports it did not apply`() = runTest {
+        // The daemon is down: the choice must survive (the service replays it once the channel is
+        // back) but the screen must not read as a change that landed. Before this fix it silently
+        // turned the readiness row green on a car where nothing happened.
+        val vm = buildViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coEvery { helperBootstrap.ensureRunning() } returns false
+
+        vm.setDisableNativeAssistant(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.disableNativeAssistant)
+        assertEquals("true", settingsDao.map[SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT])
+        assertNotNull(vm.uiState.value.nativeAssistantError)
+        coVerify(exactly = 0) { helperClient.setAppHidden(any(), any()) }
+    }
+
+    @Test fun `a daemon that refuses the pm call reports the toggle as not applied`() = runTest {
+        val vm = buildViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coEvery { helperBootstrap.ensureRunning() } returns true
+        coEvery { helperClient.setAppHidden("com.byd.autovoice", true) } returns false
+
+        vm.setDisableNativeAssistant(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNotNull(vm.uiState.value.nativeAssistantError)
     }
 
     @Test fun `switching the native assistant toggle on asks first and touches nothing yet`() = runTest {
@@ -514,6 +546,7 @@ class SettingsViewModelTest {
     @Test fun `confirming the native assistant warning disables it`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
+        coEvery { helperBootstrap.ensureRunning() } returns true
 
         vm.toggleDisableNativeAssistant(true)
         vm.confirmDisableNativeAssistant()
@@ -612,6 +645,7 @@ class SettingsViewModelTest {
         installAssistantPackage("com.byd.vrassistant", PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER)
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
+        coEvery { helperBootstrap.ensureRunning() } returns true
         assertTrue(vm.uiState.value.disableNativeAssistant)
 
         vm.toggleDisableNativeAssistant(false)
@@ -627,6 +661,7 @@ class SettingsViewModelTest {
     @Test fun `switching the native assistant toggle off goes without the warning`() = runTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
+        coEvery { helperBootstrap.ensureRunning() } returns true
         vm.setDisableNativeAssistant(true)
         testDispatcher.scheduler.advanceUntilIdle()
 

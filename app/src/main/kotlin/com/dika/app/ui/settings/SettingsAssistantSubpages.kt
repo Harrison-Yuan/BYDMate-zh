@@ -820,6 +820,17 @@ private fun NativeAssistantCard(state: SettingsUiState, viewModel: SettingsViewM
                 onCheckedChange = { viewModel.toggleDisableNativeAssistant(it) },
             )
             SettingHint(stringResource(R.string.settings_voice_native_assistant_reboot_note))
+            // The switch shows the driver's choice, which the service keeps retrying; without this
+            // line a daemon that never answered reads exactly like a change that landed.
+            state.nativeAssistantError?.let { error ->
+                Text(
+                    error,
+                    color = colors.socRed,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
         }
     }
     if (state.showDisableNativeAssistantDialog) {

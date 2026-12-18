@@ -144,6 +144,13 @@ open class SettingsRepository @Inject constructor(
 
         // Voice feature keys (also mirrored into SharedPreferences("voice") for SteeringWheelKeyService)
         const val KEY_VOICE_ENABLED = "voice_enabled"
+        /**
+         * The voice assistant is on until the owner turns it off, so an absent key means on.
+         * Every reader of the mirror must use this, not its own guess: the mirror is written only
+         * by [com.dika.app.ui.settings.SettingsViewModel.setVoiceEnabled], so on a fresh install the
+         * key is absent and a `false` fallback silently kills PTT while the UI says "assistant on".
+         */
+        const val DEFAULT_VOICE_ENABLED = true
         /** "" = follow app language; "RU" or "EN" to override */
         const val KEY_VOICE_KEYCODE = "voice_keycode"
         /** Other keycodes one press of the voice button sends, comma-separated; "" when none. */
@@ -554,7 +561,7 @@ open class SettingsRepository @Inject constructor(
     // Both are on until the owner turns them off: the app replaces the car's own voice assistant, and
     // an install that stays silent until someone finds two switches in Settings is not a replacement.
     suspend fun isVoiceEnabled(): Boolean =
-        getString(KEY_VOICE_ENABLED, "true") == "true"
+        getString(KEY_VOICE_ENABLED, DEFAULT_VOICE_ENABLED.toString()) == "true"
 
     suspend fun setVoiceEnabled(enabled: Boolean) =
         setString(KEY_VOICE_ENABLED, enabled.toString())

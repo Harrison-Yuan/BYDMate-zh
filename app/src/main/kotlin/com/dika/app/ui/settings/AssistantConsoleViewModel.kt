@@ -11,6 +11,7 @@ import com.dika.app.data.autoservice.AdbVerdict
 import com.dika.app.data.autoservice.AdbVerdictMonitor
 import com.dika.app.data.vehicle.HelperBootstrap
 import com.dika.app.data.vehicle.HelperClient
+import com.dika.app.data.vehicle.NativeAssistant
 import com.dika.app.voice.VoiceController
 import com.dika.app.voice.VoiceJournal
 import com.dika.app.voice.VoiceJournalEntry
@@ -31,11 +32,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What the framework was asked about. None of it is observable, so all three are re-read together. */
+/**
+ * The ADB channel as the console sees it: the verdict, plus the two reasons it can legitimately be
+ * absent. A null verdict alone does not say whether the daemon failed or was never asked yet, and
+ * only the first of those is the driver's problem.
+ */
+data class AdbProbe(
+    val verdict: AdbVerdict? = null,
+    val checking: Boolean = false,
+    val gating: Boolean = false,
+)
+
+/** What the framework was asked about. None of it is observable, so all four are re-read together. */
 data class LoopProbes(
     val keyInterceptorLive: Boolean = false,
     val overlayGranted: Boolean = false,
     val microphoneGranted: Boolean = false,
+    /**
+     * Whether the stock assistant really sits disabled on the unit, read from PackageManager rather
+     * than from the stored choice: the toggle writes its preference before the daemon applies it, so
+     * the preference alone would turn the row green on a car where nothing happened.
+     */
+    val nativeAssistantOff: Boolean = false,
 )
 
 /** Splits the framework queries out of the view model so the console is unit-testable. */
@@ -53,6 +71,9 @@ class AndroidVoiceLoopProbe @Inject constructor(
         microphoneGranted = runCatching {
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(false),
+        nativeAssistantOff = runCatching {
+            NativeAssistant.matchesSystemState(context.packageManager, disabled = true)
         }.getOrDefault(false),
     )
 }
@@ -83,6 +104,7 @@ class AssistantConsoleViewModel @Inject constructor(
 
     val adbVerdict: StateFlow<AdbVerdict?> = adbVerdictMonitor.verdict
     val adbChecking: StateFlow<Boolean> = adbVerdictMonitor.checking
+    val adbGating: StateFlow<Boolean> = adbVerdictMonitor.gating
 
     /**
      * Each utterance's terminal verdict. [VoiceController] notes that this state flashes the
@@ -146,8 +168,7 @@ class AssistantConsoleViewModel @Inject constructor(
     fun readinessOf(
         state: SettingsUiState,
         serviceRunning: Boolean,
-        adbVerdict: AdbVerdict?,
-        adbChecking: Boolean,
+        adb: AdbProbe,
         keyInterceptorLive: Boolean,
         probes: LoopProbes,
     ): VoiceReadiness {
@@ -164,12 +185,13 @@ class AssistantConsoleViewModel @Inject constructor(
         return voiceReadiness(
             ReadinessInput(
                 serviceRunning = serviceRunning,
-                adbVerdict = adbVerdict,
-                adbChecking = adbChecking,
+                adbVerdict = adb.verdict,
+                adbChecking = adb.checking,
+                adbGating = adb.gating,
                 keyInterceptorLive = keyInterceptorLive,
                 microphoneGranted = probes.microphoneGranted,
                 overlayGranted = probes.overlayGranted,
-                nativeAssistantOff = state.disableNativeAssistant,
+                nativeAssistantOff = probes.nativeAssistantOff,
                 recognitionModelMissing = LanguageNeed.RECOGNITION_MODEL in needs,
                 speechDetectorMissing = LanguageNeed.SPEECH_DETECTOR in needs,
                 ttsVoiceMissing = LanguageNeed.VOICE in needs,

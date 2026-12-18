@@ -37,6 +37,13 @@ class AdbVerdictMonitor @Inject constructor(
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
+    // The start gate has its own signal because [verdict] cannot distinguish it from a stopped
+    // service: both leave it null. A reader that treats "null and not checking" as a failure turns
+    // the first GATE_MS after every boot into a red "ADB channel" alarm that is guaranteed wrong.
+    private val _gating = MutableStateFlow(false)
+    /** True between [onServiceStarted] and the start gate opening: no verdict can exist yet. */
+    val gating: StateFlow<Boolean> = _gating.asStateFlow()
+
     // Open once GATE_MS passed since the service started: until then the daemon is still
     // coming up and every verdict would be a false alarm.
     @Volatile private var gateOpen = false
@@ -60,9 +67,11 @@ class AdbVerdictMonitor @Inject constructor(
         bootstrapJob?.cancel()
         gateOpen = false
         started = true
+        _gating.value = true
         gateJob = scope.launch {
             delay(GATE_MS)
             gateOpen = true
+            _gating.value = false
             recompute()
         }
         restoreJob = scope.launch { adbRestoreManager.state.collect { recompute() } }
@@ -86,6 +95,9 @@ class AdbVerdictMonitor @Inject constructor(
         started = false
         publishSeq.incrementAndGet()
         _verdict.value = null
+        // The cancelled gate job never reaches its own reset; without this a stopped service would
+        // read PENDING forever instead of the failure it is.
+        _gating.value = false
     }
 
     /** Re-evaluates from current state; a no-op before the start gate. */

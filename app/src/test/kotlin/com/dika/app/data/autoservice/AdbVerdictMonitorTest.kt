@@ -49,14 +49,32 @@ class AdbVerdictMonitorTest {
     fun `verdict stays null before the 15 s gate and publishes after`() = runTest {
         val m = monitor()
         m.onServiceStarted()
+        // The gate is the only reason a null verdict is not a failure, so it has to be observable:
+        // the readiness panel reads "null and not checking" as BLOCKING and would alarm on boot.
+        assertTrue(m.gating.value)
 
         advanceTimeBy(AdbVerdictMonitor.GATE_MS - 1)
         runCurrent()
         assertNull(m.verdict.value)
+        assertTrue(m.gating.value)
 
         advanceTimeBy(2)
         runCurrent()
         assertEquals(AdbVerdict.NOT_ENABLED, m.verdict.value)
+        assertFalse(m.gating.value)
+    }
+
+    @Test
+    fun `stopping inside the gate clears gating so a stopped service still reads as a failure`() = runTest {
+        val m = monitor()
+        m.onServiceStarted()
+        assertTrue(m.gating.value)
+
+        // The gate job is cancelled mid-flight and never reaches its own reset.
+        m.onServiceStopped()
+
+        assertFalse(m.gating.value)
+        assertNull(m.verdict.value)
     }
 
     @Test

@@ -2198,8 +2198,10 @@ class TrackingService : Service(), LocationListener {
         val mirrorEnabled = prefs.getBoolean(ClusterProjectionManager.KEY_MIRROR_ENABLED, false)
         // Voice PTT depends on the same a11y service (SteeringWheelKeyService reads "voice" prefs
         // itself); without this, enabling Voice alone never re-binds the service (Finding 3).
+        // The fallback must be the Room default: on a fresh install the mirror key is absent, the
+        // assistant is on, and a `false` here would leave the service unbound so PTT never fires.
         val voiceEnabled = getSharedPreferences("voice", Context.MODE_PRIVATE)
-            .getBoolean(SettingsRepository.KEY_VOICE_ENABLED, false)
+            .getBoolean(SettingsRepository.KEY_VOICE_ENABLED, SettingsRepository.DEFAULT_VOICE_ENABLED)
         // The volume-knob play/pause interception lives in the same a11y filter: without the
         // service bound the knob falls back to the firmware's audio-source switch.
         val knobEnabled = prefs.getBoolean(ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE, false)

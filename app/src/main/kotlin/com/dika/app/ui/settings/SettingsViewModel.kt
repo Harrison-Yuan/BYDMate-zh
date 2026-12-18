@@ -239,6 +239,8 @@ data class SettingsUiState(
     val disableNativeAssistant: Boolean = false,
     /** The warning shown before [disableNativeAssistant] is switched on. */
     val showDisableNativeAssistantDialog: Boolean = false,
+    /** Set when the helper daemon did not apply the choice in [disableNativeAssistant]; null when it did. */
+    val nativeAssistantError: String? = null,
     // Voice agent (Phase 1, hidden)
     val modelTestResult: String? = null,
     val modelTestRunning: Boolean = false,
@@ -703,12 +705,27 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     /**
      * Toggle the native BYD voice assistant. Persists the choice and applies it immediately
      * through the helper daemon: true -> pm disable-user, false -> pm enable. Reversible.
+     *
+     * The choice is stored even when the daemon does not answer, because [com.dika.app.service.TrackingService]
+     * replays it from `reconcileNativeAssistant()` every time the helper channel comes back — a toggle
+     * flipped while the daemon is down is a pending intent, not a lost one. What must not happen is the
+     * screen claiming it applied: [NativeAssistant.setDisabled] reports the daemon's answer, and a false
+     * there raises [SettingsUiState.nativeAssistantError] instead of silently turning the row green.
      */
     fun setDisableNativeAssistant(disabled: Boolean) {
-        _uiState.update { it.copy(disableNativeAssistant = disabled) }
+        _uiState.update { it.copy(disableNativeAssistant = disabled, nativeAssistantError = null) }
         viewModelScope.launch {
             settingsRepository.setString(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, disabled.toString())
-            NativeAssistant.setDisabled(helperClient, appContext.packageManager, disabled)
+            // HelperClient only resolves an existing binder, so without the bootstrap the call below
+            // silently no-ops — the same trap setVoiceEnabled steps around.
+            val applied = helperBootstrap.ensureRunning() &&
+                NativeAssistant.setDisabled(helperClient, appContext.packageManager, disabled)
+            if (!applied) {
+                Log.w(TAG, "native assistant: the helper did not apply disabled=$disabled, will retry on the next tick")
+                _uiState.update {
+                    it.copy(nativeAssistantError = appStrings.get(R.string.settings_voice_disable_native_failed))
+                }
+            }
         }
     }
 

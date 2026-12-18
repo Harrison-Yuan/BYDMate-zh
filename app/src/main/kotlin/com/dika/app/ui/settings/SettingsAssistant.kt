@@ -159,6 +159,7 @@ internal fun VoiceSettingsContent(
     val serviceRunning by TrackingService.isRunning.collectAsStateWithLifecycle()
     val adbVerdict by console.adbVerdict.collectAsStateWithLifecycle()
     val adbChecking by console.adbChecking.collectAsStateWithLifecycle()
+    val adbGating by console.adbGating.collectAsStateWithLifecycle()
     val probes by console.probes.collectAsStateWithLifecycle()
     val a11yConnected by SteeringWheelKeyService.connected.collectAsStateWithLifecycle()
     val voiceUi by console.voiceState.collectAsStateWithLifecycle()
@@ -167,8 +168,11 @@ internal fun VoiceSettingsContent(
     val readiness = console.readinessOf(
         state = state,
         serviceRunning = serviceRunning,
-        adbVerdict = adbVerdict,
-        adbChecking = adbChecking,
+        adb = AdbProbe(
+            verdict = adbVerdict,
+            checking = adbChecking,
+            gating = adbGating,
+        ),
         keyInterceptorLive = keyLive,
         probes = probes,
     )

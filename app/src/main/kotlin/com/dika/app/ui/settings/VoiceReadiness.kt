@@ -60,6 +60,8 @@ data class ReadinessInput(
     val serviceRunning: Boolean,
     val adbVerdict: AdbVerdict?,
     val adbChecking: Boolean,
+    /** The monitor is still inside its start gate, so a null [adbVerdict] means "not yet", not "broken". */
+    val adbGating: Boolean,
     val keyInterceptorLive: Boolean,
     val microphoneGranted: Boolean,
     val overlayGranted: Boolean,
@@ -92,13 +94,17 @@ fun voiceReadiness(input: ReadinessInput): VoiceReadiness {
 
     add(ReadinessItem.SERVICE, if (input.serviceRunning) ReadinessStatus.READY else ReadinessStatus.BLOCKING)
 
-    // No verdict yet: a check is in flight, or the monitor is still inside its start gate.
+    // No verdict yet: a check is in flight, or the monitor is still inside its start gate. Both are
+    // PENDING, not BLOCKING — the gate exists precisely because every verdict inside it would be a
+    // false alarm, and a driver who just opened the app has done nothing wrong. Only a null verdict
+    // with neither signal means the service is stopped, which genuinely blocks the loop.
     add(
         ReadinessItem.ADB_CHANNEL,
         when {
             input.adbVerdict == AdbVerdict.OK -> ReadinessStatus.READY
             input.adbVerdict == null ->
-                if (input.adbChecking) ReadinessStatus.PENDING else ReadinessStatus.BLOCKING
+                if (input.adbChecking || input.adbGating) ReadinessStatus.PENDING
+                else ReadinessStatus.BLOCKING
             else -> ReadinessStatus.BLOCKING
         },
     )

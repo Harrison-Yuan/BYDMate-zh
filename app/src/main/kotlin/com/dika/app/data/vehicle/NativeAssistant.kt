@@ -31,16 +31,27 @@ object NativeAssistant {
     // sequence starts last also finishes last, never split across the other one.
     private val mutex = Mutex()
 
+    /**
+     * Asks the daemon to hide or restore the stock assistant family. True only when every package this
+     * toggle manages on this car answered: a caller that shows the driver a result has nothing else to
+     * go on, since PackageManager is not updated synchronously and would still read the old state.
+     */
     suspend fun setDisabled(
         helperClient: HelperClient,
         packageManager: PackageManager,
         disabled: Boolean,
         legacyHeadUnit: Boolean = LegacyHeadUnit.isAndroid10,
-    ) = mutex.withLock {
-        helperClient.setAppHidden(AUTOVOICE, disabled)
+    ): Boolean = mutex.withLock {
+        // The main family is what the toggle means. A daemon that is not up resolves no binder and
+        // answers false, so this is the caller's only signal that nothing actually changed.
+        val ok = helperClient.setAppHidden(AUTOVOICE, disabled)
+        Log.i(TAG, "$AUTOVOICE disabled=$disabled ok=$ok")
         if (legacyHeadUnit && isInstalled(packageManager, VRASSISTANT)) {
-            val ok = helperClient.setAppHidden(VRASSISTANT, disabled)
-            Log.i(TAG, "$VRASSISTANT disabled=$disabled ok=$ok")
+            val vrOk = helperClient.setAppHidden(VRASSISTANT, disabled)
+            Log.i(TAG, "$VRASSISTANT disabled=$disabled ok=$vrOk")
+            ok && vrOk
+        } else {
+            ok
         }
     }
 
