@@ -98,9 +98,7 @@ class VoiceControllerFirmwareDuckTest {
             mockk<TtsEngine>(relaxed = true) { every { speaking } returns MutableStateFlow(false) },
             VoiceJournal(), asr,
             agentIdentity = { AgentIdentity("", AgentPersona.NAVIGATOR) },
-            ttsModelManager = mockk(relaxed = true),
-            ruStressMarker = RuStressMarker { null },
-            selectedTtsVoice = { TtsVoiceCatalog.byId("dmitri") },
+            selectedTtsVoice = { TtsVoiceCatalog.byId("aishell3-m") },
             appStrings = appStringsOver(context),
             autoVoiceDuck = duck,
         ).also { it.hideListeningOverlay = { } }

@@ -8,76 +8,61 @@ import org.junit.Test
 
 class AsrModelsTest {
 
-    private fun modelsWith(v3Ready: Boolean, v4Ready: Boolean): AsrModels {
-        val v3 = mockk<GigaAmModelManager>(relaxed = true).also {
-            every { it.isReady() } returns v3Ready
+    private fun modelsWith(senseReady: Boolean, smallReady: Boolean): AsrModels {
+        val sense = mockk<GigaAmModelManager>(relaxed = true).also {
+            every { it.isReady() } returns senseReady
         }
-        val v4 = mockk<GigaAmModelManager>(relaxed = true).also {
-            every { it.isReady() } returns v4Ready
+        val small = mockk<GigaAmModelManager>(relaxed = true).also {
+            every { it.isReady() } returns smallReady
         }
-        return AsrModels { spec ->
-            if (spec == AsrModelSpec.GIGAAM_V4_RU_EN) v4 else v3
-        }
+        return AsrModels { spec -> if (spec == AsrModelSpec.SENSEVOICE_ZH) sense else small }
     }
 
     @Test
-    fun `runnableSpec for RU prefers v4 when ready regardless of v3 readiness`() {
+    fun `runnableSpec for ZH prefers SenseVoice once it is ready`() {
         assertEquals(
-            AsrModelSpec.GIGAAM_V4_RU_EN,
-            modelsWith(v3Ready = false, v4Ready = true).runnableSpec(VoiceLanguage.RU),
+            AsrModelSpec.SENSEVOICE_ZH,
+            modelsWith(senseReady = true, smallReady = false).runnableSpec(VoiceLanguage.ZH),
         )
         assertEquals(
-            AsrModelSpec.GIGAAM_V4_RU_EN,
-            modelsWith(v3Ready = true, v4Ready = true).runnableSpec(VoiceLanguage.RU),
-        )
-    }
-
-    @Test
-    fun `runnableSpec for RU keeps running v3 while v4 is not ready yet`() {
-        assertEquals(
-            AsrModelSpec.GIGAAM_V3_RU,
-            modelsWith(v3Ready = true, v4Ready = false).runnableSpec(VoiceLanguage.RU),
+            AsrModelSpec.SENSEVOICE_ZH,
+            modelsWith(senseReady = true, smallReady = true).runnableSpec(VoiceLanguage.ZH),
         )
     }
 
     @Test
-    fun `runnableSpec for RU returns v4 when neither v4 nor v3 is ready`() {
+    fun `runnableSpec for ZH runs the small paraformer until SenseVoice arrives`() {
         assertEquals(
-            AsrModelSpec.GIGAAM_V4_RU_EN,
-            modelsWith(v3Ready = false, v4Ready = false).runnableSpec(VoiceLanguage.RU),
+            AsrModelSpec.PARAFORMER_ZH_SMALL,
+            modelsWith(senseReady = false, smallReady = true).runnableSpec(VoiceLanguage.ZH),
+        )
+        assertEquals(
+            AsrModelSpec.PARAFORMER_ZH_SMALL,
+            modelsWith(senseReady = false, smallReady = false).runnableSpec(VoiceLanguage.ZH),
         )
     }
 
     @Test
-    fun `runnableSpec for EN always returns v4 and never falls back to v3`() {
+    fun `runnableSpec for EN uses the same bilingual two-tier as ZH`() {
         assertEquals(
-            AsrModelSpec.GIGAAM_V4_RU_EN,
-            modelsWith(v3Ready = true, v4Ready = false).runnableSpec(VoiceLanguage.EN),
+            AsrModelSpec.SENSEVOICE_ZH,
+            modelsWith(senseReady = true, smallReady = false).runnableSpec(VoiceLanguage.EN),
         )
         assertEquals(
-            AsrModelSpec.GIGAAM_V4_RU_EN,
-            modelsWith(v3Ready = false, v4Ready = true).runnableSpec(VoiceLanguage.EN),
+            AsrModelSpec.PARAFORMER_ZH_SMALL,
+            modelsWith(senseReady = false, smallReady = true).runnableSpec(VoiceLanguage.EN),
         )
         assertEquals(
-            AsrModelSpec.GIGAAM_V4_RU_EN,
-            modelsWith(v3Ready = false, v4Ready = false).runnableSpec(VoiceLanguage.EN),
+            AsrModelSpec.PARAFORMER_ZH_SMALL,
+            modelsWith(senseReady = false, smallReady = false).runnableSpec(VoiceLanguage.EN),
         )
     }
 
     @Test
-    fun `runnableSpec for ZH prefers SenseVoice and falls back to an installed Paraformer-small`() {
-        val sense = mockk<GigaAmModelManager>(relaxed = true).also { every { it.isReady() } returns false }
-        val small = mockk<GigaAmModelManager>(relaxed = true).also { every { it.isReady() } returns true }
-        val models = AsrModels { spec -> if (spec == AsrModelSpec.SENSEVOICE_ZH) sense else small }
-        assertEquals(AsrModelSpec.PARAFORMER_ZH_SMALL, models.runnableSpec(VoiceLanguage.ZH))
-        every { sense.isReady() } returns true
-        assertEquals(AsrModelSpec.SENSEVOICE_ZH, models.runnableSpec(VoiceLanguage.ZH))
-    }
-
-    @Test
-    fun `runnableSpec returns null for online-only languages`() {
-        val models = modelsWith(v3Ready = true, v4Ready = true)
+    fun `runnableSpec returns null for cloud-only languages`() {
+        val models = modelsWith(senseReady = true, smallReady = true)
         assertNull(models.runnableSpec(VoiceLanguage.PL))
         assertNull(models.runnableSpec(VoiceLanguage.DE))
+        assertNull(models.runnableSpec(VoiceLanguage.RU))
     }
 }

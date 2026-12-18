@@ -30,56 +30,51 @@ class VoiceModelDownloadsTest {
     private fun TestScope.buildHolder(
         tts: TtsModelManager = mockk(relaxed = true),
         gigaAm: GigaAmModelManager = mockk(relaxed = true),
-        ruStressMarker: RuStressMarker = mockk(relaxed = true),
         continuousAsr: ContinuousAsr = mockk(relaxed = true),
         asrManager: (AsrModelSpec) -> GigaAmModelManager = { gigaAm },
     ): VoiceModelDownloads = VoiceModelDownloads(
         tts = tts,
         gigaAm = gigaAm,
-        ruStressMarker = ruStressMarker,
         continuousAsr = continuousAsr,
         scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
         asrManager = asrManager,
     )
 
-    private fun TestScope.buildV4Holder(
+    private fun TestScope.buildSenseHolder(
         tts: TtsModelManager = mockk(relaxed = true),
-        v4Manager: GigaAmModelManager = mockk(relaxed = true),
-        v3Manager: GigaAmModelManager = mockk(relaxed = true),
+        senseManager: GigaAmModelManager = mockk(relaxed = true),
+        smallManager: GigaAmModelManager = mockk(relaxed = true),
         continuousAsr: ContinuousAsr = mockk(relaxed = true),
     ): VoiceModelDownloads = buildHolder(
         tts = tts,
-        gigaAm = v3Manager,
+        gigaAm = smallManager,
         continuousAsr = continuousAsr,
         asrManager = { spec ->
             when (spec) {
-                AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                AsrModelSpec.GIGAAM_V3_RU -> v3Manager
+                AsrModelSpec.SENSEVOICE_ZH -> senseManager
+                AsrModelSpec.PARAFORMER_ZH_SMALL -> smallManager
                 else -> mockk(relaxed = true)
             }
         },
     )
 
     @Test
-    fun `downloadTts success marks voice ready, clears progress and preloads stress dict`() = runTest {
+    fun `downloadTts success marks voice ready and clears its progress`() = runTest {
         val tts = mockk<TtsModelManager>(relaxed = true)
-        val ruStressMarker = mockk<RuStressMarker>(relaxed = true)
-        val alena = TtsVoiceCatalog.byId("alena")
-        coEvery { tts.download(alena, any()) } returns Result.success(Unit)
-        coEvery { tts.ensureStressDict(alena) } returns true
-        every { tts.isReady(alena) } returns true
+        val female = TtsVoiceCatalog.byId("aishell3-f")
+        coEvery { tts.download(female, any()) } returns Result.success(Unit)
+        every { tts.isReady(female) } returns true
 
-        val holder = buildHolder(tts = tts, ruStressMarker = ruStressMarker)
+        val holder = buildHolder(tts = tts)
         advanceUntilIdle()
 
-        holder.downloadTts("alena")
+        holder.downloadTts("aishell3-f")
         advanceUntilIdle()
 
         val state = holder.state.value
-        assertTrue("alena" in state.ttsReady)
-        assertFalse("alena" in state.ttsProgress)
-        assertFalse("alena" in state.ttsFailed)
-        verify(exactly = 1) { ruStressMarker.preload() }
+        assertTrue("aishell3-f" in state.ttsReady)
+        assertFalse("aishell3-f" in state.ttsProgress)
+        assertFalse("aishell3-f" in state.ttsFailed)
     }
 
     @Test
@@ -91,13 +86,13 @@ class VoiceModelDownloadsTest {
         val holder = buildHolder(tts = tts)
         advanceUntilIdle()
 
-        holder.downloadTts("dmitri")
+        holder.downloadTts("aishell3-m")
         advanceUntilIdle()
 
         val state = holder.state.value
-        assertTrue("dmitri" in state.ttsFailed)
-        assertFalse("dmitri" in state.ttsReady)
-        assertFalse("dmitri" in state.ttsProgress)
+        assertTrue("aishell3-m" in state.ttsFailed)
+        assertFalse("aishell3-m" in state.ttsReady)
+        assertFalse("aishell3-m" in state.ttsProgress)
     }
 
     @Test
@@ -113,9 +108,9 @@ class VoiceModelDownloadsTest {
         val holder = buildHolder(tts = tts)
         advanceUntilIdle()
 
-        holder.downloadTts("ruslan")
+        holder.downloadTts("mark")
         advanceUntilIdle()
-        holder.downloadTts("ruslan")
+        holder.downloadTts("mark")
         advanceUntilIdle()
 
         gate.complete(Unit)
@@ -127,48 +122,48 @@ class VoiceModelDownloadsTest {
     @Test
     fun `downloadTts downloads two voices independently without failure cross-talk`() = runTest {
         val tts = mockk<TtsModelManager>(relaxed = true)
-        val ruslan = TtsVoiceCatalog.byId("ruslan")
-        val irina = TtsVoiceCatalog.byId("irina")
-        val ruslanGate = CompletableDeferred<Unit>()
-        val irinaGate = CompletableDeferred<Unit>()
-        coEvery { tts.download(ruslan, any()) } coAnswers {
-            ruslanGate.await()
+        val mark = TtsVoiceCatalog.byId("mark")
+        val other = TtsVoiceCatalog.byId("aishell3-f")
+        val markGate = CompletableDeferred<Unit>()
+        val otherGate = CompletableDeferred<Unit>()
+        coEvery { tts.download(mark, any()) } coAnswers {
+            markGate.await()
             Result.success(Unit)
         }
-        coEvery { tts.download(irina, any()) } coAnswers {
-            irinaGate.await()
+        coEvery { tts.download(other, any()) } coAnswers {
+            otherGate.await()
             Result.failure(RuntimeException("boom"))
         }
-        every { tts.isReady(ruslan) } returns true
-        every { tts.isReady(irina) } returns false
+        every { tts.isReady(mark) } returns true
+        every { tts.isReady(other) } returns false
 
         val holder = buildHolder(tts = tts)
         advanceUntilIdle()
 
-        holder.downloadTts("ruslan")
-        holder.downloadTts("irina")
+        holder.downloadTts("mark")
+        holder.downloadTts("aishell3-f")
         advanceUntilIdle()
 
-        assertTrue("ruslan" in holder.state.value.ttsProgress)
-        assertTrue("irina" in holder.state.value.ttsProgress)
+        assertTrue("mark" in holder.state.value.ttsProgress)
+        assertTrue("aishell3-f" in holder.state.value.ttsProgress)
 
-        irinaGate.complete(Unit)
+        otherGate.complete(Unit)
         advanceUntilIdle()
 
-        assertTrue("irina" in holder.state.value.ttsFailed)
-        assertFalse("irina" in holder.state.value.ttsReady)
-        assertFalse("irina" in holder.state.value.ttsProgress)
-        assertTrue("ruslan" in holder.state.value.ttsProgress)
-        assertFalse("ruslan" in holder.state.value.ttsFailed)
+        assertTrue("aishell3-f" in holder.state.value.ttsFailed)
+        assertFalse("aishell3-f" in holder.state.value.ttsReady)
+        assertFalse("aishell3-f" in holder.state.value.ttsProgress)
+        assertTrue("mark" in holder.state.value.ttsProgress)
+        assertFalse("mark" in holder.state.value.ttsFailed)
 
-        ruslanGate.complete(Unit)
+        markGate.complete(Unit)
         advanceUntilIdle()
 
-        assertTrue("ruslan" in holder.state.value.ttsReady)
-        assertFalse("ruslan" in holder.state.value.ttsFailed)
-        assertFalse("ruslan" in holder.state.value.ttsProgress)
-        assertTrue("irina" in holder.state.value.ttsFailed)
-        assertFalse("irina" in holder.state.value.ttsReady)
+        assertTrue("mark" in holder.state.value.ttsReady)
+        assertFalse("mark" in holder.state.value.ttsFailed)
+        assertFalse("mark" in holder.state.value.ttsProgress)
+        assertTrue("aishell3-f" in holder.state.value.ttsFailed)
+        assertFalse("aishell3-f" in holder.state.value.ttsReady)
     }
 
     @Test
@@ -191,9 +186,9 @@ class VoiceModelDownloadsTest {
     @Test
     fun `deleteTts during download cancels it, leaves idle state and deletes model dir once`() = runTest {
         val tts = mockk<TtsModelManager>(relaxed = true)
-        val alena = TtsVoiceCatalog.byId("alena")
+        val female = TtsVoiceCatalog.byId("aishell3-f")
         val gate = CompletableDeferred<Unit>()
-        coEvery { tts.download(alena, any()) } coAnswers {
+        coEvery { tts.download(female, any()) } coAnswers {
             gate.await()
             Result.success(Unit)
         }
@@ -202,24 +197,24 @@ class VoiceModelDownloadsTest {
         val holder = buildHolder(tts = tts)
         advanceUntilIdle()
 
-        holder.downloadTts("alena")
+        holder.downloadTts("aishell3-f")
         advanceUntilIdle()
-        assertTrue("alena" in holder.state.value.ttsProgress)
+        assertTrue("aishell3-f" in holder.state.value.ttsProgress)
 
-        holder.deleteTts("alena")
+        holder.deleteTts("aishell3-f")
         advanceUntilIdle()
 
-        assertFalse("alena" in holder.state.value.ttsProgress)
-        assertFalse("alena" in holder.state.value.ttsReady)
-        assertFalse("alena" in holder.state.value.ttsFailed)
+        assertFalse("aishell3-f" in holder.state.value.ttsProgress)
+        assertFalse("aishell3-f" in holder.state.value.ttsReady)
+        assertFalse("aishell3-f" in holder.state.value.ttsFailed)
 
         gate.complete(Unit)
         advanceUntilIdle()
 
-        assertFalse("alena" in holder.state.value.ttsProgress)
-        assertFalse("alena" in holder.state.value.ttsReady)
-        assertFalse("alena" in holder.state.value.ttsFailed)
-        coVerify(exactly = 1) { tts.delete("vits-ru-multi") }
+        assertFalse("aishell3-f" in holder.state.value.ttsProgress)
+        assertFalse("aishell3-f" in holder.state.value.ttsReady)
+        assertFalse("aishell3-f" in holder.state.value.ttsFailed)
+        coVerify(exactly = 1) { tts.delete("vits-icefall-zh-aishell3") }
     }
 
     @Test
@@ -236,14 +231,14 @@ class VoiceModelDownloadsTest {
         val holder = buildHolder(tts = tts)
         advanceUntilIdle()
 
-        holder.downloadTts("dmitri")
+        holder.downloadTts("aishell3-m")
         advanceUntilIdle()
 
-        holder.deleteTts("dmitri")
+        holder.deleteTts("aishell3-m")
         advanceUntilIdle()
 
         progressSlot.captured(55)
-        assertFalse("dmitri" in holder.state.value.ttsProgress)
+        assertFalse("aishell3-m" in holder.state.value.ttsProgress)
 
         gate.complete(Unit)
         advanceUntilIdle()
@@ -252,71 +247,71 @@ class VoiceModelDownloadsTest {
     @Test
     fun `refresh reads ttsReady and asrReady from managers`() = runTest {
         val tts = mockk<TtsModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         every { tts.isReady(any()) } returns false
-        every { v4Manager.isReady() } returns false
+        every { senseManager.isReady() } returns false
 
-        val holder = buildV4Holder(tts = tts, v4Manager = v4Manager)
+        val holder = buildSenseHolder(tts = tts, senseManager = senseManager)
         advanceUntilIdle()
         assertTrue(holder.state.value.asrReady.isEmpty())
         assertTrue(holder.state.value.ttsReady.isEmpty())
 
-        every { v4Manager.isReady() } returns true
-        every { tts.isReady(TtsVoiceCatalog.byId("irina")) } returns true
-        every { tts.isReady(TtsVoiceCatalog.byId("dmitri")) } returns true
+        every { senseManager.isReady() } returns true
+        every { tts.isReady(TtsVoiceCatalog.byId("aishell3-f")) } returns true
+        every { tts.isReady(TtsVoiceCatalog.byId("aishell3-m")) } returns true
 
         holder.refresh()
         advanceUntilIdle()
 
-        assertEquals(setOf(AsrModelSpec.GIGAAM_V4_RU_EN.id), holder.state.value.asrReady)
-        assertEquals(setOf("dmitri", "irina"), holder.state.value.ttsReady)
+        assertEquals(setOf(AsrModelSpec.SENSEVOICE_ZH.id), holder.state.value.asrReady)
+        assertEquals(setOf("aishell3-m", "aishell3-f"), holder.state.value.ttsReady)
     }
 
     @Test
     fun `refresh during downloads keeps their progress`() = runTest {
         val tts = mockk<TtsModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         val gate = CompletableDeferred<Unit>()
         every { tts.isReady(any()) } returns false
-        every { v4Manager.isReady() } returns false
+        every { senseManager.isReady() } returns false
         coEvery { tts.download(any(), any()) } coAnswers {
             gate.await()
             Result.success(Unit)
         }
-        coEvery { v4Manager.download(any()) } coAnswers {
+        coEvery { senseManager.download(any()) } coAnswers {
             gate.await()
             Result.success(Unit)
         }
 
-        val holder = buildV4Holder(tts = tts, v4Manager = v4Manager)
+        val holder = buildSenseHolder(tts = tts, senseManager = senseManager)
         advanceUntilIdle()
-        holder.downloadTts("ruslan")
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.downloadTts("mark")
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
         holder.refresh()
         advanceUntilIdle()
 
-        assertTrue("ruslan" in holder.state.value.ttsProgress)
-        assertTrue((holder.state.value.asrProgress[AsrModelSpec.GIGAAM_V4_RU_EN.id] ?: -1) >= 0)
+        assertTrue("mark" in holder.state.value.ttsProgress)
+        assertTrue((holder.state.value.asrProgress[AsrModelSpec.SENSEVOICE_ZH.id] ?: -1) >= 0)
         gate.complete(Unit)
         advanceUntilIdle()
     }
 
     @Test
     fun `downloadAsr success marks ready, resets progress and phase, clears failure and warms up asr`() = runTest {
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         val continuousAsr = mockk<ContinuousAsr>(relaxed = true)
-        coEvery { v4Manager.download(any()) } returns Result.success(Unit)
-        every { v4Manager.isReady() } returns true
+        coEvery { senseManager.download(any()) } returns Result.success(Unit)
+        every { senseManager.isReady() } returns true
 
-        val holder = buildV4Holder(v4Manager = v4Manager, continuousAsr = continuousAsr)
+        val holder = buildSenseHolder(senseManager = senseManager, continuousAsr = continuousAsr)
         advanceUntilIdle()
 
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
-        val id = AsrModelSpec.GIGAAM_V4_RU_EN.id
+        val id = AsrModelSpec.SENSEVOICE_ZH.id
         val state = holder.state.value
         assertTrue(id in state.asrReady)
         assertFalse(id in state.asrProgress)
@@ -327,30 +322,30 @@ class VoiceModelDownloadsTest {
 
     @Test
     fun `downloadAsr storage failure sets asrFailure and subsequent success clears it`() = runTest {
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         val mb = 1024L * 1024L
         val shortfall = GigaAmModelManager.InsufficientStorageException(
             requiredBytes = 500 * mb,
             availableBytes = 120 * mb,
         )
-        coEvery { v4Manager.download(any()) } returns Result.failure(shortfall)
-        every { v4Manager.isReady() } returns false
+        coEvery { senseManager.download(any()) } returns Result.failure(shortfall)
+        every { senseManager.isReady() } returns false
 
-        val holder = buildV4Holder(v4Manager = v4Manager)
+        val holder = buildSenseHolder(senseManager = senseManager)
         advanceUntilIdle()
 
-        val id = AsrModelSpec.GIGAAM_V4_RU_EN.id
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        val id = AsrModelSpec.SENSEVOICE_ZH.id
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
         assertSame(shortfall, holder.state.value.asrFailure[id])
         assertFalse(id in holder.state.value.asrReady)
         assertFalse(id in holder.state.value.asrProgress)
 
-        coEvery { v4Manager.download(any()) } returns Result.success(Unit)
-        every { v4Manager.isReady() } returns true
+        coEvery { senseManager.download(any()) } returns Result.success(Unit)
+        every { senseManager.isReady() } returns true
 
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
         assertNull(holder.state.value.asrFailure[id])
@@ -359,46 +354,46 @@ class VoiceModelDownloadsTest {
 
     @Test
     fun `downloadAsr ignores re-entry while in flight`() = runTest {
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         val gate = CompletableDeferred<Unit>()
-        coEvery { v4Manager.download(any()) } coAnswers {
+        coEvery { senseManager.download(any()) } coAnswers {
             gate.await()
             Result.success(Unit)
         }
-        every { v4Manager.isReady() } returns true
+        every { senseManager.isReady() } returns true
 
-        val holder = buildV4Holder(v4Manager = v4Manager)
+        val holder = buildSenseHolder(senseManager = senseManager)
         advanceUntilIdle()
 
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
         gate.complete(Unit)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { v4Manager.download(any()) }
+        coVerify(exactly = 1) { senseManager.download(any()) }
     }
 
     @Test
     fun `deleteAsr during download cancels it, leaves idle state and deletes once`() = runTest {
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         val gate = CompletableDeferred<Unit>()
-        coEvery { v4Manager.download(any()) } coAnswers {
+        coEvery { senseManager.download(any()) } coAnswers {
             gate.await()
             Result.success(Unit)
         }
-        every { v4Manager.isReady() } returns true
+        every { senseManager.isReady() } returns true
 
-        val holder = buildV4Holder(v4Manager = v4Manager)
+        val holder = buildSenseHolder(senseManager = senseManager)
         advanceUntilIdle()
 
-        val id = AsrModelSpec.GIGAAM_V4_RU_EN.id
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        val id = AsrModelSpec.SENSEVOICE_ZH.id
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
-        holder.deleteAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.deleteAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
         val afterDelete = holder.state.value
@@ -415,28 +410,28 @@ class VoiceModelDownloadsTest {
         assertNull(afterGate.asrPhase[id])
         assertFalse(id in afterGate.asrReady)
         assertNull(afterGate.asrFailure[id])
-        coVerify(exactly = 1) { v4Manager.delete() }
+        coVerify(exactly = 1) { senseManager.delete() }
     }
 
     @Test
     fun `late asr progress callback after deleteAsr is ignored`() = runTest {
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         val gate = CompletableDeferred<Unit>()
         val progressSlot = slot<(GigaAmModelManager.Phase, Int) -> Unit>()
-        coEvery { v4Manager.download(capture(progressSlot)) } coAnswers {
+        coEvery { senseManager.download(capture(progressSlot)) } coAnswers {
             gate.await()
             Result.success(Unit)
         }
-        every { v4Manager.isReady() } returns true
+        every { senseManager.isReady() } returns true
 
-        val holder = buildV4Holder(v4Manager = v4Manager)
+        val holder = buildSenseHolder(senseManager = senseManager)
         advanceUntilIdle()
 
-        val id = AsrModelSpec.GIGAAM_V4_RU_EN.id
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        val id = AsrModelSpec.SENSEVOICE_ZH.id
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
-        holder.deleteAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.deleteAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
         progressSlot.captured(GigaAmModelManager.Phase.UNPACK, 55)
@@ -450,20 +445,20 @@ class VoiceModelDownloadsTest {
 
     @Test
     fun `downloadAsr exposes reported phase and percent while in flight`() = runTest {
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         val gate = CompletableDeferred<Unit>()
         val progressSlot = slot<(GigaAmModelManager.Phase, Int) -> Unit>()
-        coEvery { v4Manager.download(capture(progressSlot)) } coAnswers {
+        coEvery { senseManager.download(capture(progressSlot)) } coAnswers {
             gate.await()
             Result.success(Unit)
         }
-        every { v4Manager.isReady() } returns true
+        every { senseManager.isReady() } returns true
 
-        val holder = buildV4Holder(v4Manager = v4Manager)
+        val holder = buildSenseHolder(senseManager = senseManager)
         advanceUntilIdle()
 
-        val id = AsrModelSpec.GIGAAM_V4_RU_EN.id
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        val id = AsrModelSpec.SENSEVOICE_ZH.id
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
         progressSlot.captured(GigaAmModelManager.Phase.UNPACK, 94)
@@ -543,22 +538,22 @@ class VoiceModelDownloadsTest {
         assertFalse("sofia" in holder.state.value.ttsReady)
     }
 
-    /** Dmitri is on disk in an old archive revision; nothing else is downloaded. */
-    private fun outdatedDmitriManager(): TtsModelManager = mockk<TtsModelManager>(relaxed = true).also { tts ->
-        val dmitri = TtsVoiceCatalog.byId("dmitri")
+    /** One voice is on disk in an old archive revision; nothing else is downloaded. */
+    private fun outdatedVoiceManager(): TtsModelManager = mockk<TtsModelManager>(relaxed = true).also { tts ->
+        val outdated = TtsVoiceCatalog.byId("aishell3-m")
         every { tts.isReady(any()) } returns false
         every { tts.isOutdated(any()) } returns false
-        every { tts.isReady(dmitri) } returns true
-        every { tts.isOutdated(dmitri) } returns true
+        every { tts.isReady(outdated) } returns true
+        every { tts.isOutdated(outdated) } returns true
     }
 
     // The old voice keeps speaking while its new archive downloads: it stays ready the whole time.
     @Test
     fun `updateOutdatedTts downloads an outdated archive once and keeps the voice ready meanwhile`() = runTest {
-        val tts = outdatedDmitriManager()
-        val dmitri = TtsVoiceCatalog.byId("dmitri")
+        val tts = outdatedVoiceManager()
+        val outdated = TtsVoiceCatalog.byId("aishell3-m")
         val gate = CompletableDeferred<Result<Unit>>()
-        coEvery { tts.download(dmitri, any()) } coAnswers { gate.await() }
+        coEvery { tts.download(outdated, any()) } coAnswers { gate.await() }
 
         val holder = buildHolder(tts = tts)
         advanceUntilIdle()
@@ -567,27 +562,27 @@ class VoiceModelDownloadsTest {
         holder.updateOutdatedTts()   // a second session start while the first update still runs
         advanceUntilIdle()
 
-        assertTrue("dmitri" in holder.state.value.ttsReady)
-        assertTrue("dmitri" in holder.state.value.ttsProgress)
+        assertTrue("aishell3-m" in holder.state.value.ttsReady)
+        assertTrue("aishell3-m" in holder.state.value.ttsProgress)
 
         gate.complete(Result.success(Unit))
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { tts.download(dmitri, any()) }
+        coVerify(exactly = 1) { tts.download(outdated, any()) }
         coVerify(exactly = 1) { tts.download(any(), any()) }
         val state = holder.state.value
-        assertTrue("dmitri" in state.ttsReady)
-        assertFalse("dmitri" in state.ttsProgress)
-        assertFalse("dmitri" in state.ttsFailed)
+        assertTrue("aishell3-m" in state.ttsReady)
+        assertFalse("aishell3-m" in state.ttsProgress)
+        assertFalse("aishell3-m" in state.ttsFailed)
     }
 
     // No network at session start must not paint a working voice red: it still speaks, and the
     // next session start tries again.
     @Test
     fun `failed update leaves the voice ready and not failed`() = runTest {
-        val tts = outdatedDmitriManager()
-        val dmitri = TtsVoiceCatalog.byId("dmitri")
-        coEvery { tts.download(dmitri, any()) } returns Result.failure(RuntimeException("offline"))
+        val tts = outdatedVoiceManager()
+        val outdated = TtsVoiceCatalog.byId("aishell3-m")
+        coEvery { tts.download(outdated, any()) } returns Result.failure(RuntimeException("offline"))
 
         val holder = buildHolder(tts = tts)
         advanceUntilIdle()
@@ -596,13 +591,13 @@ class VoiceModelDownloadsTest {
         advanceUntilIdle()
 
         val state = holder.state.value
-        assertTrue("dmitri" in state.ttsReady)
-        assertFalse("dmitri" in state.ttsFailed)
-        assertFalse("dmitri" in state.ttsProgress)
+        assertTrue("aishell3-m" in state.ttsReady)
+        assertFalse("aishell3-m" in state.ttsFailed)
+        assertFalse("aishell3-m" in state.ttsProgress)
 
         holder.updateOutdatedTts()
         advanceUntilIdle()
-        coVerify(exactly = 2) { tts.download(dmitri, any()) }
+        coVerify(exactly = 2) { tts.download(outdated, any()) }
     }
 
     @Test
@@ -610,7 +605,7 @@ class VoiceModelDownloadsTest {
         val tts = mockk<TtsModelManager>(relaxed = true)
         every { tts.isOutdated(any()) } returns false
         every { tts.isReady(any()) } returns false
-        every { tts.isReady(TtsVoiceCatalog.byId("ruslan")) } returns true
+        every { tts.isReady(TtsVoiceCatalog.byId("mark")) } returns true
 
         val holder = buildHolder(tts = tts)
         advanceUntilIdle()
@@ -621,7 +616,7 @@ class VoiceModelDownloadsTest {
         coVerify(exactly = 0) { tts.download(any(), any()) }
     }
 
-    // --- Round C: standalone VAD download and multi-spec ASR downloads ---
+    // --- Standalone VAD download and multi-spec ASR downloads ---
 
     @Test
     fun `downloadVad runs manager downloadVad and marks vadReady on success`() = runTest {
@@ -645,103 +640,64 @@ class VoiceModelDownloadsTest {
     }
 
     @Test
-    fun `downloadAsr for English uses v4 manager and reports gigaam-v4-ru-en in asrReady`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        var v4Ready = false
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v4Manager.isModelReady() } answers { v4Ready }
-        every { v4Manager.isReady() } answers { v4Ready }
-        coEvery { v4Manager.download(any()) } coAnswers {
-            v4Ready = true
+    fun `downloadAsr for English uses sense manager and reports gigaam-sense-ru-en in asrReady`() = runTest {
+        val smallManager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
+        var senseReady = false
+        every { senseManager.spec } returns AsrModelSpec.SENSEVOICE_ZH
+        every { senseManager.isModelReady() } answers { senseReady }
+        every { senseManager.isReady() } answers { senseReady }
+        coEvery { senseManager.download(any()) } coAnswers {
+            senseReady = true
             Result.success(Unit)
         }
 
         val holder = buildHolder(
-            gigaAm = v3Manager,
+            gigaAm = smallManager,
             asrManager = { spec ->
                 when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
+                    AsrModelSpec.SENSEVOICE_ZH -> senseManager
+                    AsrModelSpec.PARAFORMER_ZH_SMALL -> smallManager
                     else -> mockk(relaxed = true)
                 }
             },
         )
         advanceUntilIdle()
-        assertFalse("gigaam-v4-ru-en" in holder.state.value.asrReady)
+        assertFalse("sensevoice-zh" in holder.state.value.asrReady)
 
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { v4Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.download(any()) }
-        assertTrue("gigaam-v4-ru-en" in holder.state.value.asrReady)
-        assertFalse(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
-    }
-
-    @Test
-    fun `downloadAsr for Spanish uses canary manager only and reports canary-es in asrReady`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val canaryManager = mockk<GigaAmModelManager>(relaxed = true)
-        var canaryReady = false
-        every { canaryManager.spec } returns AsrModelSpec.CANARY_ES
-        every { canaryManager.isModelReady() } answers { canaryReady }
-        every { canaryManager.isReady() } answers { canaryReady }
-        coEvery { canaryManager.download(any()) } coAnswers {
-            canaryReady = true
-            Result.success(Unit)
-        }
-
-        val holder = buildHolder(
-            gigaAm = v3Manager,
-            asrManager = { spec ->
-                when (spec) {
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.CANARY_ES -> canaryManager
-                    else -> mockk(relaxed = true)
-                }
-            },
-        )
-        advanceUntilIdle()
-        assertFalse(AsrModelSpec.CANARY_ES.id in holder.state.value.asrReady)
-
-        holder.downloadAsr(AsrModelSpec.CANARY_ES)
-        advanceUntilIdle()
-
-        coVerify(exactly = 1) { canaryManager.download(any()) }
-        coVerify(exactly = 0) { v4Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.download(any()) }
-        assertTrue(AsrModelSpec.CANARY_ES.id in holder.state.value.asrReady)
-        assertFalse(AsrModelSpec.GIGAAM_V4_RU_EN.id in holder.state.value.asrReady)
-        assertFalse(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
+        coVerify(exactly = 1) { senseManager.download(any()) }
+        coVerify(exactly = 0) { smallManager.download(any()) }
+        assertTrue("sensevoice-zh" in holder.state.value.asrReady)
+        assertFalse(AsrModelSpec.PARAFORMER_ZH_SMALL.id in holder.state.value.asrReady)
     }
 
     @Test
     fun `downloadVad refreshes asrReady for models already on disk`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+        val smallManager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         var vadReady = false
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } returns true
-        every { v4Manager.isModelReady() } returns true
-        every { v3Manager.isVadReady() } answers { vadReady }
-        every { v4Manager.isVadReady() } answers { vadReady }
-        every { v3Manager.isReady() } answers { vadReady }
-        every { v4Manager.isReady() } answers { vadReady }
-        coEvery { v3Manager.downloadVad(any()) } coAnswers {
+        every { smallManager.spec } returns AsrModelSpec.PARAFORMER_ZH_SMALL
+        every { senseManager.spec } returns AsrModelSpec.SENSEVOICE_ZH
+        every { smallManager.isModelReady() } returns true
+        every { senseManager.isModelReady() } returns true
+        every { smallManager.isVadReady() } answers { vadReady }
+        every { senseManager.isVadReady() } answers { vadReady }
+        every { smallManager.isReady() } answers { vadReady }
+        every { senseManager.isReady() } answers { vadReady }
+        coEvery { smallManager.downloadVad(any()) } coAnswers {
             vadReady = true
             Result.success(Unit)
         }
 
         val holder = buildHolder(
-            gigaAm = v3Manager,
+            gigaAm = smallManager,
             asrManager = { spec ->
                 when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
+                    AsrModelSpec.SENSEVOICE_ZH -> senseManager
+                    AsrModelSpec.PARAFORMER_ZH_SMALL -> smallManager
                     else -> mockk(relaxed = true)
                 }
             },
@@ -753,36 +709,36 @@ class VoiceModelDownloadsTest {
         advanceUntilIdle()
 
         assertTrue(holder.state.value.vadReady)
-        assertTrue(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
-        assertTrue(AsrModelSpec.GIGAAM_V4_RU_EN.id in holder.state.value.asrReady)
+        assertTrue(AsrModelSpec.PARAFORMER_ZH_SMALL.id in holder.state.value.asrReady)
+        assertTrue(AsrModelSpec.SENSEVOICE_ZH.id in holder.state.value.asrReady)
     }
 
     @Test
-    fun `downloadAsr for v4 refreshes asrReady when v3 model was already on disk`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
+    fun `downloadAsr for sense refreshes asrReady when small model was already on disk`() = runTest {
+        val smallManager = mockk<GigaAmModelManager>(relaxed = true)
+        val senseManager = mockk<GigaAmModelManager>(relaxed = true)
         var vadReady = false
-        var v4ModelReady = false
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } returns true
-        every { v4Manager.isModelReady() } answers { v4ModelReady }
-        every { v3Manager.isVadReady() } answers { vadReady }
-        every { v4Manager.isVadReady() } answers { vadReady }
-        every { v3Manager.isReady() } answers { vadReady }
-        every { v4Manager.isReady() } answers { v4ModelReady && vadReady }
-        coEvery { v4Manager.download(any()) } coAnswers {
-            v4ModelReady = true
+        var senseModelReady = false
+        every { smallManager.spec } returns AsrModelSpec.PARAFORMER_ZH_SMALL
+        every { senseManager.spec } returns AsrModelSpec.SENSEVOICE_ZH
+        every { smallManager.isModelReady() } returns true
+        every { senseManager.isModelReady() } answers { senseModelReady }
+        every { smallManager.isVadReady() } answers { vadReady }
+        every { senseManager.isVadReady() } answers { vadReady }
+        every { smallManager.isReady() } answers { vadReady }
+        every { senseManager.isReady() } answers { senseModelReady && vadReady }
+        coEvery { senseManager.download(any()) } coAnswers {
+            senseModelReady = true
             vadReady = true
             Result.success(Unit)
         }
 
         val holder = buildHolder(
-            gigaAm = v3Manager,
+            gigaAm = smallManager,
             asrManager = { spec ->
                 when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
+                    AsrModelSpec.SENSEVOICE_ZH -> senseManager
+                    AsrModelSpec.PARAFORMER_ZH_SMALL -> smallManager
                     else -> mockk(relaxed = true)
                 }
             },
@@ -790,293 +746,11 @@ class VoiceModelDownloadsTest {
         advanceUntilIdle()
         assertTrue(holder.state.value.asrReady.isEmpty())
 
-        holder.downloadAsr(AsrModelSpec.GIGAAM_V4_RU_EN)
+        holder.downloadAsr(AsrModelSpec.SENSEVOICE_ZH)
         advanceUntilIdle()
 
         assertTrue(holder.state.value.vadReady)
-        assertTrue(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
-        assertTrue(AsrModelSpec.GIGAAM_V4_RU_EN.id in holder.state.value.asrReady)
-    }
-
-    // --- Russian ASR migration (v3 -> v4) ---
-
-    @Test
-    fun `migrateRussianAsr downloads v4 once while v3 stays ready, and keeps v3 on v4 download success`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v3ModelReady = true
-        var v4ModelReady = false
-        val vadReady = true
-        val gate = CompletableDeferred<Result<Unit>>()
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } answers { v3ModelReady }
-        every { v3Manager.hasFilesOnDisk() } answers { v3ModelReady }
-        every { v4Manager.isModelReady() } answers { v4ModelReady }
-        every { v3Manager.isVadReady() } answers { vadReady }
-        every { v4Manager.isVadReady() } answers { vadReady }
-        every { v3Manager.isReady() } answers { v3ModelReady && vadReady }
-        every { v4Manager.isReady() } answers { v4ModelReady && vadReady }
-        every { v4Manager.hasLoadedOk() } returns false
-        coEvery { v4Manager.download(any()) } coAnswers {
-            val res = gate.await()
-            if (res.isSuccess) v4ModelReady = true
-            res
-        }
-
-        val holder = buildHolder(
-            gigaAm = v3Manager,
-            asrManager = { spec ->
-                when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
-                    else -> mockk(relaxed = true)
-                }
-            },
-        )
-        advanceUntilIdle()
-        assertTrue(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
-
-        holder.migrateRussianAsr()
-        holder.migrateRussianAsr() // second call while in flight starts nothing
-        advanceUntilIdle()
-
-        coVerify(exactly = 1) { v4Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.delete() }
-        assertTrue(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
-        assertTrue(AsrModelSpec.GIGAAM_V4_RU_EN.id in holder.state.value.asrProgress)
-
-        gate.complete(Result.success(Unit))
-        advanceUntilIdle()
-
-        // v3 must stay on disk until v4 has loaded successfully at least once.
-        coVerify(exactly = 0) { v3Manager.delete() }
-        coVerify(exactly = 0) { v3Manager.deleteVad() }
-        coVerify(exactly = 0) { v4Manager.deleteVad() }
-        assertEquals(setOf(AsrModelSpec.GIGAAM_V3_RU.id, AsrModelSpec.GIGAAM_V4_RU_EN.id), holder.state.value.asrReady)
-        assertTrue(holder.state.value.vadReady)
-    }
-
-    @Test
-    fun `migrateRussianAsr keeps v3 ready without v3 failure when v4 download fails`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } returns true
-        every { v3Manager.hasFilesOnDisk() } returns true
-        every { v3Manager.isVadReady() } returns true
-        every { v3Manager.isReady() } returns true
-        every { v4Manager.isModelReady() } returns false
-        every { v4Manager.isVadReady() } returns true
-        every { v4Manager.isReady() } returns false
-        coEvery { v4Manager.download(any()) } returns Result.failure(RuntimeException("offline"))
-
-        val holder = buildHolder(
-            gigaAm = v3Manager,
-            asrManager = { spec ->
-                when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
-                    else -> mockk(relaxed = true)
-                }
-            },
-        )
-        advanceUntilIdle()
-
-        holder.migrateRussianAsr()
-        advanceUntilIdle()
-
-        coVerify(exactly = 0) { v3Manager.delete() }
-        val state = holder.state.value
-        assertTrue(AsrModelSpec.GIGAAM_V3_RU.id in state.asrReady)
-        assertFalse(AsrModelSpec.GIGAAM_V3_RU.id in state.asrFailure)
-    }
-
-    @Test
-    fun `migrateRussianAsr does nothing when neither v3 nor v4 is ready`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } returns false
-        every { v3Manager.hasFilesOnDisk() } returns false
-        every { v3Manager.isReady() } returns false
-        every { v4Manager.isModelReady() } returns false
-        every { v4Manager.isReady() } returns false
-        every { v4Manager.hasLoadedOk() } returns false
-
-        val holder = buildHolder(
-            gigaAm = v3Manager,
-            asrManager = { spec ->
-                when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
-                    else -> mockk(relaxed = true)
-                }
-            },
-        )
-        advanceUntilIdle()
-
-        holder.migrateRussianAsr()
-        advanceUntilIdle()
-
-        coVerify(exactly = 0) { v4Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.delete() }
-    }
-
-    @Test
-    fun `migrateRussianAsr keeps v3 when v4 is ready but has not loaded ok yet`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } returns true
-        every { v3Manager.hasFilesOnDisk() } returns true
-        every { v3Manager.isVadReady() } returns true
-        every { v3Manager.isReady() } returns true
-        every { v4Manager.isModelReady() } returns true
-        every { v4Manager.isVadReady() } returns true
-        every { v4Manager.isReady() } returns true
-        every { v4Manager.hasLoadedOk() } returns false
-
-        val holder = buildHolder(
-            gigaAm = v3Manager,
-            asrManager = { spec ->
-                when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
-                    else -> mockk(relaxed = true)
-                }
-            },
-        )
-        advanceUntilIdle()
-
-        holder.migrateRussianAsr()
-        advanceUntilIdle()
-
-        coVerify(exactly = 0) { v4Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.delete() }
-        assertTrue(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
-        assertTrue(AsrModelSpec.GIGAAM_V4_RU_EN.id in holder.state.value.asrReady)
-    }
-
-    @Test
-    fun `migrateRussianAsr deletes leftover v3 without downloading when v4 is ready and loaded ok`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        var v3OnDisk = true
-        val vadReady = true
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } answers { v3OnDisk }
-        every { v3Manager.hasFilesOnDisk() } answers { v3OnDisk }
-        every { v3Manager.isVadReady() } returns vadReady
-        every { v3Manager.isReady() } answers { v3OnDisk && vadReady }
-        every { v4Manager.isModelReady() } returns true
-        every { v4Manager.isVadReady() } returns vadReady
-        every { v4Manager.isReady() } returns true
-        every { v4Manager.hasLoadedOk() } returns true
-        coEvery { v3Manager.delete() } coAnswers { v3OnDisk = false }
-
-        val holder = buildHolder(
-            gigaAm = v3Manager,
-            asrManager = { spec ->
-                when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
-                    else -> mockk(relaxed = true)
-                }
-            },
-        )
-        advanceUntilIdle()
-
-        holder.migrateRussianAsr()
-        advanceUntilIdle()
-
-        coVerify(exactly = 0) { v4Manager.download(any()) }
-        coVerify(exactly = 1) { v3Manager.delete() }
-        coVerify(exactly = 0) { v3Manager.deleteVad() }
-        coVerify(exactly = 0) { v4Manager.deleteVad() }
-        val state = holder.state.value
-        assertTrue(AsrModelSpec.GIGAAM_V4_RU_EN.id in state.asrReady)
-        assertFalse(AsrModelSpec.GIGAAM_V3_RU.id in state.asrReady)
-    }
-
-    @Test
-    fun `migrateRussianAsr deletes partial v3 when v4 is ready and loaded ok`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        var v3OnDisk = true
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } returns false
-        every { v3Manager.hasFilesOnDisk() } answers { v3OnDisk }
-        every { v3Manager.isVadReady() } returns true
-        every { v3Manager.isReady() } returns false
-        every { v4Manager.isModelReady() } returns true
-        every { v4Manager.isVadReady() } returns true
-        every { v4Manager.isReady() } returns true
-        every { v4Manager.hasLoadedOk() } returns true
-        coEvery { v3Manager.delete() } coAnswers { v3OnDisk = false }
-
-        val holder = buildHolder(
-            gigaAm = v3Manager,
-            asrManager = { spec ->
-                when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
-                    else -> mockk(relaxed = true)
-                }
-            },
-        )
-        advanceUntilIdle()
-
-        holder.migrateRussianAsr()
-        advanceUntilIdle()
-
-        coVerify(exactly = 0) { v4Manager.download(any()) }
-        coVerify(exactly = 1) { v3Manager.delete() }
-        coVerify(exactly = 0) { v3Manager.deleteVad() }
-        coVerify(exactly = 0) { v4Manager.deleteVad() }
-        assertFalse(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
-        assertTrue(AsrModelSpec.GIGAAM_V4_RU_EN.id in holder.state.value.asrReady)
-    }
-
-    @Test
-    fun `migrateRussianAsr does not call delete when v4 loaded ok and v3 has no files on disk`() = runTest {
-        val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
-        val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
-        every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
-        every { v4Manager.spec } returns AsrModelSpec.GIGAAM_V4_RU_EN
-        every { v3Manager.isModelReady() } returns false
-        every { v3Manager.hasFilesOnDisk() } returns false
-        every { v3Manager.isVadReady() } returns true
-        every { v3Manager.isReady() } returns false
-        every { v4Manager.isModelReady() } returns true
-        every { v4Manager.isVadReady() } returns true
-        every { v4Manager.isReady() } returns true
-        every { v4Manager.hasLoadedOk() } returns true
-
-        val holder = buildHolder(
-            gigaAm = v3Manager,
-            asrManager = { spec ->
-                when (spec) {
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Manager
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Manager
-                    else -> mockk(relaxed = true)
-                }
-            },
-        )
-        advanceUntilIdle()
-
-        holder.migrateRussianAsr()
-        advanceUntilIdle()
-
-        coVerify(exactly = 0) { v4Manager.download(any()) }
-        coVerify(exactly = 0) { v3Manager.delete() }
+        assertTrue(AsrModelSpec.PARAFORMER_ZH_SMALL.id in holder.state.value.asrReady)
+        assertTrue(AsrModelSpec.SENSEVOICE_ZH.id in holder.state.value.asrReady)
     }
 }

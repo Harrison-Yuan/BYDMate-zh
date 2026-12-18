@@ -50,15 +50,43 @@ class TtsModelManagerTest {
         return f
     }
 
+    /** The files a Chinese VITS_LEXICON archive has to unpack to for the engine to load it. */
+    private val zhLayout = listOf("model.onnx", "tokens.txt", "lexicon.txt", "phone.fst", "date.fst", "number.fst")
+    private val zhDirId = "vits-icefall-zh-aishell3"
+
+    private fun zhArchiveBytes(onnx: String): File {
+        val f = tmp.newFile("voice-zh.tar.bz2")
+        BZip2CompressorOutputStream(f.outputStream()).use { bz ->
+            TarArchiveOutputStream(bz).use { tar ->
+                zhLayout.forEach { name ->
+                    val bytes = (if (name == "model.onnx") onnx else "x").toByteArray()
+                    val e = TarArchiveEntry("$zhDirId/$name")
+                    e.size = bytes.size.toLong()
+                    tar.putArchiveEntry(e)
+                    tar.write(bytes)
+                    tar.closeArchiveEntry()
+                }
+            }
+        }
+        return f
+    }
+
+    /** A complete Chinese voice dir, as an install from before archive revisions has it (no mark). */
+    private fun seedZhDir(filesDir: File, onnx: String = "old-onnx"): File =
+        File(filesDir, "tts/$zhDirId").apply {
+            mkdirs()
+            zhLayout.forEach { File(this, it).writeText(if (it == "model.onnx") onnx else "x") }
+        }
+
     @Test
     fun `chinese voice needs lexicon and rule fsts before the engine loads it`() {
         val filesDir = tmp.newFolder("files-zh")
         val m = manager(filesDir)
         val voice = TtsVoiceCatalog.byId("aishell3-f")
-        val ruslan = TtsVoiceCatalog.byId("ruslan")
-        // Engines without their own text rules keep both accessors empty.
-        assertEquals("", m.ruleFsts(ruslan))
-        assertEquals("", m.lexiconPath(ruslan))
+        // An engine without its own text rules keeps both accessors empty.
+        val supertonic = TtsVoiceCatalog.byId("mark")
+        assertEquals("", m.ruleFsts(supertonic))
+        assertEquals("", m.lexiconPath(supertonic))
         assertFalse(m.isReady(voice))
         val dir = File(filesDir, "tts/${voice.modelDirId}").apply { mkdirs() }
         File(dir, "model.onnx").writeText("x")
@@ -77,14 +105,14 @@ class TtsModelManagerTest {
     fun `untarFlatten drops top-level dir and preserves nested layout`() {
         val target = tmp.newFolder("target")
         val archive = makeArchive(mapOf(
-            "vits-piper-ru_RU-ruslan-medium-int8/ru_RU-ruslan-medium.onnx" to "onnx-bytes",
-            "vits-piper-ru_RU-ruslan-medium-int8/tokens.txt" to "tokens",
-            "vits-piper-ru_RU-ruslan-medium-int8/espeak-ng-data/phontab" to "ph",
+            "$zhDirId/model.onnx" to "onnx-bytes",
+            "$zhDirId/tokens.txt" to "tokens",
+            "$zhDirId/rules/number.fst" to "f",
         ))
         manager(tmp.newFolder("files1")).untarFlatten(archive, target)
-        assertEquals("onnx-bytes", File(target, "ru_RU-ruslan-medium.onnx").readText())
+        assertEquals("onnx-bytes", File(target, "model.onnx").readText())
         assertEquals("tokens", File(target, "tokens.txt").readText())
-        assertEquals("ph", File(target, "espeak-ng-data/phontab").readText())
+        assertEquals("f", File(target, "rules/number.fst").readText())
     }
 
     @Test
@@ -103,41 +131,11 @@ class TtsModelManagerTest {
     }
 
     @Test
-    fun `isReady requires onnx, tokens and espeak dir`() {
-        val filesDir = tmp.newFolder("files3")
-        val m = manager(filesDir)
-        assertFalse(m.isReady(TtsVoiceCatalog.byId("ruslan")))
-        val dir = File(filesDir, "tts/ruslan").apply { mkdirs() }
-        File(dir, "model.onnx").writeText("x")
-        assertFalse(m.isReady(TtsVoiceCatalog.byId("ruslan")))                       // no tokens yet
-        File(dir, "tokens.txt").writeText("t")
-        assertFalse(m.isReady(TtsVoiceCatalog.byId("ruslan")))                       // no espeak dir yet
-        File(dir, "espeak-ng-data").mkdirs()
-        assertTrue(m.isReady(TtsVoiceCatalog.byId("ruslan")))
-        assertEquals("model.onnx", m.onnxFile("ruslan")?.name)
-    }
-
-    @Test
-    fun `isReady requires stress tsv instead of espeak dir for the vits multispeaker voices`() {
-        val filesDir = tmp.newFolder("files3b")
-        val m = manager(filesDir)
-        val alena = TtsVoiceCatalog.byId("alena")
-        val dir = File(filesDir, "tts/vits-ru-multi").apply { mkdirs() }
-        File(dir, "model.onnx").writeText("x")
-        File(dir, "tokens.txt").writeText("t")
-        File(dir, "espeak-ng-data").mkdirs()           // present or not, irrelevant for VITS_MULTI
-        assertFalse(m.isReady(alena))                  // no stress.tsv yet
-        File(dir, "stress.tsv").writeText("s")
-        assertTrue(m.isReady(alena))
-    }
-
-    @Test
     fun `delete removes the voice dir`() = runBlocking {
         val filesDir = tmp.newFolder("files4")
         val m = manager(filesDir)
-        val dir = File(filesDir, "tts/ruslan").apply { mkdirs() }
-        File(dir, "model.onnx").writeText("x")
-        m.delete("ruslan")
+        val dir = seedZhDir(filesDir)
+        m.delete(zhDirId)
         assertFalse(dir.exists())
     }
 
@@ -145,10 +143,9 @@ class TtsModelManagerTest {
     fun `delete waits for the disk mutex held by a commit section`() = runBlocking {
         val filesDir = tmp.newFolder("files6")
         val m = manager(filesDir)
-        val dir = File(filesDir, "tts/ruslan").apply { mkdirs() }
-        File(dir, "model.onnx").writeText("x")
+        val dir = seedZhDir(filesDir)
         m.diskMutex.lock()   // simulate download's unpack-commit holding the lock
-        val job = launch { m.delete("ruslan") }
+        val job = launch { m.delete(zhDirId) }
         kotlinx.coroutines.delay(50)
         assertTrue(dir.exists())   // delete must be blocked, not interleaved
         m.diskMutex.unlock()
@@ -159,131 +156,83 @@ class TtsModelManagerTest {
     @Test
     fun `failed unpack cleans the model dir`() = kotlinx.coroutines.runBlocking {
         val filesDir = tmp.newFolder("files5")
-        // Archive unpacks fine but is INCOMPLETE (no espeak-ng-data) -> check(isReady()) fails
+        // Archive unpacks fine but is INCOMPLETE (no lexicon, no rule FSTs) -> check(isReady()) fails
         val archive = makeArchive(mapOf(
             "top/model.onnx" to "x",
             "top/tokens.txt" to "t",
         ))
-        val client = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                okhttp3.Response.Builder()
-                    .request(chain.request())
-                    .protocol(okhttp3.Protocol.HTTP_1_1)
-                    .code(200).message("OK")
-                    .body(archive.readBytes().toResponseBody("application/octet-stream".toMediaType()))
-                    .build()
-            }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
-        val result = m.download(TtsVoiceCatalog.byId("ruslan")) { }
+        val m = servingManager(filesDir, archive)
+        val voice = TtsVoiceCatalog.byId("aishell3-f")
+        val result = m.download(voice) { }
         assertTrue(result.isFailure)
-        assertFalse(m.isReady(TtsVoiceCatalog.byId("ruslan")))
-        assertFalse(File(filesDir, "tts/ruslan").exists())   // dir cleaned, not left partial
-        assertFalse(File(filesDir, "tts/.staging-ruslan").exists())   // staging cleaned too
+        assertFalse(m.isReady(voice))
+        assertFalse(File(filesDir, "tts/$zhDirId").exists())   // dir cleaned, not left partial
+        assertFalse(File(filesDir, "tts/.staging-$zhDirId").exists())   // staging cleaned too
     }
 
     @Test
     fun `failed download keeps the previous model`() = kotlinx.coroutines.runBlocking {
         val filesDir = tmp.newFolder("files7")
-        // Seed a complete, previously installed model.
-        val dir = File(filesDir, "tts/ruslan").apply { mkdirs() }
-        File(dir, "model.onnx").writeText("existing-onnx")
-        File(dir, "tokens.txt").writeText("existing-tokens")
-        File(dir, "espeak-ng-data").mkdirs()
-
-        // New download serves an INCOMPLETE archive (missing model + espeak dir).
+        seedZhDir(filesDir)
+        // New download serves an INCOMPLETE archive (model and rules missing).
         val archive = makeArchive(mapOf("top/tokens.txt" to "new-tokens"))
-        val client = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                okhttp3.Response.Builder()
-                    .request(chain.request())
-                    .protocol(okhttp3.Protocol.HTTP_1_1)
-                    .code(200).message("OK")
-                    .body(archive.readBytes().toResponseBody("application/octet-stream".toMediaType()))
-                    .build()
-            }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
+        val m = servingManager(filesDir, archive)
+        val voice = TtsVoiceCatalog.byId("aishell3-f")
 
-        val result = m.download(TtsVoiceCatalog.byId("ruslan")) { }
+        val result = m.download(voice) { }
 
         assertTrue(result.isFailure)
-        assertTrue(m.isReady(TtsVoiceCatalog.byId("ruslan")))
-        assertEquals("existing-onnx", File(dir, "model.onnx").readText())
+        assertTrue(m.isReady(voice))
+        assertEquals("old-onnx", File(filesDir, "tts/$zhDirId/model.onnx").readText())
     }
 
     @Test
     fun `partial staging dir is never ready`() {
         val filesDir = tmp.newFolder("files8")
         val m = manager(filesDir)
-        val staging = File(filesDir, "tts/.staging-ruslan").apply { mkdirs() }
-        File(staging, "model.onnx").writeText("x")
-        File(staging, "tokens.txt").writeText("t")
-        File(staging, "espeak-ng-data").mkdirs()
-        assertFalse(m.isReady(TtsVoiceCatalog.byId("ruslan")))
+        val staging = File(filesDir, "tts/.staging-$zhDirId").apply { mkdirs() }
+        zhLayout.forEach { File(staging, it).writeText("x") }
+        assertFalse(m.isReady(TtsVoiceCatalog.byId("aishell3-f")))
     }
 
     @Test
     fun `successful download leaves no staging dir`() = kotlinx.coroutines.runBlocking {
         val filesDir = tmp.newFolder("files9")
-        val archive = makeArchive(mapOf(
-            "top/model.onnx" to "onnx-bytes",
-            "top/tokens.txt" to "tokens",
-            "top/espeak-ng-data/phontab" to "ph",
-        ))
-        val client = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                okhttp3.Response.Builder()
-                    .request(chain.request())
-                    .protocol(okhttp3.Protocol.HTTP_1_1)
-                    .code(200).message("OK")
-                    .body(archive.readBytes().toResponseBody("application/octet-stream".toMediaType()))
-                    .build()
-            }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
+        val m = servingManager(filesDir, zhArchiveBytes("new-onnx"))
+        val voice = TtsVoiceCatalog.byId("aishell3-f")
 
-        val result = m.download(TtsVoiceCatalog.byId("ruslan")) { }
+        val result = m.download(voice) { }
 
         assertTrue(result.isSuccess)
-        assertTrue(m.isReady(TtsVoiceCatalog.byId("ruslan")))
-        assertFalse(File(filesDir, "tts/.staging-ruslan").exists())
+        assertTrue(m.isReady(voice))
+        assertFalse(File(filesDir, "tts/.staging-$zhDirId").exists())
     }
 
     @Test
     fun `untarFlatten skips AppleDouble junk entries`() {
         val target = tmp.newFolder("targetJunk")
         val archive = makeArchive(mapOf(
-            "vits-ru-multi/model.int8.onnx" to "real",
-            "vits-ru-multi/._model.int8.onnx" to "junk",
-            "vits-ru-multi/.DS_Store" to "junk",
-            "vits-ru-multi/espeak-ng-data/._phontab" to "junk",
-            "vits-ru-multi/tokens.txt" to "t",
+            "$zhDirId/model.onnx" to "real",
+            "$zhDirId/._model.onnx" to "junk",
+            "$zhDirId/.DS_Store" to "junk",
+            "$zhDirId/rules/._number.fst" to "junk",
+            "$zhDirId/tokens.txt" to "t",
         ))
         manager(tmp.newFolder("filesJunk")).untarFlatten(archive, target)
-        assertTrue(File(target, "model.int8.onnx").exists())
-        assertFalse(File(target, "._model.int8.onnx").exists())
+        assertTrue(File(target, "model.onnx").exists())
+        assertFalse(File(target, "._model.onnx").exists())
         assertFalse(File(target, ".DS_Store").exists())
-        assertFalse(File(target, "espeak-ng-data/._phontab").exists())
+        assertFalse(File(target, "rules/._number.fst").exists())
     }
 
     @Test
     fun `onnxFile ignores AppleDouble junk already on disk`() {
         val filesDir = tmp.newFolder("filesJunk2")
         val m = manager(filesDir)
-        val dir = File(filesDir, "tts/vits-ru-multi").apply { mkdirs() }
-        File(dir, "._model.int8.onnx").writeText("junk") // sorts before the real file
-        File(dir, "model.int8.onnx").writeText("real")
-        assertEquals("model.int8.onnx", m.onnxFile("vits-ru-multi")?.name)
+        val dir = File(filesDir, "tts/$zhDirId").apply { mkdirs() }
+        File(dir, "._model.onnx").writeText("junk") // sorts before the real file
+        File(dir, "model.onnx").writeText("real")
+        assertEquals("model.onnx", m.onnxFile(zhDirId)?.name)
     }
 
     @Test
@@ -305,174 +254,6 @@ class TtsModelManagerTest {
         assertTrue(m.isReady(voice))           // complete WITHOUT tokens.txt
     }
 
-    @Test
-    fun `ensureStressDict is a no-op for non-supertonic voices`() = runBlocking {
-        val filesDir = tmp.newFolder("filesStressNoop")
-        var calls = 0
-        val client = OkHttpClient.Builder()
-            .addInterceptor { calls++; error("network must not be used") }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
-
-        assertTrue(m.ensureStressDict(TtsVoiceCatalog.byId("ruslan")))
-        assertEquals(0, calls)
-    }
-
-    @Test
-    fun `ensureStressDict returns true when supertonic dictionary already exists`() = runBlocking {
-        val filesDir = tmp.newFolder("filesStressExisting")
-        val dir = File(filesDir, "tts/supertonic-ru").apply { mkdirs() }
-        File(dir, "stress.tsv").writeText("позвонит\t3")
-        var calls = 0
-        val client = OkHttpClient.Builder()
-            .addInterceptor { calls++; error("network must not be used") }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
-
-        assertTrue(m.ensureStressDict(TtsVoiceCatalog.byId("mark")))
-        assertEquals(0, calls)
-    }
-
-    @Test
-    fun `ensureStressDict returns false without network when supertonic model dir is absent`() = runBlocking {
-        val filesDir = tmp.newFolder("filesStressAbsent")
-        var calls = 0
-        val client = OkHttpClient.Builder()
-            .addInterceptor { calls++; error("network must not be used") }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
-
-        assertFalse(m.ensureStressDict(TtsVoiceCatalog.byId("mark")))
-        assertFalse(File(filesDir, "tts/supertonic-ru").exists())
-        assertEquals(0, calls)
-    }
-
-    @Test
-    fun `ensureStressDict downloads and unpacks stress tsv into supertonic dir`() = runBlocking {
-        val filesDir = tmp.newFolder("filesStressDownload")
-        val dir = File(filesDir, "tts/supertonic-ru").apply { mkdirs() }
-        // Body must exceed STRESS_DICT_MIN_BYTES so the plausibility check accepts it
-        // (Cyrillic is 2 bytes/char in UTF-8, so this clears the byte floor comfortably).
-        val body = buildString {
-            append("позвонит\t3\n")
-            var i = 0
-            while (length < TtsModelManager.STRESS_DICT_MIN_BYTES) append("слово").append(i++).append("\t3\n")
-        }
-        val archive = makeArchive(mapOf("stress-ru/stress.tsv" to body))
-        val client = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                // Mirrors come first now (fetchModelArchive); every request must be one of the
-                // candidate URLs for the pinned release asset, origin last.
-                assertTrue(ModelSources.candidates(TtsModelManager.STRESS_DICT_URL)
-                    .contains(chain.request().url.toString()))
-                okhttp3.Response.Builder()
-                    .request(chain.request())
-                    .protocol(okhttp3.Protocol.HTTP_1_1)
-                    .code(200).message("OK")
-                    .body(archive.readBytes().toResponseBody("application/octet-stream".toMediaType()))
-                    .build()
-            }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
-
-        assertTrue(m.ensureStressDict(TtsVoiceCatalog.byId("sofia")))
-        val published = File(dir, "stress.tsv")
-        assertTrue(published.length() >= TtsModelManager.STRESS_DICT_MIN_BYTES)
-        assertTrue(published.readText().startsWith("позвонит\t3\n"))
-    }
-
-    @Test
-    fun `ensureStressDict rejects an implausibly small dictionary and stays retryable`() = runBlocking {
-        val filesDir = tmp.newFolder("filesStressTiny")
-        val dir = File(filesDir, "tts/supertonic-ru").apply { mkdirs() }
-        val archive = makeArchive(mapOf("stress-ru/stress.tsv" to "позвонит\t3\n")) // 12 bytes < floor
-        var calls = 0
-        val client = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                calls++
-                okhttp3.Response.Builder()
-                    .request(chain.request())
-                    .protocol(okhttp3.Protocol.HTTP_1_1)
-                    .code(200).message("OK")
-                    .body(archive.readBytes().toResponseBody("application/octet-stream".toMediaType()))
-                    .build()
-            }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
-
-        assertFalse(m.ensureStressDict(TtsVoiceCatalog.byId("sofia")))
-        // Not published -> the isFile short-circuit won't cache the bad dict, so a later
-        // call with a good asset can still succeed.
-        assertFalse(File(dir, "stress.tsv").exists())
-        assertEquals(1, calls)
-    }
-
-    @Test
-    fun `download stops when coroutine is cancelled`() = runBlocking {
-        val filesDir = tmp.newFolder("files6")
-        // A genuinely valid, extractable archive with a ~1 MiB low-compressibility payload:
-        // the body must stream over multiple 64 KiB reads (so onProgress fires more than
-        // once, giving a real mid-transfer cancellation point) AND unpack must be able to
-        // *succeed* if cancellation is ignored -- otherwise "the dir doesn't exist" would be
-        // true either way (e.g. a garbage/invalid body fails unpack regardless of cancellation
-        // and the failure-cleanup branch removes the dir on its own).
-        val onnxBytes = kotlin.random.Random(42).nextBytes(1_000_000)
-        val archive = tmp.newFile("voice-big.tar.bz2")
-        BZip2CompressorOutputStream(archive.outputStream()).use { bz ->
-            TarArchiveOutputStream(bz).use { tar ->
-                fun put(name: String, bytes: ByteArray) {
-                    val e = TarArchiveEntry(name)
-                    e.size = bytes.size.toLong()
-                    tar.putArchiveEntry(e)
-                    tar.write(bytes)
-                    tar.closeArchiveEntry()
-                }
-                put("top/model.onnx", onnxBytes)
-                put("top/tokens.txt", "t".toByteArray())
-                put("top/espeak-ng-data/phontab", "ph".toByteArray())
-            }
-        }
-        val client = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                okhttp3.Response.Builder()
-                    .request(chain.request())
-                    .protocol(okhttp3.Protocol.HTTP_1_1)
-                    .code(200).message("OK")
-                    .body(archive.readBytes().toResponseBody("application/octet-stream".toMediaType()))
-                    .build()
-            }
-            .build()
-        val ctx = mockk<Context>()
-        every { ctx.filesDir } returns filesDir
-        every { ctx.cacheDir } returns filesDir
-        val m = TtsModelManager(ctx, client)
-
-        lateinit var job: Job
-        job = launch(start = CoroutineStart.LAZY) {
-            m.download(TtsVoiceCatalog.byId("ruslan")) { job.cancel() }   // cancel from the very first progress tick
-        }
-        job.start()
-        job.join()
-
-        assertTrue(job.isCancelled)
-        assertFalse(File(filesDir, "tts/ruslan").exists())   // unpack never ran
-    }
-
     /** A manager whose HTTP client serves [archive] for every request. */
     private fun servingManager(filesDir: File, archive: File): TtsModelManager {
         val client = OkHttpClient.Builder()
@@ -491,94 +272,110 @@ class TtsModelManagerTest {
         return TtsModelManager(ctx, client)
     }
 
-    /** A complete piper voice dir as installed before archive revisions existed (no mark). */
-    private fun seedLegacyPiperDir(filesDir: File, dirId: String): File =
-        File(filesDir, "tts/$dirId").apply {
-            mkdirs()
-            File(this, "model.onnx").writeText("old-onnx")
-            File(this, "tokens.txt").writeText("old-tokens")
-            File(this, "espeak-ng-data").mkdirs()
+    @Test
+    fun `download stops when coroutine is cancelled`() = runBlocking {
+        val filesDir = tmp.newFolder("files-cancel")
+        // A genuinely valid, extractable archive with a ~1 MiB low-compressibility payload:
+        // the body must stream over multiple 64 KiB reads (so onProgress fires more than
+        // once, giving a real mid-transfer cancellation point) AND unpack must be able to
+        // *succeed* if cancellation is ignored -- otherwise "the dir doesn't exist" would be
+        // true either way.
+        val onnxBytes = kotlin.random.Random(42).nextBytes(1_000_000)
+        val archive = tmp.newFile("voice-big.tar.bz2")
+        BZip2CompressorOutputStream(archive.outputStream()).use { bz ->
+            TarArchiveOutputStream(bz).use { tar ->
+                fun put(name: String, bytes: ByteArray) {
+                    val e = TarArchiveEntry(name)
+                    e.size = bytes.size.toLong()
+                    tar.putArchiveEntry(e)
+                    tar.write(bytes)
+                    tar.closeArchiveEntry()
+                }
+                zhLayout.forEach { put("$zhDirId/$it", if (it == "model.onnx") onnxBytes else "x".toByteArray()) }
+            }
         }
+        val m = servingManager(filesDir, archive)
 
-    // Installs from before archive revisions carry no mark: they hold revision 1. Dmitri moved
-    // to revision 2, so his old dir must read as outdated while it still speaks (isReady).
+        lateinit var job: Job
+        job = launch(start = CoroutineStart.LAZY) {
+            m.download(TtsVoiceCatalog.byId("aishell3-f")) { job.cancel() }   // cancel from the very first progress tick
+        }
+        job.start()
+        job.join()
+
+        assertTrue(job.isCancelled)
+        assertFalse(File(filesDir, "tts/$zhDirId").exists())   // unpack never ran
+    }
+
+    // An install from before archive revisions carry no mark, so it holds revision 1. Only a voice
+    // whose archive moved on (a higher TtsVoice.archiveRevision) reads as outdated over it.
     @Test
     fun `a dir without a revision mark is outdated only for a voice whose archive moved on`() {
         val filesDir = tmp.newFolder("rev1")
         val m = manager(filesDir)
-        seedLegacyPiperDir(filesDir, "dmitri")
-        seedLegacyPiperDir(filesDir, "ruslan")
-        assertTrue(m.isReady(TtsVoiceCatalog.byId("dmitri")))
-        assertTrue(m.isOutdated(TtsVoiceCatalog.byId("dmitri")))
-        assertTrue(m.isReady(TtsVoiceCatalog.byId("ruslan")))
-        assertFalse(m.isOutdated(TtsVoiceCatalog.byId("ruslan")))
+        seedZhDir(filesDir)
+        val movedOn = TtsVoiceCatalog.byId("aishell3-f").copy(archiveRevision = 2)
+        val current = TtsVoiceCatalog.byId("aishell3-m")
+        assertTrue(m.isReady(movedOn))
+        assertTrue(m.isOutdated(movedOn))
+        assertTrue(m.isReady(current))
+        assertFalse(m.isOutdated(current))
     }
 
     @Test
     fun `a voice that is not downloaded is never outdated`() {
         val m = manager(tmp.newFolder("rev2"))
-        assertFalse(m.isOutdated(TtsVoiceCatalog.byId("dmitri")))
+        assertFalse(m.isOutdated(TtsVoiceCatalog.byId("aishell3-m")))
     }
 
     @Test
     fun `download over an old dir installs the new archive and marks it current`() = runBlocking {
         val filesDir = tmp.newFolder("rev3")
-        seedLegacyPiperDir(filesDir, "dmitri")
-        val archive = makeArchive(mapOf(
-            "vits-piper-ru_RU-dmitri-medium-int8/ru_RU-dmitri-medium.onnx" to "new-onnx",
-            "vits-piper-ru_RU-dmitri-medium-int8/tokens.txt" to "new-tokens",
-            "vits-piper-ru_RU-dmitri-medium-int8/espeak-ng-data/phontab" to "ph",
-        ))
-        val m = servingManager(filesDir, archive)
-        val dmitri = TtsVoiceCatalog.byId("dmitri")
+        seedZhDir(filesDir)
+        val m = servingManager(filesDir, zhArchiveBytes("new-onnx"))
+        val movedOn = TtsVoiceCatalog.byId("aishell3-f").copy(archiveRevision = 2)
 
-        val result = m.download(dmitri) { }
+        val result = m.download(movedOn) { }
 
         assertTrue(result.isSuccess)
-        assertTrue(m.isReady(dmitri))
-        assertFalse(m.isOutdated(dmitri))
-        assertEquals("new-onnx", m.onnxFile("dmitri")?.readText())
-        assertFalse(File(filesDir, "tts/dmitri/model.onnx").exists())   // old model replaced, not mixed in
+        assertTrue(m.isReady(movedOn))
+        assertFalse(m.isOutdated(movedOn))
+        assertEquals("new-onnx", m.onnxFile(zhDirId)?.readText())
     }
 
     @Test
     fun `failed update keeps the old voice speaking and still outdated`() = runBlocking {
         val filesDir = tmp.newFolder("rev4")
-        seedLegacyPiperDir(filesDir, "dmitri")
+        seedZhDir(filesDir)
         val archive = makeArchive(mapOf("top/tokens.txt" to "new-tokens"))   // incomplete
         val m = servingManager(filesDir, archive)
-        val dmitri = TtsVoiceCatalog.byId("dmitri")
+        val movedOn = TtsVoiceCatalog.byId("aishell3-f").copy(archiveRevision = 2)
 
-        val result = m.download(dmitri) { }
+        val result = m.download(movedOn) { }
 
         assertTrue(result.isFailure)
-        assertTrue(m.isReady(dmitri))
-        assertTrue(m.isOutdated(dmitri))
-        assertEquals("old-onnx", File(filesDir, "tts/dmitri/model.onnx").readText())
+        assertTrue(m.isReady(movedOn))
+        assertTrue(m.isOutdated(movedOn))
+        assertEquals("old-onnx", File(filesDir, "tts/$zhDirId/model.onnx").readText())
     }
 
     @Test
     fun `successful download removes leftover backup dir and holds the new revision`() = runBlocking {
         val filesDir = tmp.newFolder("rev5")
-        seedLegacyPiperDir(filesDir, "dmitri")
-        val leftoverOld = File(filesDir, "tts/dmitri.old").apply {
+        seedZhDir(filesDir)
+        val leftoverOld = File(filesDir, "tts/$zhDirId.old").apply {
             mkdirs()
             File(this, "stale.txt").writeText("leftover")
         }
-        val archive = makeArchive(mapOf(
-            "vits-piper-ru_RU-dmitri-medium-int8/ru_RU-dmitri-medium.onnx" to "new-onnx",
-            "vits-piper-ru_RU-dmitri-medium-int8/tokens.txt" to "new-tokens",
-            "vits-piper-ru_RU-dmitri-medium-int8/espeak-ng-data/phontab" to "ph",
-        ))
-        val m = servingManager(filesDir, archive)
-        val dmitri = TtsVoiceCatalog.byId("dmitri")
+        val m = servingManager(filesDir, zhArchiveBytes("new-onnx"))
+        val movedOn = TtsVoiceCatalog.byId("aishell3-f").copy(archiveRevision = 2)
 
-        val result = m.download(dmitri) { }
+        val result = m.download(movedOn) { }
 
         assertTrue(result.isSuccess)
-        assertTrue(m.isReady(dmitri))
-        assertFalse(m.isOutdated(dmitri))
-        assertEquals("new-onnx", m.onnxFile("dmitri")?.readText())
+        assertTrue(m.isReady(movedOn))
+        assertFalse(m.isOutdated(movedOn))
+        assertEquals("new-onnx", m.onnxFile(zhDirId)?.readText())
         assertFalse("leftover .old backup dir must be removed", leftoverOld.exists())
     }
 }

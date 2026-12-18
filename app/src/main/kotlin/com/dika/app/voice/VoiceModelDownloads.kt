@@ -24,7 +24,6 @@ import javax.inject.Singleton
 class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
     private val tts: TtsModelManager,
     private val gigaAm: GigaAmModelManager,
-    private val ruStressMarker: RuStressMarker,
     private val continuousAsr: ContinuousAsr,
     private val scope: CoroutineScope,
     private val asrManager: (AsrModelSpec) -> GigaAmModelManager = { gigaAm },
@@ -34,12 +33,10 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
         tts: TtsModelManager,
         gigaAm: GigaAmModelManager,
         asrModels: AsrModels,
-        ruStressMarker: RuStressMarker,
         continuousAsr: ContinuousAsr,
     ) : this(
         tts = tts,
         gigaAm = gigaAm,
-        ruStressMarker = ruStressMarker,
         continuousAsr = continuousAsr,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         asrManager = asrModels::manager,
@@ -94,7 +91,6 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
     private val ttsJobs = mutableMapOf<String, Job>() // keyed by modelDirId
     private val asrJobs = mutableMapOf<String, Job>() // keyed by AsrModelSpec.id
     private var vadJob: Job? = null
-    private var migrationJob: Job? = null
     private var stateGen = 0L
 
     init {
@@ -125,8 +121,8 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
     }
 
     /**
-     * Downloads the model for [voiceId]. Voices sharing a modelDirId (e.g. artem/alena, mark/sofia)
-     * share a single download job and become ready together.
+     * Downloads the model for [voiceId]. Voices sharing a modelDirId (the two aishell3 speakers,
+     * mark/sofia) share a single download job and become ready together.
      */
     fun downloadTts(voiceId: String) {
         val voice = TtsVoiceCatalog.byId(voiceId)
@@ -153,9 +149,6 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
                         }
                     }
                     coroutineContext.ensureActive()
-                    if (result.isSuccess && tts.ensureStressDict(voice)) {
-                        ruStressMarker.preload()
-                    }
                     val ready = tts.isReady(voice)
                     val err = result.exceptionOrNull()
                     if (err == null) {
@@ -283,50 +276,6 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
         if (!gigaAm.isVadReady()) downloadVad()
         val spec = AsrModelSpec.runnableForLanguage(language) { asrManager(it).isReady() } ?: return
         if (!asrManager(spec).isReady()) downloadAsr(spec)
-    }
-
-    /**
-     * Migrates an existing Russian GigaAM v3 install to v4 in the background:
-     * - v4 already ready: deletes leftover v3 files (keeping shared VAD) only once v4 has loaded
-     *   successfully in native code, so a corrupt v4 unpack can still fall back to v3.
-     * - v3 ready and v4 missing: downloads v4 silently and leaves v3 on disk until the next
-     *   session start sees v4 loaded ok.
-     */
-    fun migrateRussianAsr() {
-        synchronized(jobsLock) {
-            if (migrationJob?.isActive == true) return
-            migrationJob = scope.launch {
-                val me = coroutineContext[Job]
-                try {
-                    val v3 = asrManager(AsrModelSpec.GIGAAM_V3_RU)
-                    val v4 = asrManager(AsrModelSpec.GIGAAM_V4_RU_EN)
-                    when {
-                        v4.isReady() -> when {
-                            v4.hasLoadedOk() && v3.hasFilesOnDisk() -> {
-                                Log.i(TAG, "migrate ru asr: v4 loaded ok, deleting leftover v3")
-                                deleteAsr(AsrModelSpec.GIGAAM_V3_RU)
-                            }
-                            v3.hasFilesOnDisk() ->
-                                Log.i(TAG, "migrate ru asr: v4 ready but not loaded ok yet, keeping v3")
-                            else ->
-                                Log.d(TAG, "migrate ru asr: v4 ready, no v3 on disk")
-                        }
-                        v3.isReady() -> {
-                            Log.i(TAG, "migrate ru asr: start v3 -> v4")
-                            startAsrDownload(AsrModelSpec.GIGAAM_V4_RU_EN, recordFailure = false).join()
-                            if (v4.isReady()) {
-                                Log.i(TAG, "migrate ru asr: v4 downloaded, keeping v3 until first load")
-                            } else {
-                                Log.w(TAG, "migrate ru asr: failed, keeping v3")
-                            }
-                        }
-                        else -> Log.d(TAG, "migrate ru asr: skip (neither v3 nor v4 ready)")
-                    }
-                } finally {
-                    synchronized(jobsLock) { if (migrationJob === me) migrationJob = null }
-                }
-            }
-        }
     }
 
     private fun startAsrDownload(spec: AsrModelSpec, recordFailure: Boolean): Job {

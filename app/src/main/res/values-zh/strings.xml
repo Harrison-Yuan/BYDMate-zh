@@ -1142,7 +1142,7 @@
     <string name="voice_error_cloud_stt_missing">该语言的语音识别需要 OpenRouter 密钥和语音检测器。请在设置的助手部分打开“语言”页面。</string>
     <string name="voice_block_park_required">需要挂入 P 挡</string>
 
-    <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
+    <!-- Offline speech recognition: SenseVoice (upgrade) over Paraformer (default) -->
     <string name="settings_asr_gigaam_title">语音识别</string>
     <string name="settings_asr_upgrade_desc">识别更准，听得懂口音和中英夹杂，需再下载 %1$d MB</string>
     <string name="settings_asr_gigaam_ready">模型已就绪</string>
@@ -1169,10 +1169,6 @@
     <string name="settings_tts_subtitle">智能体出声回答，无需联网。</string>
     <string name="settings_tts_download_failed">语音包下载失败</string>
     <string name="settings_voice_volume_hint">回复音量由系统 Voice 声道控制：方向盘音量按键或车辆的声音设置</string>
-    <string name="settings_tts_voice_irina">伊琳娜</string>
-    <string name="settings_tts_voice_ruslan">鲁斯兰</string>
-    <string name="settings_tts_voice_alena">Alyona</string>
-    <string name="settings_tts_voice_dmitri">德米特里</string>
     <string name="settings_tts_voice_mark">马克</string>
     <string name="settings_tts_voice_sofia">索菲娅</string>
     <string name="settings_tts_voice_aishell3_f">小艾</string>

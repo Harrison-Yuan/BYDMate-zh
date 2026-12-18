@@ -19,9 +19,11 @@ class GigaAmModelIntegrityTest {
 
     @get:Rule val tmp = TemporaryFolder()
 
+    private val modelDirName = AsrModelSpec.PARAFORMER_ZH_SMALL.dirName
+
     private fun manager(
         filesDir: File,
-        spec: AsrModelSpec = AsrModelSpec.GIGAAM_V3_RU,
+        spec: AsrModelSpec = AsrModelSpec.PARAFORMER_ZH_SMALL,
     ): GigaAmModelManager {
         val ctx = mockk<Context>()
         every { ctx.filesDir } returns filesDir
@@ -32,7 +34,7 @@ class GigaAmModelIntegrityTest {
     /** The files as an install from before the hashes has them: no sha256 records. */
     private fun install(name: String): Pair<File, GigaAmModelManager> {
         val filesDir = tmp.newFolder(name)
-        File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }.let { dir ->
+        File(filesDir, "asr/$modelDirName").apply { mkdirs() }.let { dir ->
             File(dir, "model.int8.onnx").writeText("onnx-bytes")
             File(dir, "tokens.txt").writeText("tokens")
         }
@@ -60,11 +62,11 @@ class GigaAmModelIntegrityTest {
     @Test fun `each changed or missing file verifies corrupt`() = runBlocking {
         val changes = listOf<Pair<String, (File) -> Unit>>(
             // Same length, other bytes: what a power cut leaves of blocks that never hit flash.
-            "model bytes" to { d -> File(d, "asr/gigaam-v3-ru/model.int8.onnx").writeText("onnx-bytez") },
-            "tokens bytes" to { d -> File(d, "asr/gigaam-v3-ru/tokens.txt").writeText("tokenz") },
+            "model bytes" to { d -> File(d, "asr/$modelDirName/model.int8.onnx").writeText("onnx-bytez") },
+            "tokens bytes" to { d -> File(d, "asr/$modelDirName/tokens.txt").writeText("tokenz") },
             "vad bytes" to { d -> File(d, "asr/silero_vad.onnx").writeText("vad-bytez") },
             "vad gone" to { d -> File(d, "asr/silero_vad.onnx").delete() },
-            "model emptied" to { d -> File(d, "asr/gigaam-v3-ru/model.int8.onnx").writeText("") },
+            "model emptied" to { d -> File(d, "asr/$modelDirName/model.int8.onnx").writeText("") },
         )
         changes.forEachIndexed { i, (label, change) ->
             val (dir, m) = recorded("corrupt$i")
@@ -79,7 +81,7 @@ class GigaAmModelIntegrityTest {
 
     @Test fun `recording never replaces an existing hash`() = runBlocking {
         val (dir, m) = recorded("keep")
-        File(dir, "asr/gigaam-v3-ru/model.int8.onnx").writeText("onnx-bytez")
+        File(dir, "asr/$modelDirName/model.int8.onnx").writeText("onnx-bytez")
         m.recordIntegrityIfMissing(model = true)
         assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
     }
@@ -94,7 +96,7 @@ class GigaAmModelIntegrityTest {
         m.delete()
         assertFalse(m.unverifiedKeptBefore())
         assertFalse(File(dir, "asr/silero_vad.onnx.sha256").exists())
-        assertFalse(File(dir, "asr/gigaam-v3-ru").exists())
+        assertFalse(File(dir, "asr/$modelDirName").exists())
     }
 
     // With the hashes already recorded, the kept mark clears only once both the recognizer and the
@@ -121,28 +123,12 @@ class GigaAmModelIntegrityTest {
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", GigaAmModelManager.sha256(f))
     }
 
-    @Test fun `canary spec requires encoder, decoder, tokens, and vad for readiness and integrity`() = runBlocking {
-        val filesDir = tmp.newFolder("canary")
-        val modelDir = File(filesDir, "asr/canary-es").apply { mkdirs() }
-        File(modelDir, "encoder.int8.onnx").writeText("encoder-bytes")
-        File(modelDir, "tokens.txt").writeText("tokens")
-        File(filesDir, "asr/silero_vad.onnx").writeText("vad-bytes")
-
-        val m = manager(filesDir, AsrModelSpec.CANARY_ES)
-        assertEquals(AsrModelKind.CANARY, m.modelKind())
-        assertEquals(AsrModelKind.NEMO, manager(filesDir).modelKind())
-        assertEquals(File(modelDir, "encoder.int8.onnx").absolutePath, m.encoderPath())
-        assertEquals(File(modelDir, "decoder.int8.onnx").absolutePath, m.decoderPath())
-        assertFalse(m.isReady())
-        assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
-
-        File(modelDir, "decoder.int8.onnx").writeText("decoder-bytes")
-        m.recordIntegrityIfMissing(model = true)
-        m.recordIntegrityIfMissing(model = false)
-        assertTrue(m.isReady())
-        assertEquals(Integrity.INTACT, m.verifyIntegrity())
-
-        File(modelDir, "decoder.int8.onnx").writeText("decoder-bytez")
-        assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
+    // Every archive this build ships is a single-model one: model.int8.onnx + tokens.txt.
+    @Test fun `the kind of each spec decides only the recognizer config, not the file set`() {
+        assertEquals(AsrModelKind.PARAFORMER, manager(tmp.newFolder("files-kind")).modelKind())
+        assertEquals(
+            AsrModelKind.SENSE_VOICE,
+            manager(tmp.newFolder("files-sense"), AsrModelSpec.SENSEVOICE_ZH).modelKind(),
+        )
     }
 }

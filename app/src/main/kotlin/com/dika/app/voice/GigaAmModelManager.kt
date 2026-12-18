@@ -18,17 +18,17 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 
-/** Downloads and unpacks an ASR model described by [spec] (sherpa-onnx archive: nemo-ctc,
- *  Paraformer or SenseVoice ship model.int8.onnx + tokens.txt, Canary ships encoder/decoder.int8.onnx
- *  + tokens.txt, all under one top-level dir) plus the shared standalone silero VAD
- *  .onnx file, into filesDir/asr/. Same staging + atomic-rename shape as TtsModelManager. */
+/** Downloads and unpacks an ASR model described by [spec] (sherpa-onnx archive: SenseVoice and
+ *  Paraformer ship model.int8.onnx + tokens.txt under one top-level dir) plus the shared standalone
+ *  silero VAD .onnx file, into filesDir/asr/. Same staging + atomic-rename shape as TtsModelManager.
+ *  The class name is historical: it predates the Chinese-only archive catalog. */
 class GigaAmModelManager(
     private val context: Context,
     private val http: OkHttpClient,
     /** Free bytes on the volume backing filesDir and cacheDir -- the same /data partition
      *  on every DiLink head unit. Injectable so unit tests never depend on the host disk. */
     private val usableSpace: () -> Long = { context.filesDir.usableSpace },
-    val spec: AsrModelSpec = AsrModelSpec.GIGAAM_V3_RU,
+    val spec: AsrModelSpec = AsrModelSpec.PARAFORMER_ZH_SMALL,
 ) {
     /** Which stage of [download] a reported percentage belongs to. The unpack of a ~153 MiB
      *  bzip2 archive takes minutes on a DiLink 3 and pulls nothing over the network, so the
@@ -43,17 +43,9 @@ class GigaAmModelManager(
         val availableBytes: Long,
     ) : IOException("needs $requiredBytes free bytes, only $availableBytes available")
 
-    private val isV3: Boolean get() = spec.dirName == AsrModelSpec.GIGAAM_V3_RU.dirName
-
     private fun baseDir() = File(context.filesDir, "asr/${spec.dirName}")
 
     private fun stagingDir() = File(context.filesDir, "asr/.staging-${spec.dirName}")
-
-    /** v2 model dir left behind by pre-v3.7 installs; swept on the next v3 download/delete. */
-    private fun legacyDir() = File(context.filesDir, "asr/gigaam-v2-ru")
-
-    /** v2-era staging dir orphaned by a download killed mid-unpack; swept alongside legacyDir(). */
-    private fun legacyStagingDir() = File(context.filesDir, "asr/.staging-gigaam-v2-ru")
 
     private fun vadFile() = File(context.filesDir, "asr/silero_vad.onnx")
 
@@ -68,19 +60,12 @@ class GigaAmModelManager(
     private fun vadManifest() = File(context.filesDir, "asr/silero_vad.onnx.sha256")
 
     /** Marker: a tripped load guard once kept files it could not verify (see [markUnverifiedKept]). */
-    private fun unverifiedMarker() = File(
-        context.filesDir,
-        if (isV3) "asr/.unverified_kept" else "asr/.unverified_kept-${spec.dirName}",
-    )
+    private fun unverifiedMarker() = File(context.filesDir, "asr/.unverified_kept-${spec.dirName}")
 
     /** Marker for VAD-only recovery (online languages with no offline recognition model). */
     private fun vadUnverifiedMarker() = File(context.filesDir, "asr/.unverified_kept-vad")
 
     fun modelPath(): String = File(baseDir(), MODEL_FILE).absolutePath
-
-    fun encoderPath(): String = File(baseDir(), ENCODER_FILE).absolutePath
-
-    fun decoderPath(): String = File(baseDir(), DECODER_FILE).absolutePath
 
     fun tokensPath(): String = File(baseDir(), TOKENS_FILE).absolutePath
 
@@ -88,9 +73,7 @@ class GigaAmModelManager(
 
     fun vadPath(): String = vadFile().absolutePath
 
-    private fun requiredModelFiles(): List<String> =
-        if (spec.kind == AsrModelKind.CANARY) listOf(ENCODER_FILE, DECODER_FILE, TOKENS_FILE)
-        else listOf(MODEL_FILE, TOKENS_FILE)
+    private fun requiredModelFiles(): List<String> = listOf(MODEL_FILE, TOKENS_FILE)
 
     private fun isModelComplete(dir: File): Boolean =
         requiredModelFiles().all { name ->
@@ -108,11 +91,8 @@ class GigaAmModelManager(
     /** True once this model dir has loaded successfully in native sherpa-onnx at least once. */
     fun hasLoadedOk(): Boolean = loadedOkMarker().isFile
 
-    /** True when any directory for this spec (model, staging, or v2 leftovers for v3) exists on disk. */
-    fun hasFilesOnDisk(): Boolean =
-        baseDir().exists() ||
-            stagingDir().exists() ||
-            (isV3 && (legacyDir().exists() || legacyStagingDir().exists()))
+    /** True when this spec's model or staging directory is still on disk. */
+    fun hasFilesOnDisk(): Boolean = baseDir().exists() || stagingDir().exists()
 
     /** Serializes all disk mutations under filesDir/asr/ across every spec manager instance:
      *  a delete can never interleave with download's commit (unpack / rename) sections, and
@@ -120,15 +100,11 @@ class GigaAmModelManager(
     internal val diskMutex: Mutex
         get() = sharedDiskMutex
 
-    /** Removes this spec's recognition model (and v2 leftovers for V3), keeping the shared VAD. */
+    /** Removes this spec's recognition model, keeping the shared VAD. */
     suspend fun delete() {
         diskMutex.withLock {
             baseDir().deleteRecursively()
             stagingDir().deleteRecursively()
-            if (isV3) {
-                legacyDir().deleteRecursively()
-                legacyStagingDir().deleteRecursively()
-            }
             unverifiedMarker().delete()
         }
     }
@@ -155,7 +131,7 @@ class GigaAmModelManager(
     /**
      * Compares this spec's model, tokens and the shared VAD file with the SHA-256 recorded when
      * they were known good: at download, or after their first successful load on installs older
-     * than the hashes. Reads ~150-230 MB, so it runs only when the load guard tripped.
+     * than the hashes. Reads ~75-160 MB, so it runs only when the load guard tripped.
      */
     suspend fun verifyIntegrity(): Integrity = withContext(Dispatchers.IO) {
         diskMutex.withLock {
@@ -382,11 +358,6 @@ class GigaAmModelManager(
                 // Atomic publish: the final dir only ever appears as a fully verified unpack.
                 target.deleteRecursively()
                 check(staging.renameTo(target)) { "failed to publish staged model" }
-                if (isV3) {
-                    // v2 -> v3 migration: sweep old dir with the same lock held.
-                    legacyDir().deleteRecursively()
-                    legacyStagingDir().deleteRecursively()
-                }
             } catch (t: Throwable) {
                 staging.deleteRecursively()
                 throw t
@@ -477,8 +448,6 @@ class GigaAmModelManager(
     companion object {
         private val sharedDiskMutex = Mutex()
         private const val MODEL_FILE = "model.int8.onnx"
-        private const val ENCODER_FILE = "encoder.int8.onnx"
-        private const val DECODER_FILE = "decoder.int8.onnx"
         private const val TOKENS_FILE = "tokens.txt"
         private const val VAD_KEY = "silero_vad.onnx"
         private const val MODEL_MANIFEST = "sha256.txt"
@@ -498,9 +467,6 @@ class GigaAmModelManager(
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
 
-        const val MODEL_URL =
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
-                "sherpa-onnx-nemo-ctc-giga-am-v3-russian-2025-12-16.tar.bz2"
         const val VAD_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
 
@@ -519,15 +485,6 @@ class GigaAmModelManager(
          * bytes in the cases that exercise the gate itself.
          */
         internal var vadSha256: String? = VAD_SHA256
-
-        /** Uncompressed size ~= download size: an int8 .onnx barely compresses. */
-        const val MODEL_ARCHIVE_BYTES = 226L * 1024 * 1024
-
-        /** Peak on-disk need: the archive in cacheDir plus its same-size unpack in staging
-         *  (the previous model dir is only deleted once the unpack verifies), with ~10%
-         *  headroom for the VAD file and filesystem overhead. DiLink 3 ships a small /data
-         *  that is often nearly full, so this is checked before the first byte is pulled. */
-        const val REQUIRED_FREE_BYTES = MODEL_ARCHIVE_BYTES * 22 / 10
 
         /** Slice of the combined progress spent pulling the model archive. The rest is split
          *  between the unpack (DOWNLOAD_WEIGHT..UNPACK_END) and the small standalone VAD file. */
@@ -575,10 +532,10 @@ class AsrModels(
         managers.getOrPut(spec.id) { factory(spec) }
     }
 
-    /** Manager owning the shared VAD file (always V3). */
-    fun vadManager(): GigaAmModelManager = manager(AsrModelSpec.GIGAAM_V3_RU)
+    /** Manager owning the shared VAD file (the default archive). */
+    fun vadManager(): GigaAmModelManager = manager(AsrModelSpec.PARAFORMER_ZH_SMALL)
 
-    /** Spec to load and run for [language]: prefers v4 for Russian, falling back to a ready v3. */
+    /** Spec to load and run for [language]: the upgrade archive once ready, the target model until then. */
     fun runnableSpec(language: VoiceLanguage): AsrModelSpec? =
         AsrModelSpec.runnableForLanguage(language) { manager(it).isReady() }
 }

@@ -52,11 +52,12 @@ interface VoiceSamples {
             if (invalidId) return null
             if (language == VoiceLanguage.RU) {
                 if (source !in SAMPLE_SOURCES) return null
-                // A local voice that does not speak Russian (the Chinese pair) has no legacy sample:
-                // pointing at a missing file would only silence the button.
+                // A local voice that does not speak Russian has no legacy sample: pointing at a
+                // missing file would only silence the button. A retired id is not in the catalog
+                // anymore, so it gets no sample either.
                 if (source == TtsRouter.OFFLINE) {
-                    val voice = TtsVoiceCatalog.ALL.firstOrNull { it.id == voiceId }
-                    if (voice != null && !voice.speaks(language)) return null
+                    val voice = TtsVoiceCatalog.ALL.firstOrNull { it.id == voiceId } ?: return null
+                    if (!voice.speaks(language)) return null
                 }
                 return "voice_samples/$source/$voiceId.ogg"
             }

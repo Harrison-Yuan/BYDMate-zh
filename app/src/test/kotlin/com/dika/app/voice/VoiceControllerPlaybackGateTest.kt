@@ -195,9 +195,7 @@ class VoiceControllerPlaybackGateTest {
             mockk<AutomationEngine>(relaxed = true), resolver, orchestrator, context,
             tts, journal, asr,
             agentIdentity = { AgentIdentity("Лео", AgentPersona.NAVIGATOR) },
-            ttsModelManager = mockk(relaxed = true),
-            ruStressMarker = RuStressMarker { null },
-            selectedTtsVoice = { TtsVoiceCatalog.byId("dmitri") },
+            selectedTtsVoice = { TtsVoiceCatalog.byId("aishell3-m") },
             appStrings = appStringsOver(context),
             echoFilter = SelfEchoFilter(now = { now }))
         controller.clock = { now }

@@ -1178,7 +1178,7 @@
     <string name="voice_error_cloud_stt_missing">Для распознавания речи на этом языке нужны ключ OpenRouter и детектор речи. Откройте страницу «Язык» в Настройках, раздел Помощник.</string>
     <string name="voice_block_park_required">Требуется паркинг</string>
 
-    <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
+    <!-- Offline speech recognition: SenseVoice (upgrade) over Paraformer (default) -->
     <string name="settings_asr_gigaam_title">Распознавание речи</string>
     <string name="settings_asr_upgrade_desc">Точнее слышит акцент и смесь с английским; ещё %1$d МБ</string>
     <string name="settings_asr_gigaam_ready">Модель готова</string>
@@ -1205,10 +1205,6 @@
     <string name="settings_tts_subtitle">Агент отвечает вслух, работает без интернета.</string>
     <string name="settings_tts_download_failed">Не удалось скачать голос</string>
     <string name="settings_voice_volume_hint">Громкость ответов регулируется системным каналом Voice: кнопки громкости на руле или Настройки звука машины</string>
-    <string name="settings_tts_voice_irina">Ирина</string>
-    <string name="settings_tts_voice_dmitri">Дмитрий</string>
-    <string name="settings_tts_voice_ruslan">Руслан</string>
-    <string name="settings_tts_voice_alena">Алёна</string>
     <string name="settings_tts_voice_mark">Марк</string>
     <string name="settings_tts_voice_sofia">Софья</string>
     <string name="settings_tts_voice_aishell3_f">Сяоай</string>

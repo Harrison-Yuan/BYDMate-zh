@@ -58,8 +58,6 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     private val journal: VoiceJournal,
     private val continuousAsr: ContinuousAsr,
     private val agentIdentity: () -> AgentIdentity,
-    private val ttsModelManager: TtsModelManager,
-    private val ruStressMarker: RuStressMarker,
     private val selectedTtsVoice: () -> TtsVoice,
     private val appStrings: AppStrings,
     private val echoFilter: SelfEchoFilter = SelfEchoFilter(),
@@ -265,17 +263,6 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             by = if (e.asrMs != null) turn.heardId else null)
     }
 
-    /** Supertonic voices need a side-loaded dictionary for uppercase stress marking. This runs
-     *  out-of-band so a missing network/dict never blocks recognition; [TtsModelManager] itself
-     *  no-ops when the file is already present and fails soft when it cannot be fetched. */
-    private fun ensureSupertonicStressDict() {
-        val voice = runCatching { selectedTtsVoice() }.getOrDefault(TtsVoiceCatalog.byId(TtsModelManager.DEFAULT_VOICE_ID))
-        if (voice.engine != TtsVoiceEngine.SUPERTONIC) return
-        scope.launch {
-            if (ttsModelManager.ensureStressDict(voice)) ruStressMarker.preload()
-        }
-    }
-
     /** PTT toggle (Wave B): no session running -> start one (continuous GigaAM session when the
      *  model is ready, whatever the app language: voice is always Russian), else report the
      *  missing model without starting a session (#87); a continuous session already listening
@@ -373,11 +360,9 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         val traceId = Trace.event(TraceArea.VOICE, "session-start", by = cause)
         sessionTraceId = traceId
         stopReason = null
-        ensureSupertonicStressDict()
-        // A voice archive that moved on (TtsVoice.archiveRevision) is fetched out-of-band, like
-        // the stress dictionary above: the old voice keeps speaking until the new one lands.
+        // A voice archive that moved on (TtsVoice.archiveRevision) is fetched out-of-band: the old
+        // voice keeps speaking until the new one lands.
         voiceModelDownloads?.updateOutdatedTts()
-        voiceModelDownloads?.migrateRussianAsr()
         // Cancel any preview sample still queued or decoding before barge-in stops TTS.
         runCatching { voiceSamples?.stop() }
         // Barge-in: kill any ongoing TTS so it neither talks over the user nor bleeds into capture.

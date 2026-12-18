@@ -147,17 +147,17 @@ class AsrLoadGuardTest {
     }
 
     @Test fun `tripped recognizer remembers last spec id across process restart and clears on reset`() {
-        assertEquals(AsrModelSpec.CANARY_ES, AsrModelSpec.byId(AsrModelSpec.CANARY_ES.id))
+        assertEquals(AsrModelSpec.SENSEVOICE_ZH, AsrModelSpec.byId(AsrModelSpec.SENSEVOICE_ZH.id))
         assertNull(AsrModelSpec.byId("no-such-spec"))
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("asr_load_guard", Context.MODE_PRIVATE)
-        guard.noteLoadBegin(AsrLoadGuard.ARTIFACT_RECOGNIZER, AsrModelSpec.CANARY_ES.id)
-        guard.noteLoadBegin(AsrLoadGuard.ARTIFACT_RECOGNIZER, AsrModelSpec.CANARY_ES.id)
+        guard.noteLoadBegin(AsrLoadGuard.ARTIFACT_RECOGNIZER, AsrModelSpec.SENSEVOICE_ZH.id)
+        guard.noteLoadBegin(AsrLoadGuard.ARTIFACT_RECOGNIZER, AsrModelSpec.SENSEVOICE_ZH.id)
 
         val fresh = AsrLoadGuard(prefs)
         assertTrue(fresh.isTripped())
-        assertEquals(AsrModelSpec.CANARY_ES.id, fresh.lastRecognizerSpecId())
+        assertEquals(AsrModelSpec.SENSEVOICE_ZH.id, fresh.lastRecognizerSpecId())
 
         fresh.reset()
         assertNull(fresh.lastRecognizerSpecId())
@@ -166,7 +166,7 @@ class AsrLoadGuardTest {
     @Test fun `vad-only trip after single interrupted recognizer does not report recognizer tripped`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("asr_load_guard", Context.MODE_PRIVATE)
-        guard.noteLoadBegin(AsrLoadGuard.ARTIFACT_RECOGNIZER, AsrModelSpec.CANARY_ES.id)
+        guard.noteLoadBegin(AsrLoadGuard.ARTIFACT_RECOGNIZER, AsrModelSpec.SENSEVOICE_ZH.id)
         guard.noteLoadBegin(AsrLoadGuard.ARTIFACT_VAD)
         guard.noteLoadBegin(AsrLoadGuard.ARTIFACT_VAD)
 

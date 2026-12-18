@@ -242,7 +242,7 @@ data class SettingsUiState(
     // TTS settings (offline synthesis of agent replies)
     val ttsEnabled: Boolean = false,
     val ttsVoice: String = TtsModelManager.DEFAULT_VOICE_ID,
-    /** Voice ids whose model is on disk. Voices sharing a modelDirId (artem/alena) are
+    /** Voice ids whose model is on disk. Voices sharing a modelDirId (the two aishell3 speakers) are
      *  always both present or both absent, since they share the download. */
     val ttsReadyVoices: Set<String> = emptySet(),
     /** voiceId -> 0..100 while downloading; absent = idle. Independent per voice. */
@@ -564,9 +564,9 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val voiceLanguage = VoiceLanguage.fromCode(
                 voicePrefsForTts.getString(VoiceLanguage.PREF_KEY, null),
             )
-            // Resolve through the catalog so a legacy id (retired "denis") shows its migrated voice
-            // selected in the UI, same as playback already resolves it. An install that never picked
-            // a voice gets one that speaks its assistant language.
+            // Resolve through the catalog so a legacy id (a retired foreign voice) shows its migrated
+            // voice selected in the UI, same as playback already resolves it. An install that never
+            // picked a voice gets one that speaks its assistant language.
             val ttsVoice = initialTtsVoice(voicePrefsForTts, voiceLanguage).id
             // Re-read on-disk readiness: a model can be removed outside the holder (e.g. AsrGuardRecovery).
             voiceModelDownloads.refresh()
@@ -1353,12 +1353,12 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    /** Downloads the model for [voiceId]. Voices sharing a modelDirId (artem/alena) become
+    /** Downloads the model for [voiceId]. Voices sharing a modelDirId (the aishell3 pair) become
      *  ready together, since they share the same on-disk download. */
     fun downloadTtsVoice(voiceId: String) = voiceModelDownloads.downloadTts(voiceId)
 
     /** Deletes the on-disk model for [voiceId]. Clears readiness for every voice sharing
-     *  its modelDirId (artem/alena), since the delete removes their shared download. */
+     *  its modelDirId (the aishell3 pair), since the delete removes their shared download. */
     fun deleteTtsVoice(voiceId: String) = voiceModelDownloads.deleteTts(voiceId)
 
     /** Speed slider (0.7-1.4). Reloads the engine so the new rate takes effect immediately. */
@@ -1379,7 +1379,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     }
 
     /** The voice the Settings card shows: the stored one resolved through the catalog, or, for an
-     *  install that never picked a voice, one that speaks [language]. */
+     *  install that never picked a voice, the Chinese default ([TtsVoiceCatalog.defaultFor]). */
     private fun initialTtsVoice(prefs: SharedPreferences, language: VoiceLanguage): TtsVoice =
         prefs.getString("tts_voice", null)
             ?.let { TtsVoiceCatalog.byId(it) }

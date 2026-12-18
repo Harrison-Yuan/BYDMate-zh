@@ -59,7 +59,7 @@ object VoiceModule {
 
     @Provides @Singleton
     fun provideGigaAmModelManager(models: AsrModels): GigaAmModelManager =
-        models.manager(AsrModelSpec.GIGAAM_V3_RU)
+        models.vadManager()
 
     @Provides @Singleton
     fun provideOpenRouterSttClient(http: OkHttpClient, connections: LlmConnectionResolver): OpenRouterSttClient =
@@ -120,14 +120,6 @@ object VoiceModule {
     }
 
     @Provides @Singleton
-    fun provideRuStressMarker(mm: TtsModelManager): RuStressMarker =
-        RuStressMarker {
-            listOf("vits-ru-multi", "supertonic-ru")
-                .map { File(mm.modelDirPath(it), TtsModelManager.STRESS_DICT_FILE) }
-                .firstOrNull { it.isFile }
-        }
-
-    @Provides @Singleton
     fun provideSelectedTtsVoice(@ApplicationContext ctx: Context): () -> TtsVoice = {
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
         // An install that never picked a voice gets one that speaks its assistant language.
@@ -142,7 +134,6 @@ object VoiceModule {
     @Provides @Singleton
     fun provideTtsEngine(
         mm: TtsModelManager,
-        marker: RuStressMarker,
         @ApplicationContext ctx: Context,
         http: OkHttpClient,
         connections: LlmConnectionResolver,
@@ -156,7 +147,6 @@ object VoiceModule {
             selectedVoice = selectedTtsVoice,
             rate = { prefs().getFloat("tts_rate", 1.0f) },
             liveliness = { prefs().getInt("tts_liveliness", 33) },
-            marker = marker,
             loadGuard = ttsGuard,
             voiceLanguage = { VoiceLanguage.fromCode(prefs().getString(VoiceLanguage.PREF_KEY, null)) },
         )

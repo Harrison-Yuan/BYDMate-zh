@@ -10,80 +10,80 @@ import org.junit.Test
 
 class LanguageNeedsTest {
 
-    @Suppress("LongMethod") // one table of ready-state combinations for Russian
+    private val sense = AsrModelSpec.SENSEVOICE_ZH.id
+    private val small = AsrModelSpec.PARAFORMER_ZH_SMALL.id
+
+    @Suppress("LongMethod") // one table of ready-state combinations for Chinese
     @Test
-    fun `RU accepts v4 or legacy v3 recognition model and checks VAD when offline voice is ready`() {
-        val v3 = AsrModelSpec.GIGAAM_V3_RU.id
-        val v4 = AsrModelSpec.GIGAAM_V4_RU_EN.id
+    fun `ZH accepts SenseVoice or Paraformer and checks VAD when the offline voice is ready`() {
         assertEquals(
             emptyList<LanguageNeed>(),
             languageNeeds(
-                language = VoiceLanguage.RU,
+                language = VoiceLanguage.ZH,
                 openRouterKeySet = false,
-                asrReady = setOf(v4),
+                asrReady = setOf(sense),
                 vadReady = true,
                 ttsSource = TtsRouter.OFFLINE,
-                ttsVoice = "dmitri",
-                ttsReady = setOf("dmitri"),
+                ttsVoice = "aishell3-m",
+                ttsReady = setOf("aishell3-m"),
             ),
         )
 
         assertEquals(
             emptyList<LanguageNeed>(),
             languageNeeds(
-                language = VoiceLanguage.RU,
+                language = VoiceLanguage.ZH,
                 openRouterKeySet = false,
-                asrReady = setOf(v3),
+                asrReady = setOf(small),
                 vadReady = true,
                 ttsSource = TtsRouter.OFFLINE,
-                ttsVoice = "dmitri",
-                ttsReady = setOf("dmitri"),
+                ttsVoice = "aishell3-m",
+                ttsReady = setOf("aishell3-m"),
             ),
         )
 
         assertEquals(
             listOf(LanguageNeed.RECOGNITION_MODEL),
             languageNeeds(
-                language = VoiceLanguage.RU,
+                language = VoiceLanguage.ZH,
                 openRouterKeySet = false,
                 asrReady = emptySet(),
                 vadReady = true,
                 ttsSource = TtsRouter.OFFLINE,
-                ttsVoice = "dmitri",
-                ttsReady = setOf("dmitri"),
+                ttsVoice = "aishell3-m",
+                ttsReady = setOf("aishell3-m"),
             ),
         )
 
         assertEquals(
             listOf(LanguageNeed.SPEECH_DETECTOR),
             languageNeeds(
-                language = VoiceLanguage.RU,
+                language = VoiceLanguage.ZH,
                 openRouterKeySet = false,
-                asrReady = setOf(v3),
+                asrReady = setOf(small),
                 vadReady = false,
                 ttsSource = TtsRouter.OFFLINE,
-                ttsVoice = "dmitri",
-                ttsReady = setOf("dmitri"),
+                ttsVoice = "aishell3-m",
+                ttsReady = setOf("aishell3-m"),
             ),
         )
 
         assertEquals(
             listOf(LanguageNeed.SPEECH_DETECTOR),
             languageNeeds(
-                language = VoiceLanguage.RU,
+                language = VoiceLanguage.ZH,
                 openRouterKeySet = false,
-                asrReady = setOf(v4),
+                asrReady = setOf(sense),
                 vadReady = false,
                 ttsSource = TtsRouter.OFFLINE,
-                ttsVoice = "dmitri",
-                ttsReady = setOf("dmitri"),
+                ttsVoice = "aishell3-m",
+                ttsReady = setOf("aishell3-m"),
             ),
         )
     }
 
     @Test
-    fun `EN checks v4 recognition model and offline voice readiness in enum order`() {
-        val v4 = AsrModelSpec.GIGAAM_V4_RU_EN.id
+    fun `EN runs the bilingual Chinese archive and checks offline voice readiness`() {
         assertEquals(
             listOf(LanguageNeed.RECOGNITION_MODEL, LanguageNeed.VOICE),
             languageNeeds(
@@ -102,7 +102,7 @@ class LanguageNeedsTest {
             languageNeeds(
                 language = VoiceLanguage.EN,
                 openRouterKeySet = false,
-                asrReady = setOf(v4),
+                asrReady = setOf(small),
                 vadReady = true,
                 ttsSource = TtsRouter.OFFLINE,
                 ttsVoice = "mark",
@@ -121,7 +121,7 @@ class LanguageNeedsTest {
                 asrReady = emptySet(),
                 vadReady = true,
                 ttsSource = OnlineVoiceCatalog.GEMINI,
-                ttsVoice = "dmitri",
+                ttsVoice = "aishell3-m",
                 ttsReady = emptySet(),
             ),
         )
@@ -134,7 +134,7 @@ class LanguageNeedsTest {
                 asrReady = emptySet(),
                 vadReady = false,
                 ttsSource = OnlineVoiceCatalog.GEMINI,
-                ttsVoice = "dmitri",
+                ttsVoice = "aishell3-m",
                 ttsReady = emptySet(),
             ),
         )
@@ -144,10 +144,12 @@ class LanguageNeedsTest {
             languageNeeds(
                 language = VoiceLanguage.DE,
                 openRouterKeySet = false,
-                asrReady = setOf(AsrModelSpec.GIGAAM_V3_RU.id, AsrModelSpec.GIGAAM_V4_RU_EN.id),
+                // Even a ready Chinese model does not stand in for German: there is no local
+                // recognition archive for it in this build.
+                asrReady = setOf(small, sense),
                 vadReady = false,
                 ttsSource = OnlineVoiceCatalog.GEMINI,
-                ttsVoice = "dmitri",
+                ttsVoice = "aishell3-m",
                 ttsReady = emptySet(),
             ),
         )
@@ -176,7 +178,7 @@ class LanguageNeedsTest {
                 asrReady = emptySet(),
                 vadReady = false,
                 ttsSource = TtsRouter.OFFLINE,
-                ttsVoice = "dmitri",
+                ttsVoice = "aishell3-m",
                 ttsReady = emptySet(),
             ),
         )
@@ -191,10 +193,10 @@ class LanguageNeedsTest {
                 languageNeeds(
                     language = VoiceLanguage.RU,
                     openRouterKeySet = true,
-                    asrReady = setOf(AsrModelSpec.GIGAAM_V3_RU.id),
+                    asrReady = setOf(small),
                     vadReady = true,
                     ttsSource = source,
-                    ttsVoice = "dmitri",
+                    ttsVoice = "aishell3-m",
                     ttsReady = emptySet(),
                 ),
             )
@@ -203,7 +205,7 @@ class LanguageNeedsTest {
                 languageNeeds(
                     language = VoiceLanguage.EN,
                     openRouterKeySet = true,
-                    asrReady = setOf(AsrModelSpec.GIGAAM_V4_RU_EN.id),
+                    asrReady = setOf(small),
                     vadReady = true,
                     ttsSource = source,
                     ttsVoice = "mark",
@@ -218,7 +220,7 @@ class LanguageNeedsTest {
                     asrReady = emptySet(),
                     vadReady = true,
                     ttsSource = source,
-                    ttsVoice = "dmitri",
+                    ttsVoice = "aishell3-m",
                     ttsReady = emptySet(),
                 ),
             )
@@ -226,16 +228,15 @@ class LanguageNeedsTest {
     }
 
     @Test
-    fun `RU with gemini or seed source requires OpenRouter key without duplicating it on online-only languages`() {
-        val v3 = AsrModelSpec.GIGAAM_V3_RU.id
+    fun `cloud languages require the OpenRouter key once without duplicating it`() {
         for (source in listOf(OnlineVoiceCatalog.GEMINI, OnlineVoiceCatalog.SEED)) {
             val ruNeeds = languageNeeds(
                 language = VoiceLanguage.RU,
                 openRouterKeySet = false,
-                asrReady = setOf(v3),
+                asrReady = setOf(small),
                 vadReady = true,
                 ttsSource = source,
-                ttsVoice = "dmitri",
+                ttsVoice = "aishell3-m",
                 ttsReady = emptySet(),
             )
             assertTrue("expected OPENROUTER_KEY for RU with $source, got $ruNeeds", LanguageNeed.OPENROUTER_KEY in ruNeeds)
@@ -246,7 +247,7 @@ class LanguageNeedsTest {
                 asrReady = emptySet(),
                 vadReady = true,
                 ttsSource = source,
-                ttsVoice = "dmitri",
+                ttsVoice = "aishell3-m",
                 ttsReady = emptySet(),
             )
             assertEquals(1, plNeeds.count { it == LanguageNeed.OPENROUTER_KEY })
@@ -255,16 +256,15 @@ class LanguageNeedsTest {
 
     @Test
     fun `offline source with voice not speaking the language requires VOICE`() {
-        val v4 = AsrModelSpec.GIGAAM_V4_RU_EN.id
         val needs = languageNeeds(
             language = VoiceLanguage.EN,
             openRouterKeySet = false,
-            asrReady = setOf(v4),
+            asrReady = setOf(small),
             vadReady = true,
             ttsSource = TtsRouter.OFFLINE,
-            ttsVoice = "dmitri",
-            ttsReady = setOf("dmitri"),
+            ttsVoice = "aishell3-m",
+            ttsReady = setOf("aishell3-m"),
         )
-        assertTrue("expected VOICE when offline EN uses Russian-only dmitri, got $needs", LanguageNeed.VOICE in needs)
+        assertTrue("expected VOICE when EN runs the Chinese voice, got $needs", LanguageNeed.VOICE in needs)
     }
 }

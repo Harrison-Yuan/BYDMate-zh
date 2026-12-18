@@ -1034,7 +1034,7 @@
     <string name="voice_error_cloud_stt_missing">Speech recognition for this language needs an OpenRouter key and the speech detector. Open the Language page in Settings, Assistant section.</string>
     <string name="voice_block_park_required">Park required</string>
 
-    <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
+    <!-- Offline speech recognition: SenseVoice (upgrade) over Paraformer (default) -->
     <string name="settings_asr_gigaam_title">Speech recognition</string>
     <string name="settings_asr_upgrade_desc">Hears accents and mixed Chinese/English better; another %1$d MB</string>
     <string name="settings_asr_gigaam_ready">Model ready</string>
@@ -1061,10 +1061,6 @@
     <string name="settings_tts_subtitle">The agent answers aloud, works without the internet.</string>
     <string name="settings_tts_download_failed">Failed to download voice</string>
     <string name="settings_voice_volume_hint">Reply volume is controlled by the system Voice channel: steering-wheel volume buttons or the car\'s Sound settings</string>
-    <string name="settings_tts_voice_irina">Irina</string>
-    <string name="settings_tts_voice_ruslan">Ruslan</string>
-    <string name="settings_tts_voice_alena">Alyona</string>
-    <string name="settings_tts_voice_dmitri">Dmitri</string>
     <string name="settings_tts_voice_mark">Mark</string>
     <string name="settings_tts_voice_sofia">Sofia</string>
     <string name="settings_tts_voice_aishell3_f">Xiao\'ai</string>

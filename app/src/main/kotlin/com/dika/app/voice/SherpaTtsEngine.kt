@@ -52,7 +52,6 @@ class SherpaTtsEngine(
     private val selectedVoice: () -> TtsVoice = { TtsVoiceCatalog.defaultFor(VoiceLanguage.DEFAULT) },
     private val rate: () -> Float = { 1.0f },
     private val liveliness: () -> Int = { 33 },
-    private val marker: RuStressMarker = RuStressMarker { null },
     private val loadGuard: AsrLoadGuard? = null,
     private val voiceLanguage: () -> VoiceLanguage = { VoiceLanguage.DEFAULT },
 ) : TtsEngine {
@@ -81,12 +80,6 @@ class SherpaTtsEngine(
     // tail (reply cut mid-word, field defect APK 347), which replayed at the start of the
     // NEXT reply; the same short target also let audible() unmute the mic mid-speech.
     private var trackFramesWritten = 0L
-
-    init {
-        // First engine creation preloads the dictionary too, so the very first reply after app
-        // start doesn't pay the load latency (reload() covers voice switches afterwards).
-        marker.preload()
-    }
 
     // Frame position the currently written audio should reach once fully played, or -1 when
     // nothing is in flight (drained, or never started). audible() compares this against the
@@ -123,7 +116,6 @@ class SherpaTtsEngine(
      *  with them: a voice/model switch invalidates every synthesized sample. */
     override fun reload() {
         generation.incrementAndGet()
-        marker.preload()
         worker.execute {
             runCatching { tts?.release() }
             tts = null
@@ -175,7 +167,9 @@ class SherpaTtsEngine(
                     val voice = selectedVoice()
                     val language = voiceLanguage()
                     val out = ensureTrackForRate(engine.sampleRate(), tailOwnerGen = myGen)
-                    val synthesisText = textForSynthesis(voice.engine, text, marker::mark, language)
+                    // No dictionary stress marking: the Chinese archive reads its text through its
+                    // own lexicon, and Supertonic is char-based.
+                    val synthesisText = text
                     val speed = TtsTuning.speed(rate())
                     val cacheKey = if (pcmCacheable(text)) {
                         pcmCacheKey(
@@ -608,7 +602,7 @@ class SherpaTtsEngine(
                     // write instead of leaving it stuck (stop() cannot see this write to undo it).
                     _speaking.value = true
                     if (generation.get() != myGen) { _speaking.value = false; return@execute }
-                    val synthesisText = textForSynthesis(voice.engine, text, marker::mark, language)
+                    val synthesisText = text
                     val speed = TtsTuning.speed(rate())
                     val samples = accumulateSentence(
                         generate = generateSentence(engine, synthesisText, voice, speed, language),
@@ -728,7 +722,7 @@ class SherpaTtsEngine(
         val dir = modelManager.modelDirPath(voice.modelDirId)
         val modelConfig = if (voice.engine == TtsVoiceEngine.SUPERTONIC) {
             // Supertonic: 4-model flow-matching pipeline, char-based (no tokens.txt, no stress
-            // dictionary); speaker is picked at synthesis time via sid, exactly like VITS_MULTI.
+            // dictionary); speaker is picked at synthesis time via sid, exactly like AISHELL-3.
             OfflineTtsModelConfig(
                 supertonic = OfflineTtsSupertonicModelConfig(
                     durationPredictor = "$dir/duration_predictor.int8.onnx",
@@ -751,7 +745,9 @@ class SherpaTtsEngine(
                     model = onnx,
                     lexicon = modelManager.lexiconPath(voice),
                     tokens = "$dir/tokens.txt",
-                    dataDir = dataDirFor(voice.engine, dir),
+                    // No espeak-ng-data: the Chinese archive phonemizes through its own lexicon.txt,
+                    // and pointing sherpa-onnx at a directory it does not ship is an error.
+                    dataDir = "",
                     noiseScale = TtsTuning.noiseScale(livelinessValue),
                     noiseScaleW = TtsTuning.noiseScaleW(livelinessValue),
                 ),
@@ -916,10 +912,8 @@ class SherpaTtsEngine(
 
         /** Every input the synthesized samples depend on: the voice model and its speaker, the
          *  synthesis speed, liveliness (noiseScale/noiseScaleW, baked into the engine by
-         *  createTts) and the engine's output rate. Keyed on the ALREADY stress-marked text, not
-         *  the raw one -- [RuStressMarker] returns text unchanged until its dictionary finishes
-         *  loading, so a phrase synthesized in that window must not be replayed for the marked
-         *  pronunciation later. Pure so it is unit-testable without JNI. */
+         *  createTts), the engine's output rate and the assistant language. Pure so it is
+         *  unit-testable without JNI. */
         @Suppress("LongParameterList") // pure synthesis-input tuple, unit-tested without JNI
         internal fun pcmCacheKey(
             voiceId: String,
@@ -931,27 +925,7 @@ class SherpaTtsEngine(
             language: VoiceLanguage = VoiceLanguage.RU,
         ): String = "$voiceId|$speakerId|$speed|$liveliness|$sampleRate|${language.code}|$synthesisText"
 
-        /** PIPER archives need espeak-ng-data/ for phonemization; the VITS_MULTI archive ships
-         *  no espeak data and errors if pointed at a non-existent dir, so pass "" for it. */
-        internal fun dataDirFor(engine: TtsVoiceEngine, modelDir: String): String =
-            if (engine == TtsVoiceEngine.PIPER) "$modelDir/espeak-ng-data" else ""
-
-        /** Dictionary stress marking is Russian-only and VITS_MULTI-only: VITS_MULTI needs '+',
-         *  while Supertonic and PIPER stay untouched. Pure so the routing seam is unit-testable
-         *  without JNI. */
-        internal fun textForSynthesis(
-            engine: TtsVoiceEngine,
-            text: String,
-            mark: (String, RuStressMarker.Style) -> String,
-            language: VoiceLanguage = VoiceLanguage.RU,
-        ): String = if (language == VoiceLanguage.RU && engine == TtsVoiceEngine.VITS_MULTI) {
-            mark(text, RuStressMarker.Style.PLUS)
-        } else {
-            text
-        }
-
-        /** Extra GenerationConfig params passed to Supertonic (including Russian); null for
-         *  VITS_MULTI and PIPER. */
+        /** Extra GenerationConfig params passed to Supertonic; null for the Chinese archive. */
         internal fun generationExtra(engine: TtsVoiceEngine, language: VoiceLanguage): Map<String, String>? {
             if (engine != TtsVoiceEngine.SUPERTONIC) return null
             val lang = language.supertonicLang ?: return null

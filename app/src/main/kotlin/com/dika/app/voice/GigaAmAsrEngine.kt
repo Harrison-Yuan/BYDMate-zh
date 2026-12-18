@@ -4,9 +4,7 @@ import android.util.Log
 import com.dika.app.diagnostics.Trace
 import com.dika.app.diagnostics.TraceArea
 import com.k2fsa.sherpa.onnx.FeatureConfig
-import com.k2fsa.sherpa.onnx.OfflineCanaryModelConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
-import com.k2fsa.sherpa.onnx.OfflineNemoEncDecCtcModelConfig
 import com.k2fsa.sherpa.onnx.OfflineParaformerModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
@@ -57,18 +55,6 @@ private class RealRecognizerHandle(modelManager: GigaAmModelManager) : Recognize
         config = OfflineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = GigaAmAsrEngine.SAMPLE_RATE, featureDim = 80),
             modelConfig = when (modelManager.modelKind()) {
-                AsrModelKind.CANARY -> OfflineModelConfig(
-                    canary = OfflineCanaryModelConfig(
-                        encoder = modelManager.encoderPath(),
-                        decoder = modelManager.decoderPath(),
-                        srcLang = "es",
-                        tgtLang = "es",
-                        usePnc = false,
-                    ),
-                    tokens = modelManager.tokensPath(),
-                    numThreads = 4,
-                    provider = "cpu",
-                )
                 // Inverse text normalization is what makes the offline command table usable in
                 // Chinese: the transcript of «二十二度» comes out as "22 度" instead of 二十二度.
                 AsrModelKind.SENSE_VOICE -> OfflineModelConfig(
@@ -83,12 +69,6 @@ private class RealRecognizerHandle(modelManager: GigaAmModelManager) : Recognize
                 )
                 AsrModelKind.PARAFORMER -> OfflineModelConfig(
                     paraformer = OfflineParaformerModelConfig(model = modelManager.modelPath()),
-                    tokens = modelManager.tokensPath(),
-                    numThreads = 4,
-                    provider = "cpu",
-                )
-                AsrModelKind.NEMO -> OfflineModelConfig(
-                    nemo = OfflineNemoEncDecCtcModelConfig(model = modelManager.modelPath()),
                     tokens = modelManager.tokensPath(),
                     numThreads = 4,
                     provider = "cpu",
@@ -177,9 +157,9 @@ private class NoiseGate {
 }
 
 /**
- * On-device sherpa-onnx recognizer (GigaAM v3 / v4 nemo-CTC, Canary, SenseVoice or Paraformer)
- * segmented by a silero VAD, for the continuous voice session. The recognizer is cached across
- * sessions (see cachedRecognizer below) since
+ * On-device sherpa-onnx recognizer (SenseVoice or Paraformer) segmented by a silero VAD, for the
+ * continuous voice session. The class name is historical: it predates the Chinese-only archive
+ * catalog. The recognizer is cached across sessions (see cachedRecognizer below) since
  *  constructing it loads the model from disk; the VAD stays per-collection, created and
  *  released in transcribe()'s finally block, so neither cancellation nor a second collect can
  *  leak or clobber a VAD handle. With [warmVad] (Android 10 head units) that per-collection VAD

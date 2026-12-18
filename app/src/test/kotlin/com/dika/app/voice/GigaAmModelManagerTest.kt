@@ -119,7 +119,7 @@ class GigaAmModelManagerTest {
         filesDir: File,
         http: OkHttpClient,
         usableSpace: Long = Long.MAX_VALUE,
-        spec: AsrModelSpec = AsrModelSpec.GIGAAM_V3_RU,
+        spec: AsrModelSpec = AsrModelSpec.PARAFORMER_ZH_SMALL,
     ): GigaAmModelManager {
         val ctx = mockk<Context>()
         every { ctx.filesDir } returns filesDir
@@ -135,7 +135,7 @@ class GigaAmModelManagerTest {
         val m = manager(filesDir)
         assertFalse(m.isReady())
 
-        val dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
+        val dir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
         File(dir, "model.int8.onnx").writeText("x")
         assertFalse(m.isReady())                       // no tokens yet
 
@@ -153,8 +153,8 @@ class GigaAmModelManagerTest {
         val filesDir = tmp.newFolder("files2")
         val m = manager(filesDir)
 
-        assertTrue(m.modelPath().endsWith("asr/gigaam-v3-ru/model.int8.onnx"))
-        assertTrue(m.tokensPath().endsWith("asr/gigaam-v3-ru/tokens.txt"))
+        assertTrue(m.modelPath().endsWith("asr/paraformer-zh-small/model.int8.onnx"))
+        assertTrue(m.tokensPath().endsWith("asr/paraformer-zh-small/tokens.txt"))
         assertTrue(m.vadPath().endsWith("asr/silero_vad.onnx"))
         // Stable across repeated calls.
         assertEquals(m.modelPath(), m.modelPath())
@@ -168,7 +168,7 @@ class GigaAmModelManagerTest {
     fun `partial staging dir is never ready`() {
         val filesDir = tmp.newFolder("files3")
         val m = manager(filesDir)
-        val staging = File(filesDir, "asr/.staging-gigaam-v3-ru").apply { mkdirs() }
+        val staging = File(filesDir, "asr/.staging-paraformer-zh-small").apply { mkdirs() }
         File(staging, "model.int8.onnx").writeText("x")
         File(staging, "tokens.txt").writeText("t")
         File(filesDir, "asr/silero_vad.onnx").writeText("v")   // vad present, model dir is not
@@ -179,8 +179,8 @@ class GigaAmModelManagerTest {
     fun `untarFlatten drops top-level dir and preserves nested layout`() = runBlocking {
         val target = tmp.newFolder("target")
         val archive = makeArchive(mapOf(
-            "sherpa-onnx-nemo-ctc-giga-am-v3-russian-2025-12-16/model.int8.onnx" to "onnx-bytes",
-            "sherpa-onnx-nemo-ctc-giga-am-v3-russian-2025-12-16/tokens.txt" to "tokens",
+            "sherpa-onnx-paraformer-zh-small-2024-03-09/model.int8.onnx" to "onnx-bytes",
+            "sherpa-onnx-paraformer-zh-small-2024-03-09/tokens.txt" to "tokens",
         ))
         manager(tmp.newFolder("files4")).untarFlatten(archive, target)
         assertEquals("onnx-bytes", File(target, "model.int8.onnx").readText())
@@ -202,10 +202,10 @@ class GigaAmModelManagerTest {
     }
 
     @Test
-    fun `delete removes the v3 model dir and keeps the shared vad file`() = runBlocking {
+    fun `delete removes the small model dir and keeps the shared vad file`() = runBlocking {
         val filesDir = tmp.newFolder("files6")
         val m = manager(filesDir)
-        val dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
+        val dir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
         File(dir, "model.int8.onnx").writeText("x")
         val vad = File(filesDir, "asr/silero_vad.onnx").apply { writeText("v") }
 
@@ -213,15 +213,15 @@ class GigaAmModelManagerTest {
 
         assertFalse(dir.exists())
         assertTrue(vad.exists())
-        val v4 = managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.GIGAAM_V4_RU_EN)
-        assertTrue(v4.isVadReady())
+        val sense = managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.SENSEVOICE_ZH)
+        assertTrue(sense.isVadReady())
     }
 
     @Test
     fun `delete waits for the disk mutex held by a commit section`() = runBlocking {
         val filesDir = tmp.newFolder("files7")
         val m = manager(filesDir)
-        val dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
+        val dir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
         File(dir, "model.int8.onnx").writeText("x")
         m.diskMutex.lock()   // simulate download's commit section holding the lock
         val job = launch { m.delete() }
@@ -249,7 +249,7 @@ class GigaAmModelManagerTest {
         assertEquals("onnx-bytes", File(m.modelPath()).readText())
         assertEquals("tokens", File(m.tokensPath()).readText())
         assertEquals("vad-bytes", File(m.vadPath()).readText())
-        assertFalse(File(filesDir, "asr/.staging-gigaam-v3-ru").exists())
+        assertFalse(File(filesDir, "asr/.staging-paraformer-zh-small").exists())
     }
 
     @Test
@@ -264,15 +264,15 @@ class GigaAmModelManagerTest {
 
         assertTrue(result.isFailure)
         assertFalse(m.isReady())
-        assertFalse(File(filesDir, "asr/gigaam-v3-ru").exists())
-        assertFalse(File(filesDir, "asr/.staging-gigaam-v3-ru").exists())
+        assertFalse(File(filesDir, "asr/paraformer-zh-small").exists())
+        assertFalse(File(filesDir, "asr/.staging-paraformer-zh-small").exists())
     }
 
     @Test
     fun `failed download keeps the previous model`() = runBlocking {
         val filesDir = tmp.newFolder("files10")
         // Seed a complete, previously installed model + vad.
-        val dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
+        val dir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
         File(dir, "model.int8.onnx").writeText("existing-onnx")
         File(dir, "tokens.txt").writeText("existing-tokens")
         File(filesDir, "asr/silero_vad.onnx").writeText("existing-vad")
@@ -323,90 +323,23 @@ class GigaAmModelManagerTest {
         job.join()
 
         assertTrue(job.isCancelled)
-        assertFalse(File(filesDir, "asr/gigaam-v3-ru").exists())   // unpack never ran
+        assertFalse(File(filesDir, "asr/paraformer-zh-small").exists())   // unpack never ran
         assertFalse(File(filesDir, "asr/silero_vad.onnx").exists())   // vad phase never ran
     }
 
-    // --- v2 -> v3 migration: legacy dir is swept, never resurrected ---
-
     @Test
-    fun `successful download publishes v3 dir and removes legacy v2 dir`() = runBlocking {
-        val filesDir = tmp.newFolder("files12")
-        val legacy = File(filesDir, "asr/gigaam-v2-ru").apply { mkdirs() }
-        File(legacy, "model.int8.onnx").writeText("old model")
-        File(legacy, "tokens.txt").writeText("old tokens")
-        val legacyStaging = File(filesDir, "asr/.staging-gigaam-v2-ru").apply { mkdirs() }
-        val archive = makeArchive(mapOf(
-            "top/model.int8.onnx" to "model-bytes",
-            "top/tokens.txt" to "tokens-bytes",
-        ))
-        val m = managerWith(filesDir, clientFor(archive, byteArrayOf(1, 2, 3)))
-
-        val result = m.download { _, _ -> }
-
-        assertTrue(result.isSuccess)
-        assertTrue(File(filesDir, "asr/gigaam-v3-ru/model.int8.onnx").isFile)
-        assertTrue(File(filesDir, "asr/gigaam-v3-ru/tokens.txt").isFile)
-        assertFalse("legacy v2 dir must be cleaned up", legacy.exists())
-        assertFalse("orphaned legacy v2 staging dir must be cleaned up", legacyStaging.exists())
-        assertTrue(m.isReady())
-    }
-
-    @Test
-    fun `failed download leaves legacy v2 dir untouched`() = runBlocking {
-        val filesDir = tmp.newFolder("files13")
-        val legacy = File(filesDir, "asr/gigaam-v2-ru").apply { mkdirs() }
-        File(legacy, "model.int8.onnx").writeText("old model")
-        File(legacy, "tokens.txt").writeText("old tokens")
-        val failing = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                okhttp3.Response.Builder()
-                    .request(chain.request())
-                    .protocol(okhttp3.Protocol.HTTP_1_1)
-                    .code(500).message("boom")
-                    .body("".toResponseBody("text/plain".toMediaType()))
-                    .build()
-            }
-            .build()
-        val m = managerWith(filesDir, failing)
-
-        val result = m.download { _, _ -> }
-
-        assertTrue(result.isFailure)
-        assertTrue("legacy v2 dir must survive a failed download", legacy.exists())
-        assertFalse(File(filesDir, "asr/gigaam-v3-ru").exists())
-    }
-
-    @Test
-    fun `delete removes v3 staging and legacy v2`() = runBlocking {
+    fun `delete removes the model dir and its staging dir`() = runBlocking {
         val filesDir = tmp.newFolder("files14")
-        val v3 = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
-        File(v3, "model.int8.onnx").writeText("m")
-        File(v3, "tokens.txt").writeText("t")
-        val legacy = File(filesDir, "asr/gigaam-v2-ru").apply { mkdirs() }
-        File(legacy, "model.int8.onnx").writeText("old")
-        val staging = File(filesDir, "asr/.staging-gigaam-v3-ru").apply { mkdirs() }
-        val legacyStaging = File(filesDir, "asr/.staging-gigaam-v2-ru").apply { mkdirs() }
+        val model = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
+        File(model, "model.int8.onnx").writeText("m")
+        File(model, "tokens.txt").writeText("t")
+        val staging = File(filesDir, "asr/.staging-paraformer-zh-small").apply { mkdirs() }
         val m = manager(filesDir)
 
         m.delete()
 
-        assertFalse(v3.exists())
-        assertFalse(legacy.exists())
+        assertFalse(model.exists())
         assertFalse(staging.exists())
-        assertFalse(legacyStaging.exists())
-    }
-
-    @Test
-    fun `isReady is false when only legacy v2 model is present`() {
-        val filesDir = tmp.newFolder("files15")
-        val legacy = File(filesDir, "asr/gigaam-v2-ru").apply { mkdirs() }
-        File(legacy, "model.int8.onnx").writeText("old model")
-        File(legacy, "tokens.txt").writeText("old tokens")
-        File(filesDir, "asr").mkdirs()
-        File(filesDir, "asr/silero_vad.onnx").writeText("vad")
-
-        assertFalse("after the APK update the model must read as not downloaded", manager(filesDir).isReady())
     }
 
     // --- Phased progress: the unpack of a ~226 MiB archive must not look like a hang ---
@@ -543,7 +476,7 @@ class GigaAmModelManagerTest {
         val m = managerWith(
             filesDir,
             clientFor(archive, "vad-bytes".toByteArray()),
-            usableSpace = GigaAmModelManager.REQUIRED_FREE_BYTES - 1,
+            usableSpace = AsrModelSpec.PARAFORMER_ZH_SMALL.requiredFreeBytes - 1,
         )
 
         var ticked = false
@@ -552,12 +485,12 @@ class GigaAmModelManagerTest {
         val error = result.exceptionOrNull()
         assertTrue("expected InsufficientStorageException, got $error", error is GigaAmModelManager.InsufficientStorageException)
         error as GigaAmModelManager.InsufficientStorageException
-        assertEquals(GigaAmModelManager.REQUIRED_FREE_BYTES, error.requiredBytes)
-        assertEquals(GigaAmModelManager.REQUIRED_FREE_BYTES - 1, error.availableBytes)
+        assertEquals(AsrModelSpec.PARAFORMER_ZH_SMALL.requiredFreeBytes, error.requiredBytes)
+        assertEquals(AsrModelSpec.PARAFORMER_ZH_SMALL.requiredFreeBytes - 1, error.availableBytes)
         // Nothing was attempted: no bytes pulled, no files created.
         assertFalse("the precheck must run before any transfer", ticked)
         assertFalse(m.isReady())
-        assertFalse(File(filesDir, "asr/gigaam-v3-ru").exists())
+        assertFalse(File(filesDir, "asr/paraformer-zh-small").exists())
     }
 
     @Test
@@ -570,7 +503,7 @@ class GigaAmModelManagerTest {
         val m = managerWith(
             filesDir,
             clientFor(archive, "vad-bytes".toByteArray()),
-            usableSpace = GigaAmModelManager.REQUIRED_FREE_BYTES,
+            usableSpace = AsrModelSpec.PARAFORMER_ZH_SMALL.requiredFreeBytes,
         )
 
         assertTrue(m.download { _, _ -> }.isSuccess)
@@ -582,8 +515,8 @@ class GigaAmModelManagerTest {
         val filesDir = tmp.newFolder("files22")
         // What a power-off mid-unpack leaves behind: the archive in cacheDir (== filesDir in
         // these tests) and a half-written staging dir.
-        val staleArchive = File(filesDir, "gigaam-v3-ru.tar.bz2").apply { writeText("stale-archive") }
-        val staleStaging = File(filesDir, "asr/.staging-gigaam-v3-ru").apply { mkdirs() }
+        val staleArchive = File(filesDir, "paraformer-zh-small.tar.bz2").apply { writeText("stale-archive") }
+        val staleStaging = File(filesDir, "asr/.staging-paraformer-zh-small").apply { mkdirs() }
         File(staleStaging, "model.int8.onnx").writeText("half")
         val archive = makeArchive(mapOf("top/model.int8.onnx" to "new", "top/tokens.txt" to "new"))
         // The volume only meets the requirement once the leftovers are gone, measured at
@@ -596,9 +529,9 @@ class GigaAmModelManagerTest {
             clientFor(archive, "v".toByteArray()),
             usableSpace = {
                 if (staleArchive.exists() || staleStaging.exists()) {
-                    GigaAmModelManager.REQUIRED_FREE_BYTES - 1
+                    AsrModelSpec.PARAFORMER_ZH_SMALL.requiredFreeBytes - 1
                 } else {
-                    GigaAmModelManager.REQUIRED_FREE_BYTES
+                    AsrModelSpec.PARAFORMER_ZH_SMALL.requiredFreeBytes
                 }
             },
         )
@@ -610,7 +543,7 @@ class GigaAmModelManagerTest {
     @Test
     fun `storage precheck leaves an existing model untouched`() = runBlocking {
         val filesDir = tmp.newFolder("files21")
-        val dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
+        val dir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
         File(dir, "model.int8.onnx").writeText("existing-onnx")
         File(dir, "tokens.txt").writeText("existing-tokens")
         File(filesDir, "asr/silero_vad.onnx").writeText("existing-vad")
@@ -622,69 +555,69 @@ class GigaAmModelManagerTest {
         assertEquals("existing-onnx", File(dir, "model.int8.onnx").readText())
     }
 
-    // --- Round C: multi-spec ASR (v4 EN/RU) + archive SHA-256 + shared VAD ---
+    // --- Round C: multi-spec ASR (sense EN/RU) + archive SHA-256 + shared VAD ---
 
     @Test
-    fun `v4 spec downloads into gigaam-v4-ru-en without touching v3 dir`() = runBlocking {
-        val filesDir = tmp.newFolder("files_v4_ok")
-        val v3Dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
-        File(v3Dir, "model.int8.onnx").writeText("existing-v3")
-        File(v3Dir, "tokens.txt").writeText("v3-tokens")
+    fun `sense spec downloads into sensevoice-zh without touching small dir`() = runBlocking {
+        val filesDir = tmp.newFolder("files_sense_ok")
+        val smalldir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
+        File(smalldir, "model.int8.onnx").writeText("existing-default")
+        File(smalldir, "tokens.txt").writeText("default-tokens")
 
         val archive = makeArchive(mapOf(
-            "top/model.int8.onnx" to "onnx-v4",
-            "top/tokens.txt" to "tokens-v4",
+            "top/model.int8.onnx" to "onnx-sense",
+            "top/tokens.txt" to "tokens-sense",
         ))
-        val v4Url = "https://example.test/gigaam-v4.tar.bz2"
-        val v4Spec = AsrModelSpec.GIGAAM_V4_RU_EN.copy(
-            url = v4Url,
+        val senseurl = "https://example.test/gigaam-sense.tar.bz2"
+        val sensespec = AsrModelSpec.SENSEVOICE_ZH.copy(
+            url = senseurl,
             archiveSha256 = GigaAmModelManager.sha256(archive),
         )
-        val m = managerWith(filesDir, clientFor(archive, "vad-bytes".toByteArray()), spec = v4Spec)
+        val m = managerWith(filesDir, clientFor(archive, "vad-bytes".toByteArray()), spec = sensespec)
 
         val result = m.download { _, _ -> }
 
         assertTrue(result.isSuccess)
         assertTrue(m.isModelReady())
         assertTrue(m.isReady())
-        assertTrue(m.modelPath().endsWith("asr/gigaam-v4-ru-en/model.int8.onnx"))
-        assertTrue(m.tokensPath().endsWith("asr/gigaam-v4-ru-en/tokens.txt"))
-        assertEquals("onnx-v4", File(m.modelPath()).readText())
-        assertEquals("tokens-v4", File(m.tokensPath()).readText())
-        assertEquals("existing-v3", File(v3Dir, "model.int8.onnx").readText())
-        assertEquals("v3-tokens", File(v3Dir, "tokens.txt").readText())
+        assertTrue(m.modelPath().endsWith("asr/sensevoice-zh/model.int8.onnx"))
+        assertTrue(m.tokensPath().endsWith("asr/sensevoice-zh/tokens.txt"))
+        assertEquals("onnx-sense", File(m.modelPath()).readText())
+        assertEquals("tokens-sense", File(m.tokensPath()).readText())
+        assertEquals("existing-default", File(smalldir, "model.int8.onnx").readText())
+        assertEquals("default-tokens", File(smalldir, "tokens.txt").readText())
     }
 
     @Test
-    fun `v4 spec download fails on archive SHA-256 mismatch and leaves no model or staging dir`() = runBlocking {
-        val filesDir = tmp.newFolder("files_v4_bad_sha")
+    fun `sense spec download fails on archive SHA-256 mismatch and leaves no model or staging dir`() = runBlocking {
+        val filesDir = tmp.newFolder("files_sense_bad_sha")
         val archive = makeArchive(mapOf(
-            "top/model.int8.onnx" to "onnx-v4",
-            "top/tokens.txt" to "tokens-v4",
+            "top/model.int8.onnx" to "onnx-sense",
+            "top/tokens.txt" to "tokens-sense",
         ))
-        val v4Spec = AsrModelSpec.GIGAAM_V4_RU_EN.copy(
-            url = "https://example.test/gigaam-v4.tar.bz2",
+        val sensespec = AsrModelSpec.SENSEVOICE_ZH.copy(
+            url = "https://example.test/gigaam-sense.tar.bz2",
             archiveSha256 = "0".repeat(64),
         )
-        val m = managerWith(filesDir, clientFor(archive, "vad-bytes".toByteArray()), spec = v4Spec)
+        val m = managerWith(filesDir, clientFor(archive, "vad-bytes".toByteArray()), spec = sensespec)
 
         val result = m.download { _, _ -> }
 
         assertTrue(result.isFailure)
         assertFalse(m.isModelReady())
-        assertFalse(File(filesDir, "asr/gigaam-v4-ru-en").exists())
-        assertFalse(File(filesDir, "asr/.staging-gigaam-v4-ru-en").exists())
+        assertFalse(File(filesDir, "asr/sensevoice-zh").exists())
+        assertFalse(File(filesDir, "asr/.staging-sensevoice-zh").exists())
     }
 
     @Test
-    fun `v4 download reuses shared VAD downloaded by v3 without requesting VAD URL again`() = runBlocking {
+    fun `sense download reuses shared VAD downloaded by small without requesting VAD URL again`() = runBlocking {
         val filesDir = tmp.newFolder("files_shared_vad")
-        val v3Archive = makeArchive(mapOf("top/model.int8.onnx" to "v3", "top/tokens.txt" to "v3t"))
-        val v4Archive = makeArchive(mapOf("top/model.int8.onnx" to "v4", "top/tokens.txt" to "v4t"))
-        val v4Url = "https://example.test/gigaam-v4.tar.bz2"
-        val v4Spec = AsrModelSpec.GIGAAM_V4_RU_EN.copy(
-            url = v4Url,
-            archiveSha256 = GigaAmModelManager.sha256(v4Archive),
+        val smallarchive = makeArchive(mapOf("top/model.int8.onnx" to "small", "top/tokens.txt" to "smallt"))
+        val sensearchive = makeArchive(mapOf("top/model.int8.onnx" to "sense", "top/tokens.txt" to "senset"))
+        val senseurl = "https://example.test/gigaam-sense.tar.bz2"
+        val sensespec = AsrModelSpec.SENSEVOICE_ZH.copy(
+            url = senseurl,
+            archiveSha256 = GigaAmModelManager.sha256(sensearchive),
         )
         val counts = mutableMapOf<String, Int>()
         val http = OkHttpClient.Builder()
@@ -696,8 +629,8 @@ class GigaAmModelManagerTest {
                 counts[key] = (counts[key] ?: 0) + 1
                 val bytes = when (key) {
                     GigaAmModelManager.VAD_URL -> "vad-bytes".toByteArray()
-                    v4Url -> v4Archive.readBytes()
-                    else -> v3Archive.readBytes()
+                    senseurl -> sensearchive.readBytes()
+                    else -> smallarchive.readBytes()
                 }
                 okhttp3.Response.Builder()
                     .request(chain.request())
@@ -708,16 +641,16 @@ class GigaAmModelManagerTest {
             }
             .build()
 
-        val v3 = managerWith(filesDir, http)
-        assertTrue(v3.download { _, _ -> }.isSuccess)
+        val small = managerWith(filesDir, http)
+        assertTrue(small.download { _, _ -> }.isSuccess)
         assertEquals(1, counts[GigaAmModelManager.VAD_URL])
 
-        val v4 = managerWith(filesDir, http, spec = v4Spec)
-        assertTrue(v4.isVadReady())
-        assertFalse(v4.isModelReady())
+        val sense = managerWith(filesDir, http, spec = sensespec)
+        assertTrue(sense.isVadReady())
+        assertFalse(sense.isModelReady())
 
-        assertTrue(v4.download { _, _ -> }.isSuccess)
-        assertTrue(v4.isReady())
+        assertTrue(sense.download { _, _ -> }.isSuccess)
+        assertTrue(sense.isReady())
         assertEquals(1, counts[GigaAmModelManager.VAD_URL])
     }
 
@@ -779,22 +712,22 @@ class GigaAmModelManagerTest {
 
         assertTrue(result.isFailure)
         assertArrayEquals("a bad mirror body must never replace a working VAD", knownGood, vad.readBytes())
-        assertFalse(File(filesDir, "silero_vad-${AsrModelSpec.GIGAAM_V3_RU.dirName}-vad-only.onnx.tmp").exists())
+        assertFalse(File(filesDir, "silero_vad-${AsrModelSpec.PARAFORMER_ZH_SMALL.dirName}-vad-only.onnx.tmp").exists())
     }
 
     @Test
-    fun `v4 storage precheck uses spec requiredFreeBytes`() = runBlocking {
-        val filesDir = tmp.newFolder("files_v4_space")
-        val archive = makeArchive(mapOf("top/model.int8.onnx" to "v4", "top/tokens.txt" to "v4t"))
-        val v4Spec = AsrModelSpec.GIGAAM_V4_RU_EN.copy(
-            url = "https://example.test/gigaam-v4.tar.bz2",
+    fun `sense storage precheck uses spec requiredFreeBytes`() = runBlocking {
+        val filesDir = tmp.newFolder("files_sense_space")
+        val archive = makeArchive(mapOf("top/model.int8.onnx" to "sense", "top/tokens.txt" to "senset"))
+        val sensespec = AsrModelSpec.SENSEVOICE_ZH.copy(
+            url = "https://example.test/gigaam-sense.tar.bz2",
             archiveSha256 = GigaAmModelManager.sha256(archive),
         )
         val m = managerWith(
             filesDir,
             clientFor(archive, "vad-bytes".toByteArray()),
             usableSpace = 100L * 1024 * 1024,
-            spec = v4Spec,
+            spec = sensespec,
         )
 
         val result = m.download { _, _ -> }
@@ -802,30 +735,30 @@ class GigaAmModelManagerTest {
         val error = result.exceptionOrNull()
         assertTrue("expected InsufficientStorageException, got $error", error is GigaAmModelManager.InsufficientStorageException)
         error as GigaAmModelManager.InsufficientStorageException
-        assertEquals(450L * 1024 * 1024, error.requiredBytes)
+        assertEquals(520L * 1024 * 1024, error.requiredBytes)
         assertEquals(100L * 1024 * 1024, error.availableBytes)
     }
 
     @Test
-    fun `concurrent v4 download and v3 downloadVad do not collide on VAD temp file`() = runBlocking {
+    fun `concurrent sense download and small downloadVad do not collide on VAD temp file`() = runBlocking {
         val filesDir = tmp.newFolder("files_vad_concurrent")
-        val v4Archive = makeArchive(mapOf("top/model.int8.onnx" to "v4", "top/tokens.txt" to "v4t"))
-        val v4Url = "https://example.test/gigaam-v4.tar.bz2"
-        val v4Spec = AsrModelSpec.GIGAAM_V4_RU_EN.copy(
-            url = v4Url,
-            archiveSha256 = GigaAmModelManager.sha256(v4Archive),
+        val sensearchive = makeArchive(mapOf("top/model.int8.onnx" to "sense", "top/tokens.txt" to "senset"))
+        val senseurl = "https://example.test/gigaam-sense.tar.bz2"
+        val sensespec = AsrModelSpec.SENSEVOICE_ZH.copy(
+            url = senseurl,
+            archiveSha256 = GigaAmModelManager.sha256(sensearchive),
         )
         val vadBytes = "full-silero-vad-payload-bytes-0123456789".toByteArray()
         val splitAt = 12
         val vadCallCount = AtomicInteger(0)
-        val v4VadInProgress = CountDownLatch(1)
+        val sensevadinprogress = CountDownLatch(1)
         val releaseV4Vad = CountDownLatch(1)
 
         val http = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val url = chain.request().url.toString()
                 val body: ResponseBody = when {
-                    url == v4Url -> v4Archive.readBytes().toResponseBody("application/octet-stream".toMediaType())
+                    url == senseurl -> sensearchive.readBytes().toResponseBody("application/octet-stream".toMediaType())
                     isVadRequest(url) -> if (vadCallCount.incrementAndGet() == 1) {
                         val stream = object : InputStream() {
                             private var stage = 0
@@ -837,8 +770,8 @@ class GigaAmModelManagerTest {
                                     splitAt
                                 }
                                 1 -> {
-                                    v4VadInProgress.countDown()
-                                    check(releaseV4Vad.await(5, TimeUnit.SECONDS)) { "timed out waiting to release v4 VAD" }
+                                    sensevadinprogress.countDown()
+                                    check(releaseV4Vad.await(5, TimeUnit.SECONDS)) { "timed out waiting to release sense VAD" }
                                     stage = 2
                                     val rest = vadBytes.size - splitAt
                                     vadBytes.copyInto(b, off, splitAt, vadBytes.size)
@@ -867,27 +800,27 @@ class GigaAmModelManagerTest {
             .build()
 
         val models = AsrModels { spec -> managerWith(filesDir, http, spec = spec) }
-        val v3 = models.vadManager()
-        val v4 = models.manager(v4Spec)
+        val small = models.vadManager()
+        val sense = models.manager(sensespec)
 
-        val v4Job = async(Dispatchers.IO) { v4.download { _, _ -> } }
-        assertTrue("v4 VAD download never started", v4VadInProgress.await(5, TimeUnit.SECONDS))
+        val sensejob = async(Dispatchers.IO) { sense.download { _, _ -> } }
+        assertTrue("sense VAD download never started", sensevadinprogress.await(5, TimeUnit.SECONDS))
 
-        val v3Result = v3.downloadVad { }
+        val smallresult = small.downloadVad { }
         releaseV4Vad.countDown()
-        val v4Result = v4Job.await()
+        val senseresult = sensejob.await()
 
-        assertTrue("v3 downloadVad failed: ${v3Result.exceptionOrNull()}", v3Result.isSuccess)
-        assertTrue("v4 download failed: ${v4Result.exceptionOrNull()}", v4Result.isSuccess)
-        assertArrayEquals(vadBytes, File(v4.vadPath()).readBytes())
-        assertEquals(GigaAmModelManager.Integrity.INTACT, v4.verifyIntegrity())
-        assertEquals(GigaAmModelManager.Integrity.INTACT, v3.verifyVadIntegrity())
+        assertTrue("small downloadVad failed: ${smallresult.exceptionOrNull()}", smallresult.isSuccess)
+        assertTrue("sense download failed: ${senseresult.exceptionOrNull()}", senseresult.isSuccess)
+        assertArrayEquals(vadBytes, File(sense.vadPath()).readBytes())
+        assertEquals(GigaAmModelManager.Integrity.INTACT, sense.verifyIntegrity())
+        assertEquals(GigaAmModelManager.Integrity.INTACT, small.verifyVadIntegrity())
     }
 
     @Test
     fun `download fetches only VAD URL when model files are already on disk`() = runBlocking {
         val filesDir = tmp.newFolder("files_model_present_no_vad")
-        val dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
+        val dir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
         File(dir, "model.int8.onnx").writeText("existing-onnx")
         File(dir, "tokens.txt").writeText("existing-tokens")
 
@@ -941,7 +874,7 @@ class GigaAmModelManagerTest {
         assertFalse(m.hasLoadedOk())
 
         // Re-seed a complete dir, mark loaded, then remove the dir behind the manager's back.
-        val dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
+        val dir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
         File(dir, "model.int8.onnx").writeText("onnx-bytes")
         File(dir, "tokens.txt").writeText("tokens")
         m.recordIntegrityIfMissing(model = true)
@@ -952,40 +885,33 @@ class GigaAmModelManagerTest {
     }
 
     @Test
-    fun `hasFilesOnDisk detects partial model, staging, and v3-only legacy v2 leftovers until delete`() = runBlocking {
+    fun `hasFilesOnDisk detects a partial model dir and a staging dir until delete`() = runBlocking {
         val filesDir = tmp.newFolder("files_on_disk")
-        val v3 = managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.GIGAAM_V3_RU)
-        val v4 = managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.GIGAAM_V4_RU_EN)
-        assertFalse(v3.hasFilesOnDisk())
-        assertFalse(v4.hasFilesOnDisk())
+        val small = managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.PARAFORMER_ZH_SMALL)
+        val sense = managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.SENSEVOICE_ZH)
+        assertFalse(small.hasFilesOnDisk())
+        assertFalse(sense.hasFilesOnDisk())
 
         // Partial (incomplete) model dir counts as files on disk.
-        val v3Dir = File(filesDir, "asr/gigaam-v3-ru").apply { mkdirs() }
-        File(v3Dir, "model.int8.onnx").writeText("partial")
-        assertTrue(v3.hasFilesOnDisk())
-        v3.delete()
-        assertFalse(v3.hasFilesOnDisk())
+        val smalldir = File(filesDir, "asr/paraformer-zh-small").apply { mkdirs() }
+        File(smalldir, "model.int8.onnx").writeText("partial")
+        assertTrue(small.hasFilesOnDisk())
+        small.delete()
+        assertFalse(small.hasFilesOnDisk())
 
         // Staging dir counts as files on disk.
-        val v4Staging = File(filesDir, "asr/.staging-gigaam-v4-ru-en").apply { mkdirs() }
-        assertTrue(v4.hasFilesOnDisk())
-        v4.delete()
-        assertFalse(v4.hasFilesOnDisk())
-        assertFalse(v4Staging.exists())
+        val sensestaging = File(filesDir, "asr/.staging-sensevoice-zh").apply { mkdirs() }
+        assertTrue(sense.hasFilesOnDisk())
+        sense.delete()
+        assertFalse(sense.hasFilesOnDisk())
+        assertFalse(sensestaging.exists())
 
-        // Legacy v2 dir and its staging count for v3 only, never for v4.
-        val legacy = File(filesDir, "asr/gigaam-v2-ru").apply { mkdirs() }
-        assertTrue(v3.hasFilesOnDisk())
-        assertFalse(v4.hasFilesOnDisk())
-        v3.delete()
-        assertFalse(v3.hasFilesOnDisk())
-        assertFalse(legacy.exists())
-
-        val legacyStaging = File(filesDir, "asr/.staging-gigaam-v2-ru").apply { mkdirs() }
-        assertTrue(v3.hasFilesOnDisk())
-        assertFalse(v4.hasFilesOnDisk())
-        v3.delete()
-        assertFalse(v3.hasFilesOnDisk())
-        assertFalse(legacyStaging.exists())
+        // A dir of the other spec is never this manager's business.
+        val other = File(filesDir, "asr/sensevoice-zh").apply { mkdirs() }
+        assertFalse(small.hasFilesOnDisk())
+        assertTrue(sense.hasFilesOnDisk())
+        sense.delete()
+        assertFalse(sense.hasFilesOnDisk())
+        assertFalse(other.exists())
     }
 }

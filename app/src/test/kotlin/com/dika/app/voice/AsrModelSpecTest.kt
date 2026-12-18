@@ -8,64 +8,6 @@ import org.junit.Test
 class AsrModelSpecTest {
 
     @Test
-    fun `GIGAAM_V3_RU and GIGAAM_V4_RU_EN match expected metadata and thresholds`() {
-        val v3 = AsrModelSpec.GIGAAM_V3_RU
-        assertEquals("gigaam-v3-ru", v3.id)
-        assertEquals("gigaam-v3-ru", v3.dirName)
-        assertEquals(
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
-                "sherpa-onnx-nemo-ctc-giga-am-v3-russian-2025-12-16.tar.bz2",
-            v3.url,
-        )
-        assertEquals(226L * 1024 * 1024, v3.archiveBytes)
-        assertNull(v3.archiveSha256)
-        assertEquals(226, v3.sizeMb)
-        assertEquals(226L * 1024 * 1024 * 22 / 10, v3.requiredFreeBytes)
-        assertEquals(AsrModelKind.NEMO, v3.kind)
-
-        val v4 = AsrModelSpec.GIGAAM_V4_RU_EN
-        assertEquals("gigaam-v4-ru-en", v4.id)
-        assertEquals("gigaam-v4-ru-en", v4.dirName)
-        assertEquals(
-            "https://github.com/AndyShaman/DiKa/releases/download/asr-gigaam-v4/" +
-                "sherpa-onnx-nemo-ctc-gigaam-v4-ru-en-int8.tar.bz2",
-            v4.url,
-        )
-        assertEquals(160_261_337L, v4.archiveBytes)
-        assertEquals("6191bd6a3f666b4cdeb449d7629b08875de0aaf40afd512426fc27a31b3d064e", v4.archiveSha256)
-        assertEquals(153, v4.sizeMb)
-        assertEquals(450L * 1024 * 1024, v4.requiredFreeBytes)
-        assertEquals(AsrModelKind.NEMO, v4.kind)
-    }
-
-    @Test
-    fun `CANARY_ES matches expected metadata, pinned sha256, and ALL list`() {
-        val canary = AsrModelSpec.CANARY_ES
-        assertEquals("canary-es", canary.id)
-        assertEquals("canary-es", canary.dirName)
-        assertEquals(
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
-                "sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8.tar.bz2",
-            canary.url,
-        )
-        assertEquals(153_692_328L, canary.archiveBytes)
-        assertEquals("7a38ed8b13f014ad632b09ff8d22e0c6f1359dd046af9235d281dfae841b9ab9", canary.archiveSha256)
-        assertEquals(147, canary.sizeMb)
-        assertEquals(380L * 1024 * 1024, canary.requiredFreeBytes)
-        assertEquals(AsrModelKind.CANARY, canary.kind)
-        assertEquals(
-            listOf(
-                AsrModelSpec.GIGAAM_V3_RU,
-                AsrModelSpec.GIGAAM_V4_RU_EN,
-                AsrModelSpec.CANARY_ES,
-                AsrModelSpec.SENSEVOICE_ZH,
-                AsrModelSpec.PARAFORMER_ZH_SMALL,
-            ),
-            AsrModelSpec.ALL,
-        )
-    }
-
-    @Test
     fun `chinese specs point at the int8 archives and size their free-space budget`() {
         val sv = AsrModelSpec.SENSEVOICE_ZH
         assertEquals("sensevoice-zh", sv.id)
@@ -84,6 +26,7 @@ class AsrModelSpecTest {
 
         val small = AsrModelSpec.PARAFORMER_ZH_SMALL
         assertEquals("paraformer-zh-small", small.id)
+        assertEquals("paraformer-zh-small", small.dirName)
         assertEquals(
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
                 "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2",
@@ -95,46 +38,75 @@ class AsrModelSpecTest {
         assertEquals(AsrModelKind.PARAFORMER, small.kind)
     }
 
+    // No archive of this build may point at a foreign-model release: every URL is a k2-fsa asset.
     @Test
-    fun `runnableForLanguage runs Paraformer-small by default and SenseVoice once it is installed`() {
-        val zh = VoiceLanguage.ZH
-        assertTrue(AsrModelSpec.runnableForLanguage(zh) { false } === AsrModelSpec.PARAFORMER_ZH_SMALL)
-        assertTrue(
-            AsrModelSpec.runnableForLanguage(zh) { it == AsrModelSpec.PARAFORMER_ZH_SMALL } ===
-                AsrModelSpec.PARAFORMER_ZH_SMALL,
-        )
-        assertTrue(
-            AsrModelSpec.runnableForLanguage(zh) { it == AsrModelSpec.SENSEVOICE_ZH } ===
-                AsrModelSpec.SENSEVOICE_ZH,
-        )
-        assertTrue(
-            AsrModelSpec.runnableForLanguage(zh) {
-                it == AsrModelSpec.SENSEVOICE_ZH || it == AsrModelSpec.PARAFORMER_ZH_SMALL
-            } === AsrModelSpec.SENSEVOICE_ZH,
-        )
+    fun `every spec is served from the upstream k2-fsa release`() {
+        AsrModelSpec.ALL.forEach { spec ->
+            assertTrue(spec.id, spec.url.startsWith("https://github.com/k2-fsa/sherpa-onnx/releases/"))
+        }
     }
 
     @Test
-    fun `upgradeForLanguage offers SenseVoice for Chinese only`() {
+    fun `ALL holds the two Chinese archives only and byId resolves them`() {
+        assertEquals(listOf(AsrModelSpec.SENSEVOICE_ZH, AsrModelSpec.PARAFORMER_ZH_SMALL), AsrModelSpec.ALL)
+        assertEquals(AsrModelSpec.SENSEVOICE_ZH, AsrModelSpec.byId(AsrModelSpec.SENSEVOICE_ZH.id))
+        assertEquals(AsrModelSpec.PARAFORMER_ZH_SMALL, AsrModelSpec.byId(AsrModelSpec.PARAFORMER_ZH_SMALL.id))
+        assertNull(AsrModelSpec.byId("gigaam-v3-ru"))
+        assertNull(AsrModelSpec.byId("gigaam-v4-ru-en"))
+        assertNull(AsrModelSpec.byId("canary-es"))
+        assertNull(AsrModelSpec.byId(null))
+    }
+
+    @Test
+    fun `runnableForLanguage runs Paraformer-small by default and SenseVoice once it is installed`() {
+        for (lang in listOf(VoiceLanguage.ZH, VoiceLanguage.EN)) {
+            assertTrue(
+                lang.name,
+                AsrModelSpec.runnableForLanguage(lang) { false } === AsrModelSpec.PARAFORMER_ZH_SMALL,
+            )
+            assertTrue(
+                lang.name,
+                AsrModelSpec.runnableForLanguage(lang) { it == AsrModelSpec.PARAFORMER_ZH_SMALL } ===
+                    AsrModelSpec.PARAFORMER_ZH_SMALL,
+            )
+            assertTrue(
+                lang.name,
+                AsrModelSpec.runnableForLanguage(lang) { it == AsrModelSpec.SENSEVOICE_ZH } ===
+                    AsrModelSpec.SENSEVOICE_ZH,
+            )
+            assertTrue(
+                lang.name,
+                AsrModelSpec.runnableForLanguage(lang) {
+                    it == AsrModelSpec.SENSEVOICE_ZH || it == AsrModelSpec.PARAFORMER_ZH_SMALL
+                } === AsrModelSpec.SENSEVOICE_ZH,
+            )
+        }
+        assertNull(AsrModelSpec.runnableForLanguage(VoiceLanguage.RU) { true })
+    }
+
+    @Test
+    fun `upgradeForLanguage offers SenseVoice for the two interface languages only`() {
         assertTrue(AsrModelSpec.upgradeForLanguage(VoiceLanguage.ZH) === AsrModelSpec.SENSEVOICE_ZH)
+        assertTrue(AsrModelSpec.upgradeForLanguage(VoiceLanguage.EN) === AsrModelSpec.SENSEVOICE_ZH)
         listOf(
             VoiceLanguage.RU,
-            VoiceLanguage.EN,
             VoiceLanguage.ES,
             VoiceLanguage.PL,
             VoiceLanguage.DE,
+            VoiceLanguage.KK,
+            VoiceLanguage.UZ,
         ).forEach { lang ->
             assertNull(lang.name, AsrModelSpec.upgradeForLanguage(lang))
         }
     }
 
     @Test
-    fun `forLanguage maps RU and EN to v4, ES to CANARY_ES, ZH to Paraformer-small, and online languages to null`() {
-        assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.RU))
-        assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.EN))
-        assertEquals(AsrModelSpec.CANARY_ES, AsrModelSpec.forLanguage(VoiceLanguage.ES))
+    fun `forLanguage maps ZH and EN to the bilingual paraformer and every other language to null`() {
         assertEquals(AsrModelSpec.PARAFORMER_ZH_SMALL, AsrModelSpec.forLanguage(VoiceLanguage.ZH))
+        assertEquals(AsrModelSpec.PARAFORMER_ZH_SMALL, AsrModelSpec.forLanguage(VoiceLanguage.EN))
         listOf(
+            VoiceLanguage.RU,
+            VoiceLanguage.ES,
             VoiceLanguage.PL,
             VoiceLanguage.RO,
             VoiceLanguage.UK,

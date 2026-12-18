@@ -9,7 +9,6 @@ import com.dika.app.ui.settings.SpaceShortfall
 import com.dika.app.voice.AsrModels
 import com.dika.app.voice.ContinuousAsr
 import com.dika.app.voice.GigaAmModelManager
-import com.dika.app.voice.RuStressMarker
 import com.dika.app.voice.TtsModelManager
 import com.dika.app.voice.TtsVoiceCatalog
 import com.dika.app.voice.VoiceLanguage
@@ -39,7 +38,6 @@ class PostRestoreViewModel @Inject constructor(
     private val check: PostRestoreCheck,
     private val asrModels: AsrModels,
     private val ttsModelManager: TtsModelManager,
-    private val ruStressMarker: RuStressMarker,
     private val continuousAsr: ContinuousAsr,
 ) : ViewModel() {
 
@@ -95,7 +93,6 @@ class PostRestoreViewModel @Inject constructor(
         viewModelScope.launch {
             val voice = TtsVoiceCatalog.byId(voiceId)
             val result = ttsModelManager.download(voice) { pct -> _tts.value = PostRestoreDownload(percent = pct) }
-            if (result.isSuccess && ttsModelManager.ensureStressDict(voice)) ruStressMarker.preload()
             _tts.value = PostRestoreDownload(failed = result.isFailure)
             check.recheck()
         }

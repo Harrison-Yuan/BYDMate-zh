@@ -111,63 +111,39 @@ The limits are the same for automation, the voice agent and quick voice commands
 
 ## Screenshots
 
-**Dashboard**
+**Assistant**
 
-<img src="docs/screenshots/dashboard.jpg" alt="Dashboard" width="800">
+<img src="docs/screenshots/app-assistant-en.jpg" alt="Assistant" width="800">
 
-Around the SOC ring there are four fields laid out like the floating widget: at the top, trip duration, odometer, and temperature (cabin and outside temperature share one slot; if the car does not report outside temperature, the slot shows only cabin temperature, as before); at the bottom, the current trip's distance, the estimated range, and the current trip's consumption with a trend arrow. The colors and trend logic are the same as in the floating widget, so the information reads the same on the home screen and over other apps. On a hybrid, the car's own battery range sits under the ring, with no calculation of ours, and below it is a “Fuel” card: the tank level and the fuel range; a tap shows engine rpm, engine and battery mileage, litres for all time and the litre price of the current period. Consumption for a period on a hybrid is shown as l/100 and kWh/100 over all kilometres, as on the instrument cluster.
+*Every prerequisite at a glance: tracking service, ADB command helper, steering-wheel key, stock assistant, microphone, floating widget, recognition model, spoken replies and AI agent; below are the assistant switch and the Language, Connection, Voice and Button cards*
 
-Below the ring: an AI insight, a small battery health card (SoH on Leopard 3 and DiLink 3.0, temperature, 12V), the two TRIP 1 and TRIP 2 counters, recent trips, a period filter. Each counter shows distance, consumption in kWh (including parked drain), time on the road, and cost since the last reset. A long press resets the counter, a tap opens the details. In the counter's window you can turn on reset after charging: after any charge, AC only, DC only, or only after charging to 100%.
-
-**AI Insights**
-
-<img src="docs/screenshots/dashboard-insight-expanded.jpg" alt="AI Insight expanded" width="800">
-
-*Driving efficiency analysis: consumption, trends, battery, recommendations (computed on the device)*
-
-**Car**
-
-<img src="docs/screenshots/tech-screen-en.jpg" alt="The Car screen" width="800">
-
-*Battery, motors, BMS limits, cells, battery history, climate, tyres, diagnostics. Opens from the "Car" tab or with a tap on the battery card on the Dashboard*
-
-**Tyre sensors**
-
-<img src="docs/screenshots/tyre-ids.jpg" alt="The tyre sensors window" width="800">
-
-*Tyre sensor IDs, Winter and Summer sets, writing them into the car without a service visit. Opens with a tap on the car with tyre pressures*
-
-**Trips**
-
-<img src="docs/screenshots/trips.jpg" alt="Trips accordion" width="800">
-
-*Month > Day > Trip accordion with filters and color-coded consumption*
-
-The **"Temperature"** chip above the list opens the "Consumption and Temperature" screen: a dot for every trip longer than 5 km, a median line over 5-degree bands, medians for cold (below 0 °C), mid-season (0 to 15 °C), and warm (above 15 °C), and a note on how many percent higher consumption is in the cold. Trips under 5 km never make it into the chart, warm-up eats up everything there. It takes 8 trips with temperature data and a spread of at least 15 °C, otherwise the screen honestly says what is missing.
-
-The trip window shows the odometer at the start and finish, time in motion, cost per 100 km, the charge change in percent, and the outside temperature at the start and end. The odometer is recorded only for trips after the update.
-
-Under the map in the trip window there is a chart. Slide a finger along it, and a dot on the map shows where you were, with the speed and consumption at that spot. The "Speed" / "Consumption" switch colors the track, and the chart shows speed or battery power. There is also altitude, a stretch of the trip with its own stats, a "Play" button and a direction arrow. Consumption at a point is figured from the battery, so it exists only for trips recorded since version 4.3. Route points are kept in full for 30 days, after that one point per 5 seconds remains.
-
-On a hybrid the list has an “l” column. In the “/100” column a trip with petrol shows litres per 100 km with an “l” mark and no color, an electric trip shows kWh/100 with color as before. Litres are the difference of the car's fuel counter at the trip boundaries, in 0.1 l steps; if one of the boundaries has no snapshot, a dash is shown, and someone else's petrol is never put on the trip. In the trip window litres, engine and battery kilometres and fuel cost are separate rows.
+The app opens on the Assistant tab. At the top, the prerequisites are listed in the order a steering-wheel key press travels through them; anything not ready says why and opens straight to its fix. Under the main switch are four entries — language, connection, voice, button — followed by the last round and Advanced (model downloads, spoken replies, debugging, persona and memory).
 
 **Automation**
 
-<img src="docs/screenshots/automation-en.jpg" alt="Automation" width="800">
+<img src="docs/screenshots/app-automation-en.jpg" alt="Automation" width="800">
 
-*WHEN→THEN rules, condition and action editor, trigger settings*
+*WHEN→THEN rule list: filter by All, My phrases, Active or Disabled; import, export and create rules; each rule can be edited, copied, sent, deleted and switched on*
+
+The Automation tab manages every rule; a rule's condition, action and trigger settings are edited in the same tab.
 
 **Settings**
 
-<img src="docs/screenshots/settings.jpg" alt="Settings" width="800">
+<img src="docs/screenshots/app-settings-en.jpg" alt="Settings" width="800">
 
-*7 sections: Status & Monitor, Appearance, Car & Tariffs, Assistant, Screens & Widget, Data & Services, Help & About*
+*Seven sections on the left: Status & Monitor, Appearance, Car & Tariffs, Assistant, Screens & Widget, Data & Services, Help & About; on the right, service status and the head-unit resource monitor*
 
-**Split Screen**
+**Appearance**
 
-<img src="docs/screenshots/split-screen.jpg" alt="Split screen: Yandex Music on the left, Yandex Navigator on the right" width="800">
+<img src="docs/screenshots/app-appearance-en.jpg" alt="Settings → Appearance" width="800">
 
-*Two panes, 1/3 and 2/3, with the DiKa widget on top*
+*Theme (Auto / Dark / Light), car background model on the Home screen, interface language (简体中文 / English) and text size*
+
+**Screens & Widget**
+
+<img src="docs/screenshots/app-screens-en.jpg" alt="Settings → Screens & Widget" width="800">
+
+*Switches and settings for the floating widget, cluster projection, HUD projection, blind-spot camera and split screen*
 
 ---
 
