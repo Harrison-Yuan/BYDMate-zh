@@ -132,6 +132,7 @@ object VoiceModule {
     }
 
     @Provides @Singleton
+    @Suppress("LongParameterList") // voice wiring: one provider builds the whole engine stack
     fun provideTtsEngine(
         mm: TtsModelManager,
         @ApplicationContext ctx: Context,

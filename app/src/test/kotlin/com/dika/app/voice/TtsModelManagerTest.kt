@@ -54,6 +54,7 @@ class TtsModelManagerTest {
     private val zhLayout = listOf("model.onnx", "tokens.txt", "lexicon.txt", "phone.fst", "date.fst", "number.fst")
     private val zhDirId = "vits-icefall-zh-aishell3"
 
+    @Suppress("NestedBlockDepth") // two archive streams and one entry loop, kept inline for readability
     private fun zhArchiveBytes(onnx: String): File {
         val f = tmp.newFile("voice-zh.tar.bz2")
         BZip2CompressorOutputStream(f.outputStream()).use { bz ->

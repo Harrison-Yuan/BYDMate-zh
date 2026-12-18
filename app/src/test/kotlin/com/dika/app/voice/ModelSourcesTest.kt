@@ -36,7 +36,7 @@ class ModelSourcesTest {
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
             "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2"
 
-    private val BUCKET = "https://img.cosvast.com/models/"
+    private val bucket = "https://img.cosvast.com/models/"
 
     /** Answers request *n* with `bodies[min(n, last)]`; null stands for a dead mirror (HTTP 502). */
     private fun client(urls: MutableList<String>, bodies: List<ByteArray?>): OkHttpClient =
@@ -56,14 +56,14 @@ class ModelSourcesTest {
 
     @Test fun `a github asset is offered on the bucket and the proxies before the origin`() {
         assertEquals(
-            listOf(BUCKET + "silero_vad.onnx", "https://gh-proxy.com/$vad", "https://ghproxy.net/$vad", vad),
+            listOf(bucket + "silero_vad.onnx", "https://gh-proxy.com/$vad", "https://ghproxy.net/$vad", vad),
             ModelSources.candidates(vad),
         )
     }
 
     @Test fun `an archive with a ModelScope copy is offered there after the bucket and the origin stays last`() {
         val candidates = ModelSources.candidates(paraformer)
-        assertEquals(BUCKET + "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2", candidates.first())
+        assertEquals(bucket + "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2", candidates.first())
         assertEquals(
             "https://www.modelscope.cn/models/ZhaoChaoqun/sherpa-onnx-asr-models/resolve/master/" +
                 "sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2",
@@ -78,7 +78,7 @@ class ModelSourcesTest {
         val aishell3 =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-icefall-zh-aishell3.tar.bz2"
         val candidates = ModelSources.candidates(aishell3)
-        assertEquals(BUCKET + "vits-icefall-zh-aishell3.tar.bz2", candidates.first())
+        assertEquals(bucket + "vits-icefall-zh-aishell3.tar.bz2", candidates.first())
         assertEquals(aishell3, candidates.last())
     }
 
@@ -89,7 +89,7 @@ class ModelSourcesTest {
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/" +
                 "vits-icefall-zh-baker.tar.bz2"
         val candidates = ModelSources.candidates(notUploaded)
-        assertFalse(candidates.any { it.startsWith(BUCKET) })
+        assertFalse(candidates.any { it.startsWith(bucket) })
         assertEquals(notUploaded, candidates.last())
     }
 

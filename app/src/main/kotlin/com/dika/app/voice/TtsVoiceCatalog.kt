@@ -46,6 +46,7 @@ object TtsVoiceCatalog {
      *  speaker. The Supertonic pair is selectable for the languages it covers but is never picked by
      *  default, and a language with no local voice at all is served by the online voices
      *  (see [com.dika.app.voice.online.OnlineVoiceCatalog]) rather than by a foreign offline one. */
+    @Suppress("UnusedParameter") // part of the public catalog API; default is language-independent
     fun defaultFor(language: VoiceLanguage): TtsVoice = byId(DEFAULT_ID)
 
     /** What the Supertonic archive actually speaks. Kept as the upstream capability list: the pair

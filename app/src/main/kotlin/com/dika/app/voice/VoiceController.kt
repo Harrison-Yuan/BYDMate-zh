@@ -58,6 +58,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     private val journal: VoiceJournal,
     private val continuousAsr: ContinuousAsr,
     private val agentIdentity: () -> AgentIdentity,
+    @Suppress("UnusedPrivateProperty") // kept for constructor compatibility; offline TTS owns voice selection
     private val selectedTtsVoice: () -> TtsVoice,
     private val appStrings: AppStrings,
     private val echoFilter: SelfEchoFilter = SelfEchoFilter(),
