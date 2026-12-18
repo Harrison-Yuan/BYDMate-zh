@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dika.app.R
 import com.dika.app.ui.components.BydBackButton
 import com.dika.app.ui.theme.BydTheme
+import com.dika.app.ui.theme.bydScreenBackground
 import com.dika.app.voice.VoiceJournal
 import com.dika.app.voice.VoiceJournalEntry
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,7 +68,7 @@ fun VoiceJournalScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+            .bydScreenBackground()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(
@@ -136,7 +136,7 @@ private fun VoiceJournalRow(entry: VoiceJournalEntry, timeFormat: SimpleDateForm
         }
         Text(
             text = if (entry.outcome == VoiceJournalEntry.Outcome.OK) "✓" else "✗",
-            color = if (entry.outcome == VoiceJournalEntry.Outcome.OK) colors.accentGreen else colors.socRed,
+            color = if (entry.outcome == VoiceJournalEntry.Outcome.OK) colors.brand else colors.socRed,
             fontSize = 16.sp, fontWeight = FontWeight.Bold,
         )
     }

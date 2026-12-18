@@ -3,10 +3,19 @@
 package com.dika.app.ui.theme
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
+/** 官网主品牌渐变：靛蓝 → 蓝 → 紫，用于主 CTA、进度指示与强调条。 */
+fun BydColors.brandBrush(horizontal: Boolean = true): Brush {
+    val stops = listOf(brandGradientStart, brandGradientMid, brandGradientEnd)
+    return if (horizontal) Brush.horizontalGradient(stops) else Brush.linearGradient(stops)
+}
+
 /**
- * Semantic color tokens for DiKa Design System v5 (Dark and Light themes).
+ * Semantic color tokens for DiKa Design System (Dark and Light themes),
+ * aligned with the website design standard: near-black canvas, glass surfaces,
+ * indigo/blue/violet brand accents, green reserved for semantic success.
  * Flat value-only @Immutable class (no collections) for Compose Strong Skipping Mode.
  */
 @Immutable
@@ -29,6 +38,14 @@ data class BydColors(
     val accentBlueBg: Color,
     val accentOrange: Color,
     val accentTeal: Color,
+    val brand: Color,
+    val brandStrong: Color,
+    val brandBg: Color,
+    val brandBorder: Color,
+    val onBrand: Color,
+    val brandGradientStart: Color,
+    val brandGradientMid: Color,
+    val brandGradientEnd: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textMuted: Color,
@@ -52,25 +69,34 @@ data class BydColors(
 
 val DarkBydColors = BydColors(
     isLight = false,
-    navyDark = Color(0xFF0A1628),
-    navyDeep = Color(0xFF0D1B2A),
-    navyMid = Color(0xFF1B2838),
-    cardSurface = Color(0xFF162032),
-    cardSurfaceElevated = Color(0xFF1D2940),
-    cardBorder = Color(0xFF2A3A52),
-    divider = Color(0xFF26354D),
-    barTrack = Color(0xFF1B2838),
+    // 官网设计标准：近黑底 + 半透明玻璃面 + 靛蓝/蓝/紫渐变强调色
+    navyDark = Color(0xFF050507),
+    navyDeep = Color(0xFF000000),
+    navyMid = Color(0xFF0E1018),
+    cardSurface = Color(0xFF0C0E15),
+    cardSurfaceElevated = Color(0xFF141621),
+    cardBorder = Color(0xFF242836),
+    divider = Color(0xFF191C26),
+    barTrack = Color(0xFF1A1D29),
     accentGreen = Color(0xFF4ADE80),
     accentGreenBg = Color(0x214ADE80),
     accentGreenBorder = Color(0x594ADE80),
-    onAccent = Color(0xFF0A1628),
+    onAccent = Color(0xFF050507),
     accentBlue = Color(0xFF60A5FA),
     accentBlueBg = Color(0x2460A5FA),
     accentOrange = Color(0xFFFB923C),
-    accentTeal = Color(0xFF2DD4BF),
-    textPrimary = Color(0xFFE2E8F0),
-    textSecondary = Color(0xFF94A3B8),
-    textMuted = Color(0xFF64748B),
+    accentTeal = Color(0xFF22D3EE),
+    brand = Color(0xFF818CF8),
+    brandStrong = Color(0xFF4F46E5),
+    brandBg = Color(0x2E6366F1),
+    brandBorder = Color(0x6B818CF8),
+    onBrand = Color(0xFFFFFFFF),
+    brandGradientStart = Color(0xFF4F46E5),
+    brandGradientMid = Color(0xFF2563EB),
+    brandGradientEnd = Color(0xFF7C3AED),
+    textPrimary = Color(0xFFF5F5F7),
+    textSecondary = Color(0xFFA1A1AA),
+    textMuted = Color(0xFF6E6E73),
     socGreen = Color(0xFF4ADE80),
     socYellow = Color(0xFFFBBF24),
     socYellowBg = Color(0x24FBBF24),
@@ -78,38 +104,47 @@ val DarkBydColors = BydColors(
     socRed = Color(0xFFEF4444),
     socRedBg = Color(0x26EF4444),
     socRedBorder = Color(0x73EF4444),
-    onDanger = Color(0xFF0A1628),
+    onDanger = Color(0xFF050507),
     consumptionGood = Color(0xFF4ADE80),
     consumptionMid = Color(0xFFFBBF24),
     consumptionBad = Color(0xFFEF4444),
-    chartGrid = Color(0xFF1E3048),
-    navBarBackground = Color(0xFF0F1923),
-    navIndicator = Color(0xFF1B3A4B),
-    navInactive = Color(0xFF64748B),
-    scrim = Color(0xB8050A14),
+    chartGrid = Color(0xFF1A1D2A),
+    navBarBackground = Color(0xFF08080C),
+    navIndicator = Color(0x2E6366F1),
+    navInactive = Color(0xFF6E6E73),
+    scrim = Color(0xB3000000),
 )
 
 val LightBydColors = BydColors(
     isLight = true,
-    navyDark = Color(0xFFE8EEF5),
-    navyDeep = Color(0xFFDFE7F0),
-    navyMid = Color(0xFFEDF2F7),
+    // 官网设计语言的白昼版本：Apple 浅灰底 + 白色玻璃面
+    navyDark = Color(0xFFF5F5F7),
+    navyDeep = Color(0xFFECECF1),
+    navyMid = Color(0xFFEDEDF3),
     cardSurface = Color(0xFFFFFFFF),
-    cardSurfaceElevated = Color(0xFFF4F7FB),
-    cardBorder = Color(0xFFCBD5E1),
-    divider = Color(0xFFE2E8F0),
-    barTrack = Color(0xFFE2E8F0),
+    cardSurfaceElevated = Color(0xFFFAFAFC),
+    cardBorder = Color(0xFFE2E4ED),
+    divider = Color(0xFFECEEF4),
+    barTrack = Color(0xFFE6E8F0),
     accentGreen = Color(0xFF15803D),
     accentGreenBg = Color(0x1C15803D),
     accentGreenBorder = Color(0x5915803D),
     onAccent = Color(0xFFFFFFFF),
-    accentBlue = Color(0xFF1D4ED8),
-    accentBlueBg = Color(0x1A1D4ED8),
+    accentBlue = Color(0xFF2563EB),
+    accentBlueBg = Color(0x1A2563EB),
     accentOrange = Color(0xFFC2410C),
-    accentTeal = Color(0xFF0F766E),
-    textPrimary = Color(0xFF0F172A),
-    textSecondary = Color(0xFF475569),
-    textMuted = Color(0xFF64748B),
+    accentTeal = Color(0xFF0E7490),
+    brand = Color(0xFF4F46E5),
+    brandStrong = Color(0xFF4338CA),
+    brandBg = Color(0x1F4F46E5),
+    brandBorder = Color(0x664F46E5),
+    onBrand = Color(0xFFFFFFFF),
+    brandGradientStart = Color(0xFF4F46E5),
+    brandGradientMid = Color(0xFF2563EB),
+    brandGradientEnd = Color(0xFF7C3AED),
+    textPrimary = Color(0xFF111113),
+    textSecondary = Color(0xFF52525B),
+    textMuted = Color(0xFF6E6E73),
     socGreen = Color(0xFF15803D),
     socYellow = Color(0xFFB45309),
     socYellowBg = Color(0x1CB45309),
@@ -121,11 +156,11 @@ val LightBydColors = BydColors(
     consumptionGood = Color(0xFF15803D),
     consumptionMid = Color(0xFFB45309),
     consumptionBad = Color(0xFFB91C1C),
-    chartGrid = Color(0xFFCBD5E1),
-    navBarBackground = Color(0xFFF8FAFC),
-    navIndicator = Color(0x1F15803D),
-    navInactive = Color(0xFF64748B),
-    scrim = Color(0x850F172A),
+    chartGrid = Color(0xFFE2E4ED),
+    navBarBackground = Color(0xFFFFFFFF),
+    navIndicator = Color(0x1F4F46E5),
+    navInactive = Color(0xFF6E6E73),
+    scrim = Color(0x85000000),
 )
 
 /** Theme tokens for the seasonal Dashboard entry button (Variant 2B snowflake badge). */

@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,6 +55,7 @@ import com.dika.app.domain.cost.MeasuredLosses
 import com.dika.app.ui.components.BydBackButton
 import com.dika.app.ui.tech.TechCard
 import com.dika.app.ui.theme.BydTheme
+import com.dika.app.ui.theme.bydScreenBackground
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -109,7 +109,7 @@ fun TariffPeriodsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+            .bydScreenBackground()
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         // Header with standard top-left back button; the hint sits on the trailing side.
@@ -177,7 +177,7 @@ fun TariffPeriodsScreen(
                         }
                     }
                     state.tariffRecalcStatus?.let {
-                        Text(it, color = colors.accentGreen, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp))
+                        Text(it, color = colors.brand, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp))
                     }
                     state.tariffPeriodError?.let {
                         Text(it, color = colors.accentOrange, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp))
@@ -190,16 +190,16 @@ fun TariffPeriodsScreen(
                     Button(
                         onClick = { draft?.let { viewModel.saveTariffPeriod(it) } },
                         enabled = draft != null,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.accentGreen,
-                            contentColor = colors.onAccent,
+                            containerColor = colors.brandStrong,
+                            contentColor = colors.onBrand,
                         ),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text(
                             stringResource(R.string.charges_edit_save_button),
-                            color = colors.onAccent,
+                            color = colors.onBrand,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -225,7 +225,7 @@ fun TariffPeriodsScreen(
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text(stringResource(R.string.charges_edit_save_button), color = colors.accentGreen, fontSize = 14.sp)
+                        Text(stringResource(R.string.charges_edit_save_button), color = colors.brand, fontSize = 14.sp)
                     }
                 }
             },
@@ -274,7 +274,7 @@ private fun PeriodList(
                         .heightIn(min = 48.dp)
                         .background(
                             if (selected) colors.cardSurfaceElevated else colors.cardSurface,
-                            RoundedCornerShape(8.dp)
+                            RoundedCornerShape(12.dp)
                         )
                         .clickable { onSelect(period) }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -282,7 +282,7 @@ private fun PeriodList(
                 ) {
                     Text(
                         periodDateLabel(period.startTs),
-                        color = if (selected) colors.accentGreen else colors.textPrimary,
+                        color = if (selected) colors.brand else colors.textPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -300,7 +300,7 @@ private fun PeriodList(
                 }
             }
             TextButton(onClick = onAdd, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.settings_tariff_period_add), color = colors.accentGreen, fontSize = 13.sp)
+                Text(stringResource(R.string.settings_tariff_period_add), color = colors.brand, fontSize = 13.sp)
             }
         }
         measuredLosses?.takeIf { it.hasAny }?.let { losses ->
@@ -473,14 +473,14 @@ private fun RuleChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .background(if (selected) colors.accentGreen else colors.cardSurfaceElevated, RoundedCornerShape(8.dp))
+            .background(if (selected) colors.brandStrong else colors.cardSurfaceElevated, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (selected) colors.onAccent else colors.textSecondary,
+            color = if (selected) colors.onBrand else colors.textSecondary,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
@@ -525,9 +525,9 @@ private fun NumberField(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
-                focusedBorderColor = colors.accentGreen,
+                focusedBorderColor = colors.brand,
                 unfocusedBorderColor = colors.cardBorder,
-                cursorColor = colors.accentGreen,
+                cursorColor = colors.brand,
             ),
             singleLine = true,
         )

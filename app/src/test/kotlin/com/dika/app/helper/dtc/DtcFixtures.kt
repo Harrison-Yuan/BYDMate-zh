@@ -2,7 +2,6 @@ package com.dika.app.helper.dtc
 
 import com.dika.app.data.dtc.DtcBlock
 import com.dika.app.data.dtc.DtcBlockName
-import com.dika.app.data.dtc.DtcLabels
 
 /**
  * Real Leopard 3 answers recorded on the car (resources `dtc-l3/`), read WITHOUT the code under
@@ -64,25 +63,4 @@ object DtcFixtures {
     /** The whole L3 scan from before the codes were cleared: 14 of 18 answered, 1 now, 14 old. */
     fun preClearScan(): List<DtcAddressResult> = DtcWire.ADDRESSES.map { result(it) }
 
-    /** Plain Russian labels, as the app would resolve them. */
-    val labels = object : DtcLabels {
-        override val title = "DiKa · ошибки в блоках"
-        override fun checked(at: String, answered: Int) =
-            "Проверено $at, ответили $answered блоков"
-        override val nowHeader = "Есть сейчас:"
-        override val oldHeader = "Старые:"
-        override val pendingMark = "ожидающая"
-        override val noErrors = "Ошибок в блоках не найдено"
-        override val footer = "Сканирование ничего не меняет в машине. Покажите коды сервису."
-        override val keyHint = "Машина не видела ключ: так бывает при удалённом запуске."
-        override val similarNote = "Описания по данным похожих моделей BYD."
-        override fun unread(count: Int) = "Коды $count блока прочитать не удалось"
-        override fun moreCodes(count: Int) = "и ещё $count"
-        override fun blockName(name: DtcBlockName) = when (name.block) {
-            DtcBlock.ADAS -> "ассистенты (ADAS)"
-            DtcBlock.URE -> "URE"
-            DtcBlock.BODY -> "кузовной блок 0x%X".format(name.addr)
-            else -> "блок 0x%X".format(name.addr)
-        }
-    }
 }

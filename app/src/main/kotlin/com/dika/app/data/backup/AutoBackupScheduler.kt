@@ -2,13 +2,10 @@ package com.dika.app.data.backup
 
 import android.content.Context
 import android.util.Log
-import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.dika.app.data.repository.SettingsRepository
-import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,22 +32,15 @@ class AutoBackupScheduler @Inject constructor(
     suspend fun enqueueIfDue(context: Context) {
         val period = settingsRepository.getAutoBackupPeriod()
         val lastTs = settingsRepository.getAutoBackupLastTs()
-        val pendingPath = settingsRepository.getAutoBackupPendingUpload()
-        val pending = pendingPath.isNotEmpty() && File(pendingPath).exists()
-        val due = isAutoBackupDue(period, lastTs, System.currentTimeMillis(), pending)
-        Log.i(TAG, "due period=${period.key} last=$lastTs pending=$pending → ${if (due) "run" else "skip"}")
+        val due = isAutoBackupDue(period, lastTs, System.currentTimeMillis())
+        Log.i(TAG, "due period=${period.key} last=$lastTs → ${if (due) "run" else "skip"}")
         if (!due) return
         val request = OneTimeWorkRequestBuilder<AutoBackupWorker>()
             .setInitialDelay(START_DELAY_MIN, TimeUnit.MINUTES)
-        // With a bot the upload is the point of the run, so wait for the network; without one the
-        // local copy must not depend on it.
-        if (settingsRepository.getTgBackupToken().isNotBlank()) {
-            request.setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-        }
         WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, request.build())
     }
 
-    /** «Выкл» or «Отключить»: drops a scheduled run that is still waiting or retrying. */
+    /** «Выкл»: drops a scheduled run that is still waiting. */
     fun cancelScheduled(context: Context) {
         Log.i(TAG, "scheduled run cancelled")
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
@@ -58,10 +48,10 @@ class AutoBackupScheduler @Inject constructor(
 }
 
 /**
- * A backup is due when the period is on and either the interval has elapsed or an upload is pending.
+ * A backup is due when the period is on and the interval has elapsed.
  * A last run in the future (clock set back) counts as due, otherwise backups would stop until then.
  */
-internal fun isAutoBackupDue(period: AutoBackupPeriod, lastTs: Long, now: Long, pendingUpload: Boolean): Boolean {
+internal fun isAutoBackupDue(period: AutoBackupPeriod, lastTs: Long, now: Long): Boolean {
     if (period == AutoBackupPeriod.OFF) return false
-    return pendingUpload || lastTs > now || now - lastTs >= period.intervalMs
+    return lastTs > now || now - lastTs >= period.intervalMs
 }

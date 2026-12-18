@@ -7,11 +7,7 @@ import com.dika.app.R
 import com.dika.app.data.dtc.DtcBlock
 import com.dika.app.data.dtc.DtcBlockName
 import com.dika.app.data.dtc.DtcKind
-import com.dika.app.data.dtc.DtcLabels
 import com.dika.app.data.dtc.DtcScanError
-import com.dika.app.data.dtc.DtcSendOutcome
-import com.dika.app.data.dtc.DtcSendResult
-import com.dika.app.ui.settings.telegramErrorText
 import com.dika.app.ui.theme.BydColors
 import com.dika.app.ui.theme.DarkBydColors
 import java.text.SimpleDateFormat
@@ -32,7 +28,7 @@ internal fun dtcBlockShort(context: Context, name: DtcBlockName): String = when 
     DtcBlock.UNKNOWN -> context.getString(R.string.tech_dtc_block_unknown, name.addr)
 }
 
-/** Full block name for the dialog and the Telegram text. */
+/** Full block name for the dialog. */
 internal fun dtcBlockFull(context: Context, name: DtcBlockName): String = when (name.block) {
     DtcBlock.ADAS -> context.getString(R.string.tech_dtc_full_adas)
     DtcBlock.BRAKES -> context.getString(R.string.tech_dtc_full_brakes)
@@ -70,24 +66,6 @@ internal fun dtcWhen(context: Context, at: Long): String =
 internal fun answeredText(context: Context, answered: Int): String =
     context.resources.getQuantityString(R.plurals.tech_dtc_answered, answered, answered)
 
-/** The texts of the manual Telegram send, in the app language. */
-internal fun dtcLabels(context: Context): DtcLabels = object : DtcLabels {
-    override val title = context.getString(R.string.tech_dtc_tg_title)
-    override fun checked(at: String, answered: Int) =
-        context.getString(R.string.tech_dtc_tg_checked, at, answeredText(context, answered))
-    override val nowHeader = context.getString(R.string.tech_dtc_tg_now)
-    override val oldHeader = context.getString(R.string.tech_dtc_tg_old)
-    override val pendingMark = context.getString(R.string.tech_dtc_kind_pending)
-    override val noErrors = context.getString(R.string.tech_dtc_none_found)
-    override val footer = context.getString(R.string.tech_dtc_note)
-    override fun blockName(name: DtcBlockName) = dtcBlockFull(context, name)
-    override fun unread(count: Int) = context.resources.getQuantityString(R.plurals.tech_dtc_unread, count, count)
-    override fun moreCodes(count: Int) = context.resources.getQuantityString(R.plurals.tech_dtc_more_codes, count, count)
-    override val keyHint = context.getString(R.string.tech_dtc_key_hint)
-    override val similarNote = context.getString(R.string.tech_dtc_similar_note)
-    override val zh = dtcZh(context)
-}
-
 /** Descriptions follow the app language: the manual's Chinese for Chinese, English for the rest. */
 internal fun dtcZh(context: Context): Boolean = context.resources.configuration.locales[0].language == "zh"
 
@@ -99,12 +77,4 @@ internal fun dtcErrorText(error: DtcScanError?): Int? = when (error) {
     DtcScanError.NO_DIAG_SERVICE -> R.string.tech_dtc_no_diag_service
     DtcScanError.READ_ONLY_FIRMWARE -> R.string.tech_dtc_read_only_firmware
     else -> R.string.tech_dtc_failed
-}
-
-internal fun sendResultText(context: Context, result: DtcSendResult?): String? = when (result?.outcome) {
-    null -> null
-    DtcSendOutcome.SENT -> context.getString(R.string.tech_dtc_tg_sent)
-    DtcSendOutcome.NO_BOT -> context.getString(R.string.tech_dtc_tg_no_bot)
-    DtcSendOutcome.FAILED ->
-        context.getString(R.string.tech_dtc_tg_failed, result.error?.let { telegramErrorText(context, it.name) } ?: "?")
 }

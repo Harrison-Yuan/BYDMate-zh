@@ -24,11 +24,9 @@ import com.dika.app.data.setup.SetupSection
 import com.dika.app.data.setup.SetupValue
 import com.dika.app.data.setup.SetupWarning
 import com.dika.app.diagnostics.LogRecorder
-import com.dika.app.diagnostics.LogTelegramSender
 import com.dika.app.service.UpdateChecker
 import com.dika.app.split.SplitPair
 import com.dika.app.util.AppStrings
-import com.dika.app.voice.RuStressMarker
 import com.dika.app.voice.VoiceModelDownloads
 import io.mockk.every
 import io.mockk.mockk
@@ -160,7 +158,6 @@ class SettingsViewModelPresetTest {
         val voiceModelDownloads = VoiceModelDownloads(
             tts = mockk(relaxed = true),
             gigaAm = mockk(relaxed = true),
-            ruStressMarker = RuStressMarker { null },
             continuousAsr = mockk(relaxed = true),
             scope = CoroutineScope(SupervisorJob() + testDispatcher),
         )
@@ -193,10 +190,8 @@ class SettingsViewModelPresetTest {
             tariffPeriodDao = mockk(relaxed = true),
             costCalculator = mockk(relaxed = true),
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramBackupSink = mockk(relaxed = true),
             autoBackupScheduler = mockk(relaxed = true),
             appStrings = appStrings,
-            logTelegramSender = LogTelegramSender(logRecorder, settingsRepo, mockk(relaxed = true), appStrings),
             vehicleKindMonitor = mockk<VehicleKindMonitor>(relaxed = true),
             llmConnectionCheck = LlmConnectionCheck(llmConnectionResolver, openRouterClient, settingsRepo),
         )

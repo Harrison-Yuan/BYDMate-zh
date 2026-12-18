@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- 由 scripts/gen_icon.py 生成，与打包图标同源，请勿手改 -->
+  <defs>
+    <linearGradient id="dika-g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.00" stop-color="#7C3AED"/>
+      <stop offset="0.55" stop-color="#6366F1"/>
+      <stop offset="1.00" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14.43" fill="url(#dika-g)"/>
+  <path d="M16.96 16.96 L16.96 47.04" stroke="#FFFFFF" stroke-width="11.26" stroke-linecap="round"/>
+  <path d="M16.96 16.96 A29.12 15.04 0 0 1 16.96 47.04" stroke="#FFFFFF" stroke-width="11.26" stroke-linecap="round"/>
+</svg>

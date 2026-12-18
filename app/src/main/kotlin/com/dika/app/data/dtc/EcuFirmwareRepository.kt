@@ -2,10 +2,7 @@ package com.dika.app.data.dtc
 
 import android.content.SharedPreferences
 import android.util.Log
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TelegramSinkException
 import com.dika.app.data.loop.TimedSnapshot
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.nativestack.FidAddress
 import com.dika.app.data.nativestack.FidAddresses
 import com.dika.app.data.vehicle.HelperClient
@@ -44,8 +41,6 @@ data class FirmwareUiState(
 class EcuFirmwareRepository(
     private val helper: HelperClient,
     private val prefs: SharedPreferences,
-    private val settings: SettingsRepository,
-    private val sink: TelegramBackupSink,
     private val scope: CoroutineScope,
     private val liveSample: () -> TimedSnapshot?,
     private val serviceRunning: () -> Boolean,
@@ -172,36 +167,6 @@ class EcuFirmwareRepository(
     private fun fail(error: DtcScanError) {
         Log.i(TAG, "check end error=$error")
         _state.update { it.copy(phase = FirmwarePhase.IDLE, error = error) }
-    }
-
-    /** «Отправить в Telegram»: one plain message (≤4096 chars) with the newest diff, one attempt, never queued; NO_BOT / FAILED as the scan send. */
-    suspend fun sendLast(labels: FirmwareLabels = FirmwareLabels.ENGLISH): DtcSendResult {
-        val config = runCatching { settings.getTgBackupConfig() }.getOrNull()
-        val chatId = config?.chatId
-        if (config == null || !config.configured || chatId == null) {
-            Log.i(TAG, "telegram skipped no_bot")
-            return DtcSendResult(DtcSendOutcome.NO_BOT)
-        }
-        val st = _state.value
-        val last = st.history.lastOrNull() ?: run {
-            Log.i(TAG, "telegram skipped no_check")
-            return DtcSendResult(DtcSendOutcome.FAILED)
-        }
-        val previous = st.history.getOrNull(st.history.size - 2)
-        val text = EcuFirmwareText.build(
-            st.rows, DtcScanRepository.formatShort(last.at), previous?.let { DtcScanRepository.formatShort(it.at) }, labels,
-        )
-        return sink.sendMessage(config.token, chatId, text, null, false).fold(
-            onSuccess = {
-                Log.i(TAG, "telegram rc=ok len=${text.length}")
-                DtcSendResult(DtcSendOutcome.SENT)
-            },
-            onFailure = { e ->
-                val error = (e as? TelegramSinkException)
-                Log.w(TAG, "telegram rc=${error?.key ?: e.javaClass.simpleName} len=${text.length}")
-                DtcSendResult(DtcSendOutcome.FAILED, error?.error)
-            },
-        )
     }
 
     private fun initialState(): FirmwareUiState {

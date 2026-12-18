@@ -92,10 +92,16 @@ class CarAuditBatch2UiTest {
         )
 
         val dataServicesSrc = stripComments(readAppSource("ui/settings/SettingsDataServices.kt"))
-        val dsOverview = sliceBetween(dataServicesSrc, "private fun DataServicesOverview(", "private fun TelegramSubpage(")
+        val dsOverview = sliceBetween(dataServicesSrc, "private fun DataServicesOverview(", "private fun WebhookSubpage(")
         assertFalse(
             "DataServicesOverview must not repeat settings_section_data_services_title",
             dsOverview.contains("settings_section_data_services_title") || dsOverview.contains("SectionHeader("),
+        )
+        assertTrue(
+            "DataServicesOverview must show the Webhook and Backup tiles only",
+            dsOverview.contains("settings_data_tile_webhook") &&
+                dsOverview.contains("settings_data_tile_backup") &&
+                !dsOverview.contains("settings_data_tile_telegram"),
         )
 
         val appearanceSrc = stripComments(readAppSource("ui/settings/SettingsAppearance.kt"))

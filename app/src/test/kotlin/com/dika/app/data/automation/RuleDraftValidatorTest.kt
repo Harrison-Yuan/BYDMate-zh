@@ -21,10 +21,6 @@ class RuleDraftValidatorTest {
 
     private val stepCases by lazy {
         listOf(
-            StepCase("telegram_report without items or text", step("telegram_report", """{"fields":[],"text":"  "}""",
-                "telegram_report"), ActionValidationError.TelegramReportEmpty(1)),
-            StepCase("telegram_report with only own text", step("telegram_report", """{"fields":[],"text":"Я выехал"}""",
-                "telegram_report"), null),
             StepCase("delay 300000", delay("300000"), null),
             StepCase("delay 86400000 (24 h)", delay("86400000"), null),
             StepCase("delay 0", delay("0"), null),

@@ -69,7 +69,7 @@ fun UpdateDialog(
                 contentAlignment = Alignment.Center
             ) {
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                     modifier = Modifier
                         .fillMaxWidth(0.62f)
@@ -111,7 +111,7 @@ fun UpdateDialog(
                                 is UpdateState.UpToDate -> {
                                     Text(
                                         stringResource(R.string.settings_update_up_to_date),
-                                        color = colors.accentGreen,
+                                        color = colors.brand,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium
                                     )
@@ -119,7 +119,7 @@ fun UpdateDialog(
                                 is UpdateState.Available -> {
                                     Text(
                                         stringResource(R.string.settings_update_available_version, state.version),
-                                        color = colors.accentGreen,
+                                        color = colors.brand,
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -157,28 +157,28 @@ fun UpdateDialog(
                                     Button(
                                         onClick = onCheck,
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = colors.accentBlue,
-                                            contentColor = colors.onAccent,
+                                            contentColor = colors.onBrand,
                                         )
                                     ) {
-                                        Text(stringResource(R.string.settings_update_check_now_button), color = colors.onAccent)
+                                        Text(stringResource(R.string.settings_update_check_now_button), color = colors.onBrand)
                                     }
                                 }
                                 is UpdateState.Available -> {
                                     Button(
                                         onClick = onCheck,
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = colors.accentGreen,
-                                            contentColor = colors.onAccent,
+                                            containerColor = colors.brandStrong,
+                                            contentColor = colors.onBrand,
                                         )
                                     ) {
                                         Text(
                                             stringResource(R.string.settings_update_install_button),
-                                            color = colors.onAccent,
+                                            color = colors.onBrand,
                                             fontWeight = FontWeight.Bold,
                                         )
                                     }
@@ -187,13 +187,13 @@ fun UpdateDialog(
                                     Button(
                                         onClick = onCheck,
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = colors.accentBlue,
-                                            contentColor = colors.onAccent,
+                                            contentColor = colors.onBrand,
                                         )
                                     ) {
-                                        Text(stringResource(R.string.settings_update_retry_button), color = colors.onAccent)
+                                        Text(stringResource(R.string.settings_update_retry_button), color = colors.onBrand)
                                     }
                                 }
                                 is UpdateState.Checking, is UpdateState.UpToDate, is UpdateState.Downloading -> Unit
@@ -202,7 +202,7 @@ fun UpdateDialog(
                             OutlinedButton(
                                 onClick = onDismiss,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text(stringResource(R.string.settings_update_close_button), color = colors.textSecondary)
                             }

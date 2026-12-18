@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The rate the dashboard counters and the Telegram report put on the trip under way must
+ * The rate the dashboard counters put on the trip under way must
  * follow the period's trip rule, the same way [CostCalculator] prices a saved trip.
  */
 @RunWith(RobolectricTestRunner::class)

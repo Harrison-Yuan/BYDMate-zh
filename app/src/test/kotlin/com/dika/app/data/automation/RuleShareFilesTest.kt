@@ -20,10 +20,10 @@ class RuleShareFilesTest {
     @Test fun `share files are found in subfolders, newest first`() {
         val dir = tmp.newFolder("Download")
         val a = file(dir, "dika_rule_a.json", 1_000_000)
-        val b = file(dir, "Telegram/dika_rule_b.json", 5_000_000)
+        val b = file(dir, "Shared/dika_rule_b.json", 5_000_000)
         file(dir, ".hidden/dika_rule_c.json", 3_000_000)
         file(dir, "x/y/dika_rule_d.json", 2_000_000)
-        file(dir, "Telegram/other.json", 9_000_000)
+        file(dir, "Shared/other.json", 9_000_000)
 
         assertEquals(listOf(b.absoluteFile, a.absoluteFile), RuleShareFiles.listRuleFiles(dir))
     }

@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -63,6 +62,7 @@ import com.dika.app.data.docs.InAppDocsParser
 import com.dika.app.ui.components.BydSegmentedChip
 import com.dika.app.ui.theme.BydColors
 import com.dika.app.ui.theme.BydTheme
+import com.dika.app.ui.theme.bydScreenBackground
 import kotlinx.coroutines.launch
 
 private val CHANGELOG_RAIL_WIDTH = 240.dp
@@ -97,7 +97,7 @@ fun ChangelogScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+            .bydScreenBackground()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         DocsTopBar(
@@ -247,7 +247,7 @@ private fun ChangelogSearchView(
 ) {
     if (matches.isEmpty()) {
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
             modifier = modifier,
         ) {
@@ -315,7 +315,7 @@ private fun ChangelogVersionRail(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -339,14 +339,14 @@ private fun ChangelogVersionRail(
                 contentType = { _, _ -> "version_row" },
             ) { index, release ->
                 val isSelected = selectedVersion != null && release.version == selectedVersion
-                val bg = if (isSelected) colors.accentGreenBg else Color.Transparent
-                val titleColor = if (isSelected) colors.accentGreen else colors.textPrimary
+                val bg = if (isSelected) colors.brandBg else Color.Transparent
+                val titleColor = if (isSelected) colors.brand else colors.textPrimary
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(bg, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(bg, RoundedCornerShape(14.dp))
                         .semantics(mergeDescendants = true) {
                             role = Role.Tab
                             selected = isSelected
@@ -386,7 +386,7 @@ private fun ChangelogReleaseDetailCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -430,7 +430,7 @@ private fun ChangelogSearchResultsCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -515,7 +515,7 @@ private fun ChangelogGroupBlock(
     colors: BydColors,
 ) {
     val dotColor = when (group.kind) {
-        ChangelogGroupKind.ADDED -> colors.accentGreen
+        ChangelogGroupKind.ADDED -> colors.brand
         ChangelogGroupKind.CHANGED -> colors.accentBlue
         ChangelogGroupKind.FIXED -> colors.accentOrange
         ChangelogGroupKind.OTHER -> colors.textMuted

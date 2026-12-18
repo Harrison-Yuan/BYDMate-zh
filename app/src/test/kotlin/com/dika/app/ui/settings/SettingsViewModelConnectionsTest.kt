@@ -216,7 +216,6 @@ class SettingsViewModelConnectionsTest {
         val voiceModelDownloads = com.dika.app.voice.VoiceModelDownloads(
             tts = ttsModelManager,
             gigaAm = gigaAmModelManager,
-            ruStressMarker = com.dika.app.voice.RuStressMarker { null },
             continuousAsr = continuousAsr,
             scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + testDispatcher),
         )
@@ -266,7 +265,6 @@ class SettingsViewModelConnectionsTest {
             costCalculator = costCalculator,
             blindSpotController = mockk(relaxed = true),
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramReporter = mockk(relaxed = true),
             clusterMusicBridge = mockk(relaxed = true),
             vehicleWriteLogDao = mockk(relaxed = true),
             vehicleKindMonitor = vehicleKindMonitor,
@@ -303,12 +301,8 @@ class SettingsViewModelConnectionsTest {
             tariffPeriodDao = mockk(relaxed = true),
             costCalculator = costCalculator,
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramBackupSink = mockk(relaxed = true),
             autoBackupScheduler = mockk(relaxed = true),
             appStrings = com.dika.app.util.AppStrings(ctx),
-            logTelegramSender = com.dika.app.diagnostics.LogTelegramSender(
-                logRecorder, settingsRepo, mockk(relaxed = true), com.dika.app.util.AppStrings(ctx),
-            ),
             vehicleKindMonitor = vehicleKindMonitor,
             llmConnectionCheck = LlmConnectionCheck(activeResolver, openRouterClient, settingsRepo),
         )
@@ -909,14 +903,14 @@ class SettingsViewModelConnectionsTest {
     @Test fun `chooseOfflineVoice keeps current voice and starts download when chosen voice is not ready`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val voicePrefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        voicePrefs.edit().putString("tts_voice", "irina").putString("tts_source", TtsRouter.OFFLINE).apply()
+        voicePrefs.edit().putString("tts_voice", "aishell3-m").putString("tts_source", TtsRouter.OFFLINE).apply()
 
         val tts = mockk<TtsModelManager>(relaxed = true)
-        val ruslan = TtsVoiceCatalog.byId("ruslan")
+        val mark = TtsVoiceCatalog.byId("mark")
         val gate = CompletableDeferred<Unit>()
         every { tts.isReady(any()) } returns false
-        every { tts.isReady(TtsVoiceCatalog.byId("irina")) } returns true
-        coEvery { tts.download(ruslan, any()) } coAnswers {
+        every { tts.isReady(TtsVoiceCatalog.byId("aishell3-m")) } returns true
+        coEvery { tts.download(mark, any()) } coAnswers {
             gate.await()
             Result.success(Unit)
         }
@@ -924,14 +918,14 @@ class SettingsViewModelConnectionsTest {
         val vm = buildViewModel(ttsModelManager = tts)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.chooseOfflineVoice("ruslan")
+        vm.chooseOfflineVoice("mark")
         testDispatcher.scheduler.runCurrent()
 
-        assertEquals("irina", vm.uiState.value.ttsVoice)
+        assertEquals("aishell3-m", vm.uiState.value.ttsVoice)
         assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
-        assertEquals("irina", voicePrefs.getString("tts_voice", null))
+        assertEquals("aishell3-m", voicePrefs.getString("tts_voice", null))
         assertEquals(TtsRouter.OFFLINE, voicePrefs.getString("tts_source", null))
-        coVerify(exactly = 1) { tts.download(ruslan, any()) }
+        coVerify(exactly = 1) { tts.download(mark, any()) }
 
         gate.complete(Unit)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -940,7 +934,7 @@ class SettingsViewModelConnectionsTest {
     @Test fun `chooseOfflineVoice selects ready voice immediately without starting download`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val voicePrefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        voicePrefs.edit().putString("tts_voice", "irina").putString("tts_source", TtsRouter.OFFLINE).apply()
+        voicePrefs.edit().putString("tts_voice", "aishell3-m").putString("tts_source", TtsRouter.OFFLINE).apply()
 
         val tts = mockk<TtsModelManager>(relaxed = true)
         every { tts.isReady(any()) } returns true
@@ -948,12 +942,12 @@ class SettingsViewModelConnectionsTest {
         val vm = buildViewModel(ttsModelManager = tts)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.chooseOfflineVoice("ruslan")
+        vm.chooseOfflineVoice("mark")
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("ruslan", vm.uiState.value.ttsVoice)
+        assertEquals("mark", vm.uiState.value.ttsVoice)
         assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
-        assertEquals("ruslan", voicePrefs.getString("tts_voice", null))
+        assertEquals("mark", voicePrefs.getString("tts_voice", null))
         assertEquals(TtsRouter.OFFLINE, voicePrefs.getString("tts_source", null))
         coVerify(exactly = 0) { tts.download(any(), any()) }
     }
@@ -961,7 +955,7 @@ class SettingsViewModelConnectionsTest {
     @Test fun `chooseOfflineVoice switches source from gemini to OFFLINE when chosen voice is ready`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         val voicePrefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        voicePrefs.edit().putString("tts_voice", "irina").putString("tts_source", "gemini").apply()
+        voicePrefs.edit().putString("tts_voice", "aishell3-m").putString("tts_source", "gemini").apply()
 
         val tts = mockk<TtsModelManager>(relaxed = true)
         every { tts.isReady(any()) } returns true
@@ -969,12 +963,12 @@ class SettingsViewModelConnectionsTest {
         val vm = buildViewModel(ttsModelManager = tts)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.chooseOfflineVoice("ruslan")
+        vm.chooseOfflineVoice("mark")
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("ruslan", vm.uiState.value.ttsVoice)
+        assertEquals("mark", vm.uiState.value.ttsVoice)
         assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
-        assertEquals("ruslan", voicePrefs.getString("tts_voice", null))
+        assertEquals("mark", voicePrefs.getString("tts_voice", null))
         assertEquals(TtsRouter.OFFLINE, voicePrefs.getString("tts_source", null))
         coVerify(exactly = 0) { tts.download(any(), any()) }
     }

@@ -937,10 +937,6 @@ fun main(args: Array<String>) {
                 HelperBinderProtocol.TX_REC_STOP,
                 HelperBinderProtocol.TX_REC_STATUS -> handleRecorderTransact(code, data, reply)
 
-                HelperBinderProtocol.TX_OFFREPORT_ARM,
-                HelperBinderProtocol.TX_OFFREPORT_DISARM,
-                HelperBinderProtocol.TX_OFFREPORT_STATUS -> handleOffReportTransact(code, data, reply)
-
                 HelperBinderProtocol.TX_OFF_WIPER_ARM -> handleOffWiperTransact(data, reply)
 
                 HelperBinderProtocol.TX_DUMP_DIAG_EXTRAS -> handleDumpDiagExtrasTransact(data, reply)

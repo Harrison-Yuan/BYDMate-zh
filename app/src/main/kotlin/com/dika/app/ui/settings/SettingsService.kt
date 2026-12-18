@@ -70,7 +70,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.rememberCoroutineScope
-import com.dika.app.data.telegram.ReportField
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -110,7 +109,7 @@ internal fun CarSystemAdbBlocks(
         mutableStateOf(clusterPrefs.getBoolean(ClusterProjectionManager.KEY_KNOB_PLAY_PAUSE, false))
     }
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -185,7 +184,7 @@ internal fun CarSystemAdbBlocks(
         if (cloudOverWifiEnabled) cloudOverWifi.requestAttempt("settings")
     }
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -294,7 +293,7 @@ internal fun CarSystemAdbBlocks(
             },
             confirmButton = {
                 TextButton(onClick = { adbRestoreHelpOpen = false }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.nav_autostart_dialog_button), color = colors.accentGreen)
+                    Text(stringResource(R.string.nav_autostart_dialog_button), color = colors.brand)
                 }
             },
         )
@@ -315,7 +314,7 @@ internal fun CarSystemAdbBlocks(
             },
             confirmButton = {
                 TextButton(onClick = { cloudOverWifiHelpOpen = false }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.nav_autostart_dialog_button), color = colors.accentGreen)
+                    Text(stringResource(R.string.nav_autostart_dialog_button), color = colors.brand)
                 }
             },
         )
@@ -330,7 +329,7 @@ internal fun CarSystemAdbBlocks(
     if (localeDialogAvailable) {
         val localeUnavailableToast = stringResource(R.string.settings_car_language_unavailable)
         Card(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -358,7 +357,7 @@ internal fun CarSystemAdbBlocks(
     var timezoneLockBusy by remember { mutableStateOf(false) }
     val timezoneScope = rememberCoroutineScope()
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -397,7 +396,7 @@ internal fun CarSystemAdbBlocks(
     // Autostart status card
     SectionHeader(text = stringResource(R.string.settings_autostart_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -535,7 +534,7 @@ internal fun BackupAndPresetsSubpage(
             initial = state.manualBackupParts,
             available = BackupPart.ALL,
             confirmLabel = stringResource(R.string.settings_config_save_button),
-            confirmColor = colors.accentGreen,
+            confirmColor = colors.brand,
             warning = null,
             busy = state.restoreInProgress || state.presetInProgress,
             onConfirm = {
@@ -557,7 +556,7 @@ internal fun BackupAndPresetsSubpage(
 
     SectionHeader(text = stringResource(R.string.settings_data_tile_backup))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -610,7 +609,7 @@ internal fun DiagnosticResetsCard(viewModel: SettingsViewModel) {
     val colors = BydTheme.colors
     SectionHeader(text = stringResource(R.string.settings_help_resets_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -659,7 +658,7 @@ internal fun DiagnosticsRows(
             },
             confirmButton = {
                 TextButton(onClick = { help = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.nav_autostart_dialog_button), color = colors.accentGreen)
+                    Text(stringResource(R.string.nav_autostart_dialog_button), color = colors.brand)
                 }
             },
         )
@@ -676,21 +675,16 @@ internal fun DiagnosticsRows(
             if (state.isRecordingLogs) viewModel.stopLogRecording()
             else viewModel.startLogRecording()
         },
-        secondButtonLabel = when {
-            state.canSendLogToTelegram -> stringResource(R.string.settings_log_tg_send)
-            state.canShareLog -> stringResource(R.string.settings_backup_share)
-            else -> null
-        },
+        secondButtonLabel = if (state.canShareLog) stringResource(R.string.settings_backup_share) else null,
         onSecondClick = { viewModel.sendLog() },
-        secondButtonEnabled = !state.logSending,
         onHelp = { help = R.string.settings_log_recording_start_button to R.string.settings_log_recording_help },
     )
     if (qrLogPath != null && !state.isRecordingLogs && onOpenQrLogDownload != null) {
         OutlinedButton(
             onClick = onOpenQrLogDownload,
-            shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, colors.accentGreen),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accentGreen),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, colors.brand),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.brand),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp)
@@ -839,16 +833,16 @@ private fun HudCheckQuestionDialog(onAnswer: (Int?) -> Unit, onDismiss: () -> Un
                         Button(
                             onClick = { onAnswer(marker) },
                             modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen, contentColor = colors.onAccent),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.brandStrong, contentColor = colors.onBrand),
                         ) { Text(marker.toString(), fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
                     }
                 }
                 OutlinedButton(
                     onClick = { onAnswer(null) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, colors.cardBorder),
                 ) { Text(stringResource(R.string.settings_hud_answer_none), color = colors.textPrimary, fontSize = 15.sp) }
             }
@@ -881,8 +875,8 @@ private fun HudCheckAnswerDialog(way: Int, onDone: () -> Unit) {
             Button(
                 onClick = onDone,
                 modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen, contentColor = colors.onAccent),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.brandStrong, contentColor = colors.onBrand),
             ) { Text(stringResource(R.string.settings_hud_answer_done), fontSize = 14.sp, fontWeight = FontWeight.Medium) }
         },
     )
@@ -916,8 +910,8 @@ private fun HudCheckNoticeDialog(notice: HudCheck.State, onDone: () -> Unit) {
             Button(
                 onClick = onDone,
                 modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen, contentColor = colors.onAccent),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.brandStrong, contentColor = colors.onBrand),
             ) { Text(stringResource(R.string.settings_hud_check_notice_ok), fontSize = 14.sp, fontWeight = FontWeight.Medium) }
         },
     )
@@ -1002,294 +996,6 @@ private fun AutoBackupScheduleRows(state: SettingsUiState, viewModel: SettingsVi
     }
 }
 
-/** Telegram bot stepper, power-off report, and log auto-send rows for Data & Services -> Telegram. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-internal fun TelegramSettingsBlocks(
-    state: SettingsUiState,
-    viewModel: SettingsViewModel,
-    qrEntryContent: (@Composable () -> Unit)? = null,
-) {
-    val colors = BydTheme.colors
-    val tokenFocus = remember { FocusRequester() }
-    val botBringer = remember { BringIntoViewRequester() }
-    SectionHeader(text = stringResource(R.string.settings_data_tile_telegram))
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            TelegramBotRows(state, viewModel, tokenFocus, botBringer, qrEntryContent)
-            SettingDivider()
-            PowerOffReportRows(state, viewModel, tokenFocus, botBringer)
-            SettingDivider()
-            val connected = state.tgBackupBinding != null
-            SettingToggleRow(
-                title = stringResource(R.string.settings_tg_log_auto_title),
-                traceId = "tg_log_auto_send",
-                description = stringResource(R.string.settings_tg_log_auto_hint),
-                checked = connected && state.tgLogAutoSendEnabled,
-                onCheckedChange = { viewModel.setTgLogAutoSendEnabled(it) },
-                enabled = connected,
-            )
-        }
-    }
-}
-
-/**
- * «Отчёт при выключении машины»: needs the bot above, so without it the switch is grey and a link
- * takes the driver to the token field. The items show only while the report is on.
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun PowerOffReportRows(
-    state: SettingsUiState,
-    viewModel: SettingsViewModel,
-    tokenFocus: FocusRequester,
-    botBringer: BringIntoViewRequester,
-) {
-    val colors = BydTheme.colors
-    val connected = state.tgBackupBinding != null
-    val scope = rememberCoroutineScope()
-    SettingToggleRow(
-        title = stringResource(R.string.settings_tg_report_off_title),
-        traceId = "tg_report_off",
-        description = stringResource(R.string.settings_tg_report_off_hint),
-        checked = connected && state.tgReportOffEnabled,
-        onCheckedChange = { viewModel.setTgReportOffEnabled(it) },
-        enabled = connected,
-    )
-    if (!connected) {
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable {
-                    scope.launch {
-                        botBringer.bringIntoView()
-                        // The token field exists only on the first step; on the code step the block is enough.
-                        if (state.tgBackupCode == null) tokenFocus.requestFocus()
-                    }
-                }
-                .padding(bottom = 4.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                stringResource(R.string.settings_tg_report_off_no_bot),
-                color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 17.sp,
-                modifier = Modifier.padding(end = 4.dp),
-            )
-            Text(
-                stringResource(R.string.settings_tg_report_off_connect),
-                color = colors.accentBlue, fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
-            )
-        }
-    } else if (state.tgReportOffEnabled) {
-        Text(
-            stringResource(R.string.settings_tg_report_items_label),
-            color = colors.textSecondary, fontSize = 12.sp, lineHeight = 16.sp,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(bottom = 6.dp),
-        ) {
-            ReportField.entries.forEach { field ->
-                val label = stringResource(field.labelRes)
-                val selected = field in state.tgReportOffFields
-                UnitChip(
-                    label = if (selected) "✓ $label" else label,
-                    selected = selected,
-                    onClick = { viewModel.toggleTgReportOffField(field) },
-                )
-            }
-        }
-    }
-}
-
-/** Telegram bot as a three-step stepper: token, code sent to the bot, connected (#238). */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun TelegramBotRows(
-    state: SettingsUiState,
-    viewModel: SettingsViewModel,
-    tokenFocus: FocusRequester,
-    botBringer: BringIntoViewRequester,
-    qrEntryContent: (@Composable () -> Unit)? = null,
-) {
-    val colors = BydTheme.colors
-    val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
-    val copiedToast = stringResource(R.string.settings_tg_backup_code_copied)
-    val binding = state.tgBackupBinding
-    val code = state.tgBackupCode
-    val step = when {
-        binding != null -> 3
-        code != null -> 2
-        else -> 1
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(botBringer).padding(vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            stringResource(R.string.settings_tg_backup_title),
-            color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-        )
-        TelegramStepper(step)
-        when {
-            binding != null -> {
-                Text(
-                    "✓ " + stringResource(R.string.settings_tg_backup_connected_chip),
-                    color = colors.accentGreen, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .background(colors.accentGreen.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-                Text(
-                    stringResource(R.string.settings_tg_backup_chat_line, binding.botName, binding.chatName),
-                    color = colors.textPrimary, fontSize = 14.sp,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.settings_tg_backup_connected_note),
-                        color = colors.textMuted, fontSize = 12.sp, lineHeight = 16.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        onClick = { viewModel.disconnectTelegramBackup() },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.settings_tg_backup_disconnect), color = colors.textSecondary, fontSize = 13.sp)
-                    }
-                }
-            }
-            code != null -> {
-                Text(
-                    code,
-                    color = colors.textPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace, letterSpacing = 6.sp,
-                    modifier = Modifier
-                        .background(colors.navyDark, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                )
-                Text(
-                    stringResource(R.string.settings_tg_backup_code_instruction, state.tgBackupBotName),
-                    color = colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            clipboard.setText(AnnotatedString(code))
-                            Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()
-                        },
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, colors.cardBorder),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.settings_tg_backup_copy_code), color = colors.textPrimary, fontSize = 13.sp) }
-                    TelegramCheckButton(state, viewModel)
-                    TextButton(
-                        onClick = { viewModel.cancelTelegramCode() },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.settings_tg_backup_back), color = colors.textSecondary, fontSize = 13.sp)
-                    }
-                }
-            }
-            else -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        SettingsTextField(
-                            label = stringResource(R.string.settings_tg_backup_token_label),
-                            value = state.tgBackupToken,
-                            onValueChange = { viewModel.updateTgBackupToken(it) },
-                            keyboardType = KeyboardType.Password,
-                            secret = true,
-                            modifier = Modifier.focusRequester(tokenFocus),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    TelegramCheckButton(state, viewModel)
-                }
-                qrEntryContent?.invoke()
-                Text(
-                    stringResource(R.string.settings_tg_backup_hint),
-                    color = colors.textMuted, fontSize = 12.sp, lineHeight = 16.sp,
-                )
-            }
-        }
-        // Progress and errors right under the controls, in colour: easy to miss as a grey hint.
-        state.tgBackupStatus?.takeIf { step != 3 }?.let { status ->
-            Text(
-                status,
-                color = if (state.tgBackupChecking) colors.textSecondary else colors.accentOrange,
-                fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TelegramCheckButton(state: SettingsUiState, viewModel: SettingsViewModel) {
-    val colors = BydTheme.colors
-    Button(
-        onClick = { viewModel.checkTelegramBackup() },
-        enabled = !state.tgBackupChecking && state.tgBackupToken.isNotBlank(),
-        shape = RoundedCornerShape(8.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen, contentColor = colors.onAccent),
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) { Text(stringResource(R.string.settings_tg_backup_check), fontSize = 13.sp, fontWeight = FontWeight.Medium) }
-}
-
-/** «1 Токен — 2 Код — 3 Готово»; steps before [current] show a check mark. */
-@Composable
-private fun TelegramStepper(current: Int) {
-    val colors = BydTheme.colors
-    val labels = listOf(
-        stringResource(R.string.settings_tg_backup_step_token),
-        stringResource(R.string.settings_tg_backup_step_code),
-        stringResource(R.string.settings_tg_backup_step_done),
-    )
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        labels.forEachIndexed { index, label ->
-            val step = index + 1
-            val active = step == current
-            val done = step < current || (active && step == labels.size)
-            if (index > 0) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
-                        .height(1.dp)
-                        .background(if (step <= current) colors.accentGreen else colors.cardBorder),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .background(if (active || done) colors.accentGreen else colors.cardBorder, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (done) "✓" else step.toString(),
-                    color = if (active || done) colors.onAccent else colors.textSecondary,
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                )
-            }
-            Text(
-                label,
-                color = if (active) colors.textPrimary else colors.textSecondary,
-                fontSize = 13.sp, fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
-    }
-}
-
 /**
  * «Что сохранить» / «Что восстановить» (#238): a checkbox per part, [available] parts only; at least
  * one must stay checked. Scrolls, so the buttons stay reachable at the largest text size.
@@ -1341,9 +1047,9 @@ private fun BackupPartsDialog(
                                 onCheckedChange = null,
                                 enabled = enabled,
                                 colors = CheckboxDefaults.colors(
-                                    checkedColor = colors.accentGreen,
+                                    checkedColor = colors.brandStrong,
                                     uncheckedColor = colors.cardBorder,
-                                    checkmarkColor = colors.onAccent,
+                                    checkmarkColor = colors.onBrand,
                                 ),
                             )
                             Column(modifier = Modifier.padding(start = 10.dp)) {
@@ -1388,7 +1094,7 @@ private fun BackupPartsDialog(
     )
 }
 
-/** «Сохранено»: file name and size, the Telegram outcome, «Поделиться» and «Закрыть». */
+/** «Сохранено»: file name and size, «Поделиться» and «Закрыть». */
 @Composable
 private fun SavedBackupDialog(saved: SavedBackup, withKeys: Boolean, onShare: () -> Unit, onDismiss: () -> Unit) {
     val colors = BydTheme.colors
@@ -1406,9 +1112,6 @@ private fun SavedBackupDialog(saved: SavedBackup, withKeys: Boolean, onShare: ()
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(R.string.settings_config_saved_file, saved.file.name, sizeMb), color = colors.textPrimary)
-                if (saved.telegramStatus != null) {
-                    Text(saved.telegramStatus, color = colors.textPrimary, fontSize = 14.sp)
-                }
                 if (withKeys) {
                     Text(stringResource(R.string.settings_backup_share_hint), color = colors.textSecondary, fontSize = 13.sp)
                 }
@@ -1416,7 +1119,7 @@ private fun SavedBackupDialog(saved: SavedBackup, withKeys: Boolean, onShare: ()
         },
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.settings_backup_close), color = colors.accentGreen)
+                Text(stringResource(R.string.settings_backup_close), color = colors.brand)
             }
         },
         dismissButton = {

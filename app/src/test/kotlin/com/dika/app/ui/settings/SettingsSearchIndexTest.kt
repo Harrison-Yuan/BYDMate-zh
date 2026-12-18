@@ -116,9 +116,6 @@ class SettingsSearchIndexTest {
         listOf("сплит", "разделен").forEach {
             assertMatchesDestination(it, SettingsSection.SCREENS_WIDGET, "split")
         }
-        listOf("telegram", "телеграм").forEach {
-            assertMatchesDestination(it, SettingsSection.DATA_SERVICES, "telegram")
-        }
         listOf("вебхук", "webhook", "телеметрия").forEach {
             assertMatchesDestination(it, SettingsSection.DATA_SERVICES, "webhook")
         }

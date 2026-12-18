@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,14 +48,12 @@ import com.dika.app.ui.theme.ScaledDialogContent
 /**
  * «Прошивки блоков» (CONTEXT.md «Прошивки блоков (2026-11-20)»): the last saved check, the
  * reflashed blocks «было → стало» on top, the rest below. Opening it reads nothing; «Проверить
- * сейчас» has the scan's gates, «Отправить в Telegram» is one plain attempt with a bot bound.
+ * сейчас» has the scan's gates.
  */
 @Composable
 internal fun EcuFirmwareDialog(
     state: TechPanelUiState,
-    window: FirmwareWindowState,
     onCheck: () -> Unit,
-    onSend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -94,7 +91,7 @@ internal fun EcuFirmwareDialog(
                         }
                         if (!checking) firmwareErrorText(fw.error)?.let { NoneText(it) }
                     }
-                    Footer(state, window, onCheck, onSend)
+                    Footer(state, onCheck)
                 }
             }
         }
@@ -119,7 +116,7 @@ private fun CheckProgress(fw: FirmwareUiState) {
     if (fw.total > 0) {
         LinearProgressIndicator(
             progress = { (fw.done.toFloat() / fw.total).coerceIn(0f, 1f) },
-            color = colors.accentGreen,
+            color = colors.brand,
             trackColor = colors.cardBorder,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         )
@@ -165,8 +162,7 @@ private fun BlockRow(row: FirmwareRow, name: String) {
 }
 
 @Composable
-private fun Footer(state: TechPanelUiState, window: FirmwareWindowState, onCheck: () -> Unit, onSend: () -> Unit) {
-    val context = LocalContext.current
+private fun Footer(state: TechPanelUiState, onCheck: () -> Unit) {
     val colors = BydTheme.colors
     val checking = state.firmware.phase == FirmwarePhase.CHECKING
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -177,20 +173,10 @@ private fun Footer(state: TechPanelUiState, window: FirmwareWindowState, onCheck
             accent = true,
             onClick = onCheck,
         )
-        if (window.telegramReady && state.firmware.history.isNotEmpty()) {
-            DialogButton(
-                text = stringResource(if (window.sending) R.string.tech_dtc_tg_sending else R.string.tech_dtc_send_tg),
-                icon = { Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(24.dp)) },
-                enabled = !window.sending,
-                accent = false,
-                onClick = onSend,
-            )
-        }
         Column(modifier = Modifier.weight(1f)) {
             if (!checking && state.scanLabel == DtcScanLabel.ONLY_PARK) {
                 Text(stringResource(R.string.tech_fw_only_on_p), color = colors.textMuted, fontSize = 11.sp)
             }
-            sendResultText(context, window.sendResult)?.let { Text(it, color = colors.textSecondary, fontSize = 11.sp) }
         }
     }
 }
@@ -201,13 +187,9 @@ private fun firmwareErrorText(error: DtcScanError?): Int? =
 
 /** The firmware texts in the app language; an unnamed block has no name, its address says it. */
 internal fun firmwareLabels(context: Context): FirmwareLabels = object : FirmwareLabels {
-    override val title = context.getString(R.string.tech_fw_tg_title)
-    override fun checked(at: String) = context.getString(R.string.tech_fw_tg_checked, at)
-    override fun previous(at: String) = context.getString(R.string.tech_fw_tg_previous, at)
     override fun updated(count: Int) = context.getString(R.string.tech_fw_updated, count)
     override fun unchanged(count: Int) = context.getString(R.string.tech_fw_unchanged, count)
     override fun first(count: Int) = context.getString(R.string.tech_fw_first, count)
     override fun silent(count: Int) = context.getString(R.string.tech_fw_silent, count)
-    override fun more(count: Int) = context.getString(R.string.tech_fw_more, count)
     override fun blockName(name: DtcBlockName) = if (name.block == DtcBlock.UNKNOWN) "" else dtcBlockFull(context, name)
 }

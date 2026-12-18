@@ -81,7 +81,7 @@ class OffWiperTest {
 
     private val raise = Triple(WriteAllowlist.WIPER_DEV, WriteAllowlist.WIPER_SERVICE_SET_FID, 1)
 
-    @Test fun `an arm listens for the power-off without a Telegram report armed`() {
+    @Test fun `an arm listens for the power-off`() {
         arm()
 
         assertEquals(listOf(level), registered)

@@ -400,8 +400,8 @@ private fun PillAndMenuContent(
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp, vertical = 8.dp)
-                    .background(colors.cardSurface, RoundedCornerShape(10.dp))
-                    .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp)),
+                    .background(colors.cardSurface, RoundedCornerShape(14.dp))
+                    .border(1.dp, colors.cardBorder, RoundedCornerShape(14.dp)),
             ) {
                 MenuItem(stringResource(R.string.split_menu_mirror), onClick = { onMenuAction(MenuAction.MIRROR) })
                 MenuDivider()
@@ -589,7 +589,7 @@ private fun PickerContent(
 private fun AppCell(entry: LauncherAppEntry, onPicked: () -> Unit) {
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable { onPicked() }
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

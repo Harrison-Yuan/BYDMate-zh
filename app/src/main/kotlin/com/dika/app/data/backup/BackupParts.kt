@@ -70,13 +70,9 @@ object BackupParts {
         SettingsRepository.KEY_ZAI_API_KEY,
         SettingsRepository.KEY_CUSTOM_API_KEY,
         SettingsRepository.KEY_WEBHOOK_SECRET,
-        SettingsRepository.KEY_TG_BACKUP_TOKEN,
-        SettingsRepository.KEY_TG_BACKUP_CHAT_ID,
         SettingsRepository.KEY_MINIMAX_TTS_KEY,
         SettingsRepository.KEY_WEBHOOK_URL,
         SettingsRepository.KEY_CUSTOM_BASE_URL,
-        SettingsRepository.KEY_TG_BACKUP_BOT_NAME,
-        SettingsRepository.KEY_TG_BACKUP_CHAT_NAME,
     )
 
     val RUNTIME_SETTINGS_KEYS: Set<String> = setOf(
@@ -95,9 +91,20 @@ object BackupParts {
         BatchReadGate.KEY_MM,
         SettingsRepository.KEY_AUTO_BACKUP_LAST_TS,
         SettingsRepository.KEY_AUTO_BACKUP_LAST_RESULT,
-        SettingsRepository.KEY_AUTO_BACKUP_PENDING_UPLOAD,
-        SettingsRepository.KEY_TG_REPORT_OUTBOX,
         SettingsRepository.KEY_LLM_CONNECTION_CHECKS,
+        "auto_backup_pending_upload",
+        // The retired Telegram bot: nothing reads these any more, but an old archive can still
+        // hold the bot token and chat id. Listed here so the shareable settings part drops them
+        // instead of exporting a dead secret.
+        "tg_backup_token",
+        "tg_backup_chat_id",
+        "tg_backup_bot_name",
+        "tg_backup_chat_name",
+        "tg_report_off_enabled",
+        "tg_report_off_fields",
+        "tg_report_odometer_added",
+        "tg_report_outbox",
+        "tg_log_auto_send",
         // The retired Google-direct slot: nothing reads these any more, and the settings part is
         // spelled as NOT IN(...), so leaving them out here would export a dead secret into a
         // shareable backup instead of dropping it.

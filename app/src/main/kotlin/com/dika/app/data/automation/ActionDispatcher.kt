@@ -24,9 +24,6 @@ import com.dika.app.data.local.entity.ActionDef
 import com.dika.app.data.nativestack.FidAddresses
 import com.dika.app.data.nativestack.FidCatalogManager
 import com.dika.app.data.remote.DiParsData
-import com.dika.app.data.telegram.TELEGRAM_REPORT_KIND
-import com.dika.app.data.telegram.TelegramReporter
-import com.dika.app.data.telegram.runReportAction
 import com.dika.app.data.vehicle.BatchReadItem
 import com.dika.app.data.vehicle.CommandTranslator
 import com.dika.app.data.vehicle.DriveMode
@@ -91,7 +88,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
     private val audioCapture: com.dika.app.voice.AudioCapture,
     private val splitSessionManager: SplitSessionManager,
     private val appStrings: AppStrings,
-    private val telegramReporter: dagger.Lazy<TelegramReporter>,
 ) {
     companion object {
         private const val TAG = "ActionDispatcher"
@@ -834,7 +830,6 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             "split_screen" -> dispatchSplitScreen(action)
             "split_screen_close" -> dispatchSplitScreenClose()
             "split_screen_toggle" -> dispatchSplitScreenToggle()
-            TELEGRAM_REPORT_KIND -> telegramReporter.get().runReportAction(action, appStrings)
             else -> DispatchResult(false, "Unknown action kind: ${action.kind}")
         }
     } catch (e: Exception) {

@@ -23,6 +23,7 @@ import com.dika.app.data.local.LocalePreferences
 import com.dika.app.data.local.decideLanguage
 import com.dika.app.data.automation.DriveModeRuleMigration
 import com.dika.app.data.automation.PowerStateRuleMigration
+import com.dika.app.data.automation.TelegramRuleMigration
 import com.dika.app.data.automation.TrunkRuleMigration
 import com.dika.app.data.local.dao.ChargeDao
 import com.dika.app.data.remote.InsightsManager
@@ -60,6 +61,7 @@ class DiKaApp : Application(), Configuration.Provider {
     @Inject lateinit var driveModeRuleMigration: DriveModeRuleMigration
     @Inject lateinit var trunkRuleMigration: TrunkRuleMigration
     @Inject lateinit var powerStateRuleMigration: PowerStateRuleMigration
+    @Inject lateinit var telegramRuleMigration: TelegramRuleMigration
     @Inject lateinit var llmConnectionMigration: LlmConnectionMigration
     @Inject lateinit var traceJournal: TraceJournal
     @Inject lateinit var themeModeController: ThemeModeController
@@ -103,8 +105,6 @@ class DiKaApp : Application(), Configuration.Provider {
             // v2.8.1: clear stale "DIPLUS" data_source value from pre-native-stack
             // builds. One-shot, gated by its own flag.
             settingsRepository.migrateDataSourceIfNeeded()
-            // 3.19.1: the odometer joins a power-off report choice saved before it existed. One-shot.
-            settingsRepository.addTgReportOdometerOnce()
 
             if (!settingsRepository.isInsightCacheV2MigrationDone()) {
                 insightsManager.migrateLegacyCache()
@@ -123,6 +123,8 @@ class DiKaApp : Application(), Configuration.Provider {
             trunkRuleMigration.runOnce()
             // One-shot: move rules off the removed PowerState condition.
             powerStateRuleMigration.runOnce()
+            // One-shot: drop the removed Telegram report action from saved rules.
+            telegramRuleMigration.runOnce()
             // One-time cleanup of existing duplicates from v2.0.0
             historyImporter.cleanupDuplicates()
             // The flag used to mean "the first-run wizard finished", and the sync below waited for it

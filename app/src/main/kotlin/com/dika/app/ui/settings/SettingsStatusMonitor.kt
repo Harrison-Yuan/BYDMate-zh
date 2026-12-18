@@ -436,7 +436,7 @@ internal fun TrafficCard(
         TrafficTone.BLOCKED -> colors.socRed.copy(alpha = 0.5f)
         else -> colors.cardBorder
     }
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     val baseModifier = modifier
         .heightIn(min = 48.dp)
         .clip(shape)
@@ -516,7 +516,7 @@ private fun HeadUnitMonitorCard(
     val context = LocalContext.current
     SectionHeader(text = stringResource(R.string.settings_hu_monitor_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -535,7 +535,7 @@ private fun HeadUnitMonitorCard(
 
             if (snapshot.source == HuMonitorSource.LOCAL_DEGRADED) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = colors.socYellowBg,
                     border = BorderStroke(1.dp, colors.socYellowBorder),
                     modifier = Modifier.fillMaxWidth(),
@@ -690,7 +690,7 @@ private fun HuMetricTile(
 ) {
     val colors = BydTheme.colors
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         color = colors.cardSurface,
         border = BorderStroke(1.dp, colors.cardBorder),
         modifier = modifier.heightIn(min = 64.dp),
@@ -758,7 +758,7 @@ private fun HuTopProcessesTable(
     }
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         color = colors.cardSurface,
         border = BorderStroke(1.dp, colors.cardBorder),
         modifier = Modifier.fillMaxWidth(),
@@ -787,15 +787,15 @@ private fun HuTopProcessesTable(
                         modifier = Modifier
                             .width(ProcessCpuColWidth)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .semantics {
                                 role = Role.Button
                                 selected = cpuSelected
                             }
                             .clickable(role = Role.Button) { onSortChange(HuProcessSort.CPU) }
                             .padding(vertical = 6.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (cpuSelected) colors.accentGreenBg else Color.Transparent)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (cpuSelected) colors.brandBg else Color.Transparent)
                             .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.CenterEnd,
                     ) {
@@ -805,7 +805,7 @@ private fun HuTopProcessesTable(
                             } else {
                                 stringResource(R.string.settings_hu_col_cpu)
                             },
-                            color = if (cpuSelected) colors.accentGreen else colors.textMuted,
+                            color = if (cpuSelected) colors.brand else colors.textMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -817,15 +817,15 @@ private fun HuTopProcessesTable(
                         modifier = Modifier
                             .width(ProcessRamColWidth)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .semantics {
                                 role = Role.Button
                                 selected = ramSelected
                             }
                             .clickable(role = Role.Button) { onSortChange(HuProcessSort.RAM) }
                             .padding(vertical = 6.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (ramSelected) colors.accentGreenBg else Color.Transparent)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (ramSelected) colors.brandBg else Color.Transparent)
                             .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.CenterEnd,
                     ) {
@@ -835,7 +835,7 @@ private fun HuTopProcessesTable(
                             } else {
                                 stringResource(R.string.settings_hu_col_ram)
                             },
-                            color = if (ramSelected) colors.accentGreen else colors.textMuted,
+                            color = if (ramSelected) colors.brand else colors.textMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -877,7 +877,7 @@ private fun HuProcessRow(
     showSelfBadge: Boolean = true,
 ) {
     val colors = BydTheme.colors
-    val rowBg = if (proc.isSelfApp) colors.accentGreenBg else Color.Transparent
+    val rowBg = if (proc.isSelfApp) colors.brandBg else Color.Transparent
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -894,7 +894,7 @@ private fun HuProcessRow(
         ) {
             Text(
                 text = proc.displayLabel,
-                color = if (proc.isSelfApp) colors.accentGreen else colors.textPrimary,
+                color = if (proc.isSelfApp) colors.brand else colors.textPrimary,
                 fontSize = 13.sp,
                 fontWeight = if (proc.isSelfApp) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
@@ -903,13 +903,13 @@ private fun HuProcessRow(
             )
             if (proc.isSelfApp && showSelfBadge) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = colors.accentGreenBg,
-                    border = BorderStroke(1.dp, colors.accentGreenBorder),
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.brandBg,
+                    border = BorderStroke(1.dp, colors.brandBorder),
                 ) {
                     Text(
                         text = stringResource(R.string.settings_hu_self_app_badge),
-                        color = colors.accentGreen,
+                        color = colors.brand,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -982,7 +982,7 @@ private fun SupportAndDiagnosticsCard(
     val colors = BydTheme.colors
     SectionHeader(text = stringResource(R.string.settings_diagnostics_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -1108,7 +1108,7 @@ private fun LogDownloadQrDialog(
                             text = session.url,
                             modifier = Modifier
                                 .size(220.dp)
-                                .border(1.dp, colors.cardBorder, RoundedCornerShape(12.dp)),
+                                .border(1.dp, colors.cardBorder, RoundedCornerShape(18.dp)),
                         )
                         Text(
                             text = session.url,
@@ -1118,7 +1118,7 @@ private fun LogDownloadQrDialog(
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(colors.cardSurfaceElevated, RoundedCornerShape(8.dp))
+                                .background(colors.cardSurfaceElevated, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                         )
                     }
@@ -1149,7 +1149,7 @@ private fun LogDownloadQrDialog(
             ) {
                 Text(
                     text = stringResource(R.string.settings_backup_close),
-                    color = colors.accentGreen,
+                    color = colors.brand,
                 )
             }
         },

@@ -205,13 +205,13 @@ private fun DocsSearchField(
             null
         },
         singleLine = true,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.textPrimary,
             unfocusedTextColor = colors.textPrimary,
-            focusedBorderColor = colors.accentGreen,
+            focusedBorderColor = colors.brand,
             unfocusedBorderColor = colors.cardBorder,
-            cursorColor = colors.accentGreen,
+            cursorColor = colors.brand,
             focusedContainerColor = colors.cardSurface,
             unfocusedContainerColor = colors.cardSurface,
         ),
@@ -226,7 +226,7 @@ internal fun DocsLanguageToggle(
     colors: BydColors,
     modifier: Modifier = Modifier,
 ) {
-    val pillShape = RoundedCornerShape(99.dp)
+    val pillShape = RoundedCornerShape(999.dp)
     Surface(
         shape = pillShape,
         color = colors.cardSurface,
@@ -240,8 +240,8 @@ internal fun DocsLanguageToggle(
         ) {
             DocLanguage.entries.forEach { lang ->
                 val isSelected = lang == selected
-                val bg = if (isSelected) colors.accentGreen else Color.Transparent
-                val fg = if (isSelected) colors.onAccent else colors.textSecondary
+                val bg = if (isSelected) colors.brandStrong else Color.Transparent
+                val fg = if (isSelected) colors.onBrand else colors.textSecondary
                 Box(
                     modifier = Modifier
                         .heightIn(min = 42.dp)
@@ -356,7 +356,7 @@ internal fun DocsTableCard(
 
     val useHorizontalScroll = colCount > WIDE_TABLE_COLUMN_THRESHOLD
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         color = colors.cardSurface,
         border = BorderStroke(1.dp, colors.cardBorder),
         modifier = modifier.fillMaxWidth(),
@@ -457,7 +457,7 @@ internal fun DocsCodeBlockCard(
     val label = language.ifBlank { stringResource(R.string.docs_code_label) }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         color = colors.cardSurface,
         border = BorderStroke(1.dp, colors.cardBorder),
         modifier = modifier.fillMaxWidth(),
@@ -484,7 +484,7 @@ internal fun DocsCodeBlockCard(
                 Row(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .semantics(mergeDescendants = true) { role = Role.Button }
                         .clickable(role = Role.Button) {
                             clipboard.setText(AnnotatedString(code))
@@ -497,13 +497,13 @@ internal fun DocsCodeBlockCard(
                     Icon(
                         imageVector = Icons.Outlined.ContentCopy,
                         contentDescription = null,
-                        tint = colors.accentGreen,
+                        tint = colors.brand,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = stringResource(R.string.docs_copy_button),
                         style = MaterialTheme.typography.labelLarge,
-                        color = colors.accentGreen,
+                        color = colors.brand,
                         maxLines = 1,
                     )
                 }
@@ -535,9 +535,9 @@ internal fun DocsCalloutCard(
     onAnchorClick: ((String) -> Unit)? = null,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = colors.accentGreenBg,
-        border = BorderStroke(1.dp, colors.accentGreenBorder),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.brandBg,
+        border = BorderStroke(1.dp, colors.brandBorder),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -549,7 +549,7 @@ internal fun DocsCalloutCard(
                 modifier = Modifier
                     .width(4.dp)
                     .fillMaxHeight()
-                    .background(colors.accentGreen),
+                    .background(colors.brand),
             )
             DocsRichText(
                 text = text,
@@ -574,7 +574,7 @@ internal fun DocsLoadingState(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(color = colors.accentGreen)
+        CircularProgressIndicator(color = colors.brand)
     }
 }
 

@@ -59,8 +59,8 @@ internal fun JournalDialog(logs: List<RuleLogEntity>, ruleName: String?, onDismi
                 modifier = Modifier
                     .fillMaxWidth(0.6f)
                     .fillMaxHeight(0.85f)
-                    .background(colors.navyDeep, RoundedCornerShape(16.dp))
-                    .border(1.5.dp, colors.cardBorder, RoundedCornerShape(16.dp))
+                    .background(colors.navyDeep, RoundedCornerShape(20.dp))
+                    .border(1.5.dp, colors.cardBorder, RoundedCornerShape(20.dp))
             ) {
                 BydModalHeader(
                     title = if (ruleName != null) stringResource(R.string.auto_ui_journal_rule_title, ruleName)
@@ -103,7 +103,7 @@ private fun LogItem(log: RuleLogEntity, showRuleName: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(colors.cardSurface)
     ) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(color))

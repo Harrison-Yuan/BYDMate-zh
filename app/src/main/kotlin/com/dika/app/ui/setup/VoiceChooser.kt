@@ -166,7 +166,7 @@ fun VoiceChooser(
                                     if (progress != null) {
                                         LinearProgressIndicator(
                                             progress = { (progress / 100f).coerceIn(0f, 1f) },
-                                            color = colors.accentGreen,
+                                            color = colors.brand,
                                             trackColor = colors.cardSurface,
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -394,7 +394,7 @@ private fun GenderSegmentedSwitch(
 ) {
     val colors = BydTheme.colors
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         color = colors.navyMid,
         border = BorderStroke(1.dp, colors.cardBorder),
     ) {
@@ -427,14 +427,14 @@ private fun GenderSegment(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) colors.accentGreen else Color.Transparent)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) colors.brandStrong else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
         Text(
             text = label,
-            color = if (selected) colors.onAccent else colors.textSecondary,
+            color = if (selected) colors.onBrand else colors.textSecondary,
             fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
@@ -477,7 +477,7 @@ private fun VoicePlayButton(
         Icon(
             imageVector = Icons.Filled.PlayArrow,
             contentDescription = stringResource(R.string.setup_voice_listen_cd),
-            tint = if (enabled) colors.accentGreen else colors.textMuted,
+            tint = if (enabled) colors.brand else colors.textMuted,
             modifier = Modifier.size(24.dp),
         )
     }

@@ -5,6 +5,7 @@ import android.database.MatrixCursor
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import com.dika.app.data.local.database.AppDatabase
+import com.dika.app.data.repository.SettingsRepository
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -69,7 +70,7 @@ internal object BackupFixtures {
         db.execSQL("INSERT INTO last_state (id, ts, energydata_available, open_trip_id) VALUES (1, 5, 1, $id)")
         setSetting(db, "currency", tag)
         setSetting(db, "trip1_reset_ts", tag)
-        setSetting(db, "tg_backup_token", token)
+        setSetting(db, SettingsRepository.KEY_WEBHOOK_SECRET, token)
         setSetting(db, "last_known_soc", tag)
     }
 

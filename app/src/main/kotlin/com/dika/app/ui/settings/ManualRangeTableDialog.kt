@@ -149,7 +149,7 @@ fun ManualRangeTableDialog(
                         OutlinedButton(
                             onClick = onReset,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accentGreen),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.brand),
                         ) { Text(stringResource(R.string.range_table_dialog_reset)) }
                     }
 
@@ -157,7 +157,7 @@ fun ManualRangeTableDialog(
                         OutlinedButton(
                             onClick = onDismiss,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accentGreen),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.brand),
                         ) { Text(stringResource(R.string.range_table_dialog_cancel)) }
 
                         Button(
@@ -165,8 +165,8 @@ fun ManualRangeTableDialog(
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             enabled = canSave,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.accentGreen,
-                                contentColor = colors.onAccent,
+                                containerColor = colors.brandStrong,
+                                contentColor = colors.onBrand,
                             ),
                         ) { Text(stringResource(R.string.range_table_dialog_save)) }
                     }
@@ -200,9 +200,9 @@ private fun RangeTableRow(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
-                focusedBorderColor = colors.accentGreen,
+                focusedBorderColor = colors.brand,
                 unfocusedBorderColor = colors.cardBorder,
-                cursorColor = colors.accentGreen,
+                cursorColor = colors.brand,
             ),
         )
         OutlinedTextField(
@@ -214,9 +214,9 @@ private fun RangeTableRow(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
-                focusedBorderColor = colors.accentGreen,
+                focusedBorderColor = colors.brand,
                 unfocusedBorderColor = colors.cardBorder,
-                cursorColor = colors.accentGreen,
+                cursorColor = colors.brand,
             ),
         )
     }

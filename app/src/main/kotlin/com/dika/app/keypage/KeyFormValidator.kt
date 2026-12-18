@@ -11,7 +11,6 @@ object KeyFormValidator {
     private const val ASCII_PRINTABLE_MIN = 0x21
     private const val ASCII_PRINTABLE_MAX = 0x7E
     private const val HTTPS_PREFIX = "https://"
-    private val TELEGRAM_BOT_TOKEN_REGEX = Regex("""^\d{6,15}:[A-Za-z0-9_-]{10,}$""")
 
     /** Parses a URL-encoded UTF-8 form body (`a=1&b=2`) into a field map. */
     fun parseUrlEncoded(body: String): Map<String, String> {
@@ -38,10 +37,6 @@ object KeyFormValidator {
 
         val keyError = validateKey(key)
         if (keyError != null) return Result.failure(KeyFormException(keyError))
-
-        if (slot == KeySlot.TELEGRAM_BOT && !TELEGRAM_BOT_TOKEN_REGEX.matches(key)) {
-            return Result.failure(KeyFormException(KeyFormError.NOT_ASCII))
-        }
 
         if (slot != KeySlot.CUSTOM) {
             return Result.success(KeySubmission(key = key))

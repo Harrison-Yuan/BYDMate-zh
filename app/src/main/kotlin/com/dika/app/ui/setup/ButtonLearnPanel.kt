@@ -173,7 +173,7 @@ fun ButtonLearnPanel(
 @Composable
 private fun DashedLearnRing(modifier: Modifier = Modifier) {
     val colors = BydTheme.colors
-    val ringColor = colors.accentGreen.copy(alpha = 0.6f)
+    val ringColor = colors.brand.copy(alpha = 0.6f)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier,
@@ -192,7 +192,7 @@ private fun DashedLearnRing(modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Outlined.RadioButtonChecked,
             contentDescription = null,
-            tint = colors.accentGreen,
+            tint = colors.brand,
             modifier = Modifier.size(24.dp),
         )
     }

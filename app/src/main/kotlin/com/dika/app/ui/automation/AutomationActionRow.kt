@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.WifiTethering
 import com.dika.app.util.appLocalizedContext
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.LaunchedEffect
-import com.dika.app.data.telegram.TELEGRAM_REPORT_KIND
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,7 +82,6 @@ internal fun ActionRow(
     index: Int,
     action: ActionDef,
     places: List<PlaceEntity>,
-    tgBotConnected: Boolean,
     highlight: Boolean,
     showArrows: Boolean,
     onUpdate: (ActionDef) -> Unit,
@@ -118,10 +116,10 @@ internal fun ActionRow(
         if (testable) {
             IconButton(onClick = { onTest(action) }, modifier = Modifier.size(MIN_TOUCH)) {
                 Box(
-                    Modifier.size(36.dp).background(colors.accentGreenBg, CircleShape),
+                    Modifier.size(36.dp).background(colors.brandBg, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.PlayArrow, stringResource(R.string.auto_a11y_run_now), tint = colors.accentGreen, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Outlined.PlayArrow, stringResource(R.string.auto_a11y_run_now), tint = colors.brand, modifier = Modifier.size(20.dp))
                 }
             }
             Spacer(Modifier.width(4.dp))
@@ -178,10 +176,6 @@ internal fun ActionRow(
                     SplitScreenActionControls(action = action, onUpdate = onUpdate, modifier = fill)
                 "split_screen_close", "split_screen_toggle" ->
                     SplitScreenStateActionControls(kind = action.kind, modifier = fill)
-                TELEGRAM_REPORT_KIND ->
-                    TelegramReportActionControls(
-                        action = action, tgBotConnected = tgBotConnected, onUpdate = onUpdate, modifier = fill,
-                    )
                 else -> { // "param" (default); a graded command is edited as its level row
                     val level = LevelFamily.of(action.command)
                     if (level != null) LevelActionControls(action = action, level = level, onUpdate = onUpdate, modifier = fill)
@@ -324,7 +318,7 @@ private fun LevelStepButton(icon: ImageVector, description: String, enabled: Boo
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, tint = if (enabled) colors.accentGreen else colors.textMuted, modifier = Modifier.size(24.dp))
+        Icon(icon, description, tint = if (enabled) colors.brand else colors.textMuted, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -521,15 +515,15 @@ private fun StateChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .minimumInteractiveComponentSize()
             .heightIn(min = FIELD_HEIGHT)
             .clip(FIELD_SHAPE)
-            .background(if (selected) colors.accentGreenBg else colors.cardSurface)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) colors.accentGreen else colors.cardBorder, FIELD_SHAPE)
+            .background(if (selected) colors.brandBg else colors.cardSurface)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) colors.brand else colors.cardBorder, FIELD_SHAPE)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label, fontSize = EDITOR_TEXT, fontWeight = FontWeight.SemiBold,
-            color = if (selected) colors.accentGreen else colors.textSecondary,
+            color = if (selected) colors.brand else colors.textSecondary,
         )
     }
 }
@@ -559,7 +553,7 @@ private fun HotspotActionControls(
         Text(
             if (isEnabled) onLabel else offLabel,
             fontSize = EDITOR_TEXT,
-            color = if (isEnabled) colors.accentGreen else colors.textSecondary
+            color = if (isEnabled) colors.brand else colors.textSecondary
         )
         Spacer(Modifier.width(8.dp))
         Switch(
@@ -582,8 +576,8 @@ private fun ScreenActionControls(payload: String?, modifier: Modifier = Modifier
     val colors = BydTheme.colors
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -608,8 +602,8 @@ private fun SystemKeyActionControls(kind: String, modifier: Modifier = Modifier)
     val back = kind == "go_back"
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

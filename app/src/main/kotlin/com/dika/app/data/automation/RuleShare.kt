@@ -67,6 +67,8 @@ sealed class RuleParseResult {
     object Invalid : RuleParseResult()
     /** A newer format version, or a trigger / action kind this build does not know. */
     object NewerVersion : RuleParseResult()
+    /** A rule built around an action this version removed: importing it would keep a dead step. */
+    object RemovedActions : RuleParseResult()
 }
 
 /**
@@ -79,6 +81,9 @@ object RuleShare {
     private const val VERSION_BASE = 1
 
     internal val PLACE_KINDS = setOf("place_enter", "place_exit")
+
+    /** Action kinds this build dropped on purpose ([TelegramRuleMigration] cleans the saved ones). */
+    internal val REMOVED_ACTION_KINDS = setOf(TelegramRuleMigration.ACTION_KIND)
 
     /** Trigger kinds AutomationEngine evaluates or fires in this build. */
     internal val KNOWN_TRIGGER_KINDS = setOf(
@@ -93,7 +98,7 @@ object RuleShare {
         "param", "notification", "notification_silent", "notification_sound", "app_launch", "call",
         "navigate", "url", "yandex_music", "youtube", "go_home", "delay", "media_volume", "sentry",
         "hotspot", "cluster_projection", "toggle", "speak", "agent_query", "split_screen",
-        "split_screen_close", "split_screen_toggle", "telegram_report", "app_close",
+        "split_screen_close", "split_screen_toggle", "app_close",
         "media_key", "screen", "go_back",
     )
 
@@ -120,7 +125,7 @@ object RuleShare {
      *   stripped address (the voice agent stores the original address there).
      * - every other kind (`param`, `notification*`, `app_launch`, `navigate`, `yandex_music`,
      *   `youtube`, `go_home`, `go_back`, `delay`, `media_volume`, `sentry`, `hotspot`, `screen`, `cluster_projection`,
-     *   `toggle`, `speak`, `agent_query`, `split_screen*`, `telegram_report`): copied as is. Free texts (notification
+     *   `toggle`, `speak`, `agent_query`, `split_screen*`): copied as is. Free texts (notification
      *   and speak texts, agent prompts, navigation points, voice phrases, the rule name) stay: the
      *   user shares their own rule and the share note asks them to check those.
      * Rule id, enabled, lastTriggeredAt, triggerCount and createdAt are never written.
@@ -207,6 +212,7 @@ object RuleShare {
                 if (a.kind == "call" && a.displayName.isBlank()) a.copy(displayName = callLabel) else a
             }
         }
+        if (actions.any { it.kind in REMOVED_ACTION_KINDS }) return RuleParseResult.RemovedActions
         if (triggers.any { !isKnownTrigger(it) } || actions.any { !isKnownAction(it) }) {
             return RuleParseResult.NewerVersion
         }
@@ -597,7 +603,7 @@ object RuleShareFiles {
     }
 
     /**
-     * Share files in [dir] and its direct subfolders (Download/Telegram and the like; hidden
+     * Share files in [dir] and its direct subfolders (Download subfolders and the like; hidden
      * folders skipped, no deeper), newest first.
      */
     fun listRuleFiles(dir: File): List<File> {

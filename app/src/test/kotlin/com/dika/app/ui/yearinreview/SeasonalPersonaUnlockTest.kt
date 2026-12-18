@@ -2,8 +2,6 @@ package com.dika.app.ui.yearinreview
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TgBackupConfig
 import com.dika.app.data.car.CarPresetId
 import com.dika.app.data.car.DashboardBackgroundStore
 import com.dika.app.data.car.ResolvedDashboardBg
@@ -314,7 +312,6 @@ class SeasonalPersonaUnlockTest {
             val settingsRepo = mockk<SettingsRepository>(relaxed = true) {
                 coEvery { getBatteryCapacity() } returns 72.9
                 coEvery { getCurrencySymbol() } returns "₽"
-                coEvery { getTgBackupConfig() } returns TgBackupConfig("", null, "", "")
             }
             val repo = YearInReviewRepository(tripDao, chargeDao, idleDao, battDao, ruleDao, settingsRepo, kindMonitor, bgStore)
             val loaded = repo.load2026(
@@ -335,27 +332,6 @@ class SeasonalPersonaUnlockTest {
     }
 
     @Test
-    fun `successful sendToTelegram unlocks and opens celebration`() {
-        val sharePng = tmp.newFile("tg_unlock.png").apply { writeBytes(PNG_HEADER) }
-        val exporter = mockk<YearInReviewExporter>(relaxed = true) {
-            every { writeShareCachePng(any(), any()) } returns sharePng
-        }
-        val settingsRepo = mockk<SettingsRepository>(relaxed = true) {
-            coEvery { getTgBackupConfig() } returns TgBackupConfig("tok", 42L, "bot", "chat")
-        }
-        val sink = mockk<TelegramBackupSink>(relaxed = true) {
-            coEvery { sendPhoto(any(), any(), any(), any()) } returns Result.success(Unit)
-        }
-        val vm = buildVm(exporter = exporter, settingsRepository = settingsRepo, telegramBackupSink = sink)
-        pollUntil { !vm.uiState.value.loading }
-
-        vm.sendToTelegram()
-        pollUntil { !vm.uiState.value.sendingTelegram && vm.uiState.value.showPersonaUnlockCelebration }
-        assertTrue(SeasonalPersonaUnlock.isUnlocked(ctx))
-        assertTrue(vm.uiState.value.showPersonaUnlockCelebration)
-    }
-
-    @Test
     fun `HolidayJinglePlayer synthesizes ~3s Jingle Bells PCM cleanly without clipping`() {
         val pcm = HolidayJinglePlayer.synthesizeJingleBellsPcm()
         val durationSec = pcm.size.toDouble() / HolidayJinglePlayer.SAMPLE_RATE_HZ
@@ -367,8 +343,6 @@ class SeasonalPersonaUnlockTest {
 
     private fun buildVm(
         exporter: YearInReviewExporter = mockk(relaxed = true),
-        settingsRepository: SettingsRepository = mockk(relaxed = true),
-        telegramBackupSink: TelegramBackupSink = mockk(relaxed = true),
         lanAddressSource: CarLanAddressSource = CarLanAddressSource { "127.0.0.1" },
     ): YearInReviewViewModel {
         val loaded = YearInReviewLoaded(
@@ -376,13 +350,12 @@ class SeasonalPersonaUnlockTest {
             visual = ResolvedDashboardBg.Preset(CarPresetId.LEOPARD_3),
             defaultModelName = "Leopard 3",
             detectedAutoType = 164,
-            telegramConfigured = true,
         )
         val repo = mockk<YearInReviewRepository>(relaxed = true) {
             every { vehicleKind } returns MutableStateFlow(VehicleKind.EV)
             coEvery { load2026(any(), any()) } returns loaded
         }
-        return YearInReviewViewModel(ctx, repo, exporter, settingsRepository, telegramBackupSink, lanAddressSource)
+        return YearInReviewViewModel(ctx, repo, exporter, lanAddressSource)
     }
 
     private fun pollUntil(timeoutMs: Long = 5_000L, condition: () -> Boolean) {

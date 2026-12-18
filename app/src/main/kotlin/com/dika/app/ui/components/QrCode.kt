@@ -26,7 +26,7 @@ fun QrCode(
     val qr = remember(text) {
         NayukiQrCode.encodeText(text, NayukiQrCode.Ecc.MEDIUM)
     }
-    Canvas(modifier = modifier.clip(RoundedCornerShape(12.dp))) {
+    Canvas(modifier = modifier.clip(RoundedCornerShape(18.dp))) {
         val side = minOf(size.width, size.height)
         val originX = (size.width - side) / 2f
         val originY = (size.height - side) / 2f

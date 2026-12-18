@@ -40,7 +40,6 @@ import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.automation.ActionDispatcher
 import com.dika.app.data.loop.TimedSnapshot
 import com.dika.app.data.remote.DiParsData
-import com.dika.app.data.telegram.withReportRuleName
 import com.dika.app.data.vehicle.RearSeat
 import com.dika.app.data.vehicle.VehicleApi
 import com.dika.app.service.TrackingService
@@ -179,8 +178,6 @@ data class AutomationUiState(
     val testRunning: Boolean = false,
     /** A share file is being written: the «Поделиться» buttons wait for it. */
     val shareInProgress: Boolean = false,
-    /** The Telegram bot is connected in Settings: the report dialog warns when it is not. */
-    val tgBotConnected: Boolean = false,
     /** The newest journal entry of each rule, by rule id: the status line on its card. */
     val lastLogs: Map<Long, RuleLogEntity> = emptyMap(),
     /** The journal shows only this rule's entries: opened from the rule's status line. */
@@ -241,13 +238,6 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             ruleDao.getAll().collect { rules ->
                 _uiState.update { it.copy(rules = RuleOrder.apply(ruleOrder, rules)) }
             }
-        }
-        viewModelScope.launch {
-            combine(
-                settingsRepository.observeString(SettingsRepository.KEY_TG_BACKUP_TOKEN),
-                settingsRepository.observeString(SettingsRepository.KEY_TG_BACKUP_CHAT_ID),
-            ) { token, chat -> !token.isNullOrBlank() && chat?.toLongOrNull() != null }
-                .collect { connected -> _uiState.update { it.copy(tgBotConnected = connected) } }
         }
         viewModelScope.launch {
             ruleLogDao.getRecent(100).collect { logs ->
@@ -780,7 +770,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
         } else {
             liveSnapshot()
         }
-        val result = actionDispatcher.dispatch(action.withReportRuleName(_uiState.value.editing.name), snapshot)
+        val result = actionDispatcher.dispatch(action, snapshot)
         return if (result.success) null else result.reason ?: lc.getString(R.string.auto_msg_unavailable)
     }
 
@@ -922,6 +912,8 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
                         .copy(token = ++draftToken, error = importProblem(rule)?.text(lc))
                     _uiState.update { it.copy(importFiles = null, importError = null, importDraft = draft) }
                 }
+                RuleParseResult.RemovedActions ->
+                    _uiState.update { it.copy(importError = lc.getString(R.string.automation_import_removed_actions)) }
                 RuleParseResult.NewerVersion ->
                     _uiState.update { it.copy(importError = lc.getString(R.string.automation_import_newer_version)) }
                 RuleParseResult.Invalid ->
@@ -1063,17 +1055,9 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             }
             prefs.edit()
                 .putBoolean("templates_inserted", true)
-                .putBoolean(TG_TEMPLATES_KEY, true)
                 .putBoolean(WIPER_OFF_TEMPLATE_KEY, true)
                 .apply()
             return
-        }
-        // Installs from before 3.19 got their templates already: add only the Telegram report ones,
-        // once, and only where both fit under the rule limit.
-        if (!prefs.getBoolean(TG_TEMPLATES_KEY, false)) {
-            val ids = RuleInserts.insertAllWithinLimit(ruleDao, telegramReportTemplates(lang), MAX_RULES)
-            Log.i("AutomationViewModel", "telegram report templates: added=${ids != null} (limit $MAX_RULES rules)")
-            prefs.edit().putBoolean(TG_TEMPLATES_KEY, true).apply()
         }
         // Installs from before 4.8 get the power-off wiper template once if it fits under the limit.
         if (!prefs.getBoolean(WIPER_OFF_TEMPLATE_KEY, false)) {
@@ -1095,9 +1079,6 @@ internal const val MAX_RULES = 50
 
 /** Actions one rule can hold: the editor stops offering «add» at this many. */
 internal const val MAX_RULE_ACTIONS = 20
-
-/** Set once the Telegram report templates were offered (3.19), on fresh and older installs alike. */
-private const val TG_TEMPLATES_KEY = "templates_tg_report_inserted"
 
 /** Set once the power-off wiper template was offered (4.8), on fresh and older installs alike. */
 private const val WIPER_OFF_TEMPLATE_KEY = "templates_wiper_off_inserted"

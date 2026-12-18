@@ -117,8 +117,8 @@ object OverlayNotificationManager {
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                         .widthIn(min = 320.dp, max = 540.dp)
-                        .background(colors.cardSurface, RoundedCornerShape(10.dp))
-                        .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
+                        .background(colors.cardSurface, RoundedCornerShape(14.dp))
+                        .border(1.dp, colors.cardBorder, RoundedCornerShape(14.dp))
                         .clickable { dismiss() }
                         .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +131,7 @@ object OverlayNotificationManager {
                         Text(
                             text = title,
                             fontSize = 15.sp,
-                            color = colors.accentGreen
+                            color = colors.brand
                         )
                         if (text.isNotBlank()) {
                             Spacer(Modifier.height(4.dp))

@@ -113,7 +113,7 @@ internal fun WidgetSection() {
 
     SectionHeader(text = stringResource(R.string.settings_widget_section_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -244,7 +244,7 @@ internal fun WidgetSection() {
 
     SectionHeader(text = stringResource(R.string.settings_widget_tap_section_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -546,7 +546,7 @@ internal fun ClusterProjectionSection() {
                                 context, true, entryPoint.helperClient(), entryPoint.helperBootstrap())
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.projection_extended_confirm_enable), color = colors.accentGreen) }
+                    ) { Text(stringResource(R.string.projection_extended_confirm_enable), color = colors.brand) }
                 },
                 dismissButton = {
                     TextButton(onClick = { extendedConfirmOpen = false }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -686,7 +686,7 @@ internal fun ClusterProjectionSection() {
         mutableStateOf(prefs.getBoolean(ClusterProjectionManager.KEY_CLUSTER_MUSIC_CARD, false))
     }
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {

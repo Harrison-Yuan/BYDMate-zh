@@ -190,8 +190,8 @@ private fun ButtonCell(
             .size(WidgetButtonLayout.BUTTON_DP.dp)
             .offset(y = -dy)
             .alpha(progress)
-            .background(colors.cardSurfaceElevated, RoundedCornerShape(12.dp))
-            .border(1.5.dp, colors.cardBorder, RoundedCornerShape(12.dp))
+            .background(colors.cardSurfaceElevated, RoundedCornerShape(18.dp))
+            .border(1.5.dp, colors.cardBorder, RoundedCornerShape(18.dp))
             .clickable(enabled = expanded) { onClick(number) },
         contentAlignment = Alignment.Center,
     ) {
@@ -200,13 +200,13 @@ private fun ButtonCell(
             Icon(
                 imageVector = icon.vector,
                 contentDescription = stringResource(icon.labelRes),
-                tint = colors.accentGreen,
+                tint = colors.brand,
                 modifier = Modifier.size(ICON_DP.dp),
             )
         } else {
             Text(
                 text = number.toString(),
-                color = colors.accentGreen,
+                color = colors.brand,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,

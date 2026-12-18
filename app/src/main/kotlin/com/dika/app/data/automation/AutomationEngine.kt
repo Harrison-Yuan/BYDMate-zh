@@ -26,7 +26,6 @@ import com.dika.app.data.remote.DiParsData
 import com.dika.app.R
 import com.dika.app.util.AppStrings
 import com.dika.app.data.repository.PlaceRepository
-import com.dika.app.data.telegram.withReportRuleName
 import com.dika.app.diagnostics.Trace
 import com.dika.app.service.AutostartTrace
 import com.dika.app.service.TrackingService
@@ -837,7 +836,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                     Log.i(TAG, "rule ${rule.id} step ${i + 1}/${actions.size} delay ${action.payload} ms: waiting")
                 }
                 val result = withContext(Trace.causedBy(cause)) {
-                    actionDispatcher.dispatch(action.withReportRuleName(rule.name), stepData)
+                    actionDispatcher.dispatch(action, stepData)
                 }
                 AutoTrace.step(rule.id, i + 1, action, result, by = cause)
                 Log.i(

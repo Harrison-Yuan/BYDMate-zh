@@ -300,7 +300,7 @@ private fun ReindeerPersonaCard(
         cardBg = unlockColors.reindeerBg,
         cardBorder = unlockColors.reindeerBorder,
         accent = unlockColors.reindeerAccent,
-        onAccent = BydTheme.colors.onAccent,
+        onAccent = BydTheme.colors.onBrand,
         quoteBg = unlockColors.quoteBg,
         selected = selected,
         onSelect = onSelect,
@@ -357,7 +357,7 @@ private fun HolidayRolePreviewCard(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = accent,
                 ) {
                     Text(
@@ -378,7 +378,7 @@ private fun HolidayRolePreviewCard(
             )
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = quoteBg,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -408,7 +408,7 @@ private fun HolidayRolePreviewCard(
 
             Button(
                 onClick = onSelect,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accent,
                     contentColor = onAccent,
@@ -451,13 +451,13 @@ private fun ModalFooterRow(
     ) {
         Text(
             text = footerText,
-            color = if (selectedPersona != null) colors.accentGreen else colors.textMuted,
+            color = if (selectedPersona != null) colors.brand else colors.textMuted,
             fontSize = 13.sp,
             modifier = Modifier.weight(1f),
         )
         OutlinedButton(
             onClick = onDismiss,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, colors.cardBorder),
             modifier = Modifier.heightIn(min = 48.dp),
         ) {

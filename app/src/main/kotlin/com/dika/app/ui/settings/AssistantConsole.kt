@@ -98,7 +98,7 @@ private fun ReadinessHeadline(readiness: VoiceReadiness) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(colors.navyMid)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -222,7 +222,7 @@ internal fun RecentRoundCard(
         else -> null
     }
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -291,7 +291,7 @@ internal fun RecentRoundCard(
                         ) {
                             Text(
                                 stringResource(R.string.assistant_round_teach),
-                                color = colors.accentGreen,
+                                color = colors.brand,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                             )

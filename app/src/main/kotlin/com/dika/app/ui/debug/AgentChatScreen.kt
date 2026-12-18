@@ -10,13 +10,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dika.app.ui.components.BydBackButton
 import com.dika.app.ui.theme.BydTheme
+import com.dika.app.ui.theme.bydScreenBackground
 
 /** Debug-only screen (RU hardcoded). */
 @Composable
@@ -36,7 +36,7 @@ fun AgentChatScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+            .bydScreenBackground()
             .imePadding()
             .padding(16.dp),
     ) {
@@ -50,7 +50,7 @@ fun AgentChatScreen(
             )
             if (state.busy) {
                 Spacer(Modifier.width(12.dp))
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.accentGreen)
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.brand)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -63,8 +63,8 @@ fun AgentChatScreen(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     if (line.fromUser) Spacer(Modifier.weight(1f))
                     Surface(
-                        color = if (line.fromUser) colors.accentGreen.copy(alpha = 0.15f) else colors.cardSurface,
-                        shape = RoundedCornerShape(10.dp),
+                        color = if (line.fromUser) colors.brand.copy(alpha = 0.15f) else colors.cardSurface,
+                        shape = RoundedCornerShape(14.dp),
                     ) {
                         Text(
                             line.text,
@@ -89,9 +89,9 @@ fun AgentChatScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = colors.textPrimary,
                     unfocusedTextColor = colors.textPrimary,
-                    focusedBorderColor = colors.accentGreen,
+                    focusedBorderColor = colors.brand,
                     unfocusedBorderColor = colors.cardBorder,
-                    cursorColor = colors.accentGreen,
+                    cursorColor = colors.brand,
                 ),
             )
             Spacer(Modifier.width(8.dp))
@@ -99,8 +99,8 @@ fun AgentChatScreen(
                 onClick = { viewModel.send(input); input = "" },
                 enabled = !state.busy && input.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accentGreen,
-                    contentColor = colors.onAccent,
+                    containerColor = colors.brandStrong,
+                    contentColor = colors.onBrand,
                 ),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text("Отправить") }

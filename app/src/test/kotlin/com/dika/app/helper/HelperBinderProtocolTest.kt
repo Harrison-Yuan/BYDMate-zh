@@ -24,7 +24,7 @@ class HelperBinderProtocolTest {
      * A daemon started by an older app build can outlive the update and keeps dispatching on the
      * numbers it was built with, so a verb that moves to another number runs a different operation
      * on the car. The numbers below are the ones shipped in 4.3.1: a new verb is appended with the
-     * next free number, an existing one never changes (4 and 5 were retired and stay unused).
+     * next free number, an existing one never changes (4, 5 and 53-55 were retired and stay unused).
      */
     @Test fun `every verb keeps the wire number it shipped with`() {
         assertEquals(WIRE_NUMBERS.toSortedMap(), declaredCodes().toSortedMap())
@@ -61,8 +61,7 @@ private val WIRE_NUMBERS: Map<String, Int> by lazy {
         "TX_LIST_DISPLAYS" to 42, "TX_CLUSTER_WM_DIAG" to 43, "TX_REGISTER_CLIENT" to 44,
         "TX_PUSH_SUBSCRIBE" to 45, "TX_PUSH_UNSUBSCRIBE" to 46, "TX_PUSH_STATUS" to 47,
         "TX_PUSH_EVENT" to 48, "TX_REC_START" to 49, "TX_REC_STOP" to 50,
-        "TX_REC_STATUS" to 51, "TX_GET_GLOBAL_SETTING" to 52, "TX_OFFREPORT_ARM" to 53,
-        "TX_OFFREPORT_DISARM" to 54, "TX_OFFREPORT_STATUS" to 55, "TX_HUD_NAVI_STATUS" to 56,
+        "TX_REC_STATUS" to 51, "TX_GET_GLOBAL_SETTING" to 52, "TX_HUD_NAVI_STATUS" to 56,
         "TX_WRITE_BUFFER" to 57, "TX_HUD_SDK" to 58, "TX_SET_SCREEN_BACKLIGHT" to 59,
         "TX_SPLIT37_ROOT_STATE" to 60, "TX_SET_AUTO_VOICE" to 61, "TX_DTC_SCAN_START" to 62,
         "TX_DTC_SCAN_STATUS" to 63, "TX_DTC_ERASE_START" to 64, "TX_DISALLOW_NOTIFICATION_LISTENER" to 65,

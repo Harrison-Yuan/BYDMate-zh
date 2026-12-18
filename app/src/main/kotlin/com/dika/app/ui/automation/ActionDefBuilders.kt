@@ -8,8 +8,6 @@ import com.dika.app.data.automation.RuleShare
 import com.dika.app.data.local.entity.ActionDef
 import com.dika.app.data.local.entity.TriggerDef
 import com.dika.app.data.automation.ActionDispatcher
-import com.dika.app.data.telegram.ReportField
-import com.dika.app.data.telegram.TELEGRAM_REPORT_KIND
 
 // --- Action kind helpers (v2.3.0) ---
 
@@ -323,29 +321,6 @@ fun ActionDef.agentPrompt(): String = try {
 fun ActionDef.withAgentPrompt(prompt: String): ActionDef = copy(
     payload = org.json.JSONObject().apply { put("prompt", prompt) }.toString()
 )
-
-// --- Telegram report helpers (3.19) ---
-
-fun newTelegramReportAction(context: Context): ActionDef = ActionDef(
-    command = "",
-    displayName = context.appLocalizedContext().getString(R.string.automation_action_tg_report),
-    kind = TELEGRAM_REPORT_KIND,
-    payload = telegramReportPayload(ReportField.DEFAULT, ""),
-)
-
-internal fun telegramReportPayload(fields: Set<ReportField>, text: String): String =
-    org.json.JSONObject().put("fields", ReportField.toJson(fields)).put("text", text).toString()
-
-fun ActionDef.reportFields(): Set<ReportField> = try {
-    ReportField.fromJson(org.json.JSONObject(payload ?: "{}").optJSONArray("fields"))
-} catch (e: Exception) { emptySet() }
-
-fun ActionDef.reportText(): String = try {
-    org.json.JSONObject(payload ?: "{}").optString("text")
-} catch (e: Exception) { "" }
-
-fun ActionDef.withTelegramReport(fields: Set<ReportField>, text: String): ActionDef =
-    copy(payload = telegramReportPayload(fields, text))
 
 // --- Split screen helpers ---
 

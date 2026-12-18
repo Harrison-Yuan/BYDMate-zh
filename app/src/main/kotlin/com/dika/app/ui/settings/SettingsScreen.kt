@@ -50,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +74,7 @@ import com.dika.app.R
 import com.dika.app.ui.components.BydBackButton
 import com.dika.app.ui.components.BydPrimaryButton
 import com.dika.app.ui.theme.BydTheme
+import com.dika.app.ui.theme.bydScreenBackground
 import com.dika.app.ui.widget.WidgetController
 
 private const val TWO_PANE_MIN_WIDTH_DP = 840
@@ -196,7 +196,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+            .bydScreenBackground()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         if (!isTwoPane) {
@@ -396,13 +396,13 @@ private fun SettingsTopBar(
                 }
             } else null,
             singleLine = true,
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
-                focusedBorderColor = colors.accentGreen,
+                focusedBorderColor = colors.brand,
                 unfocusedBorderColor = colors.cardBorder,
-                cursorColor = colors.accentGreen,
+                cursorColor = colors.brand,
                 focusedContainerColor = colors.cardSurface,
                 unfocusedContainerColor = colors.cardSurface,
             ),
@@ -422,7 +422,7 @@ private fun SettingsSearchResultsPane(
 ) {
     val colors = BydTheme.colors
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -448,13 +448,13 @@ private fun SettingsSearchResultsPane(
             ) {
                 results.forEach { entry ->
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = colors.cardSurfaceElevated,
                         border = BorderStroke(1.dp, colors.cardBorder),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(18.dp))
                             .semantics(mergeDescendants = true) { role = Role.Button }
                             .clickable(role = Role.Button) { onPick(entry.destination) },
                     ) {
@@ -466,7 +466,7 @@ private fun SettingsSearchResultsPane(
                             Icon(
                                 imageVector = entry.destination.section.icon,
                                 contentDescription = null,
-                                tint = colors.accentGreen,
+                                tint = colors.brand,
                                 modifier = Modifier.size(22.dp),
                             )
                             Column(modifier = Modifier.weight(1f)) {
@@ -508,11 +508,11 @@ private fun SettingsUpdateBanner(
     onDismiss: () -> Unit,
 ) {
     val colors = BydTheme.colors
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(18.dp)
     Surface(
         shape = shape,
-        color = colors.accentGreenBg,
-        border = BorderStroke(1.dp, colors.accentGreenBorder),
+        color = colors.brandBg,
+        border = BorderStroke(1.dp, colors.brandBorder),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
@@ -528,7 +528,7 @@ private fun SettingsUpdateBanner(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .semantics(mergeDescendants = true) { role = Role.Button }
                     .clickable(role = Role.Button, onClick = onOpenChangelog)
                     .padding(vertical = 8.dp),
@@ -539,7 +539,7 @@ private fun SettingsUpdateBanner(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(colors.accentGreen),
+                        .background(colors.brand),
                 )
                 Text(
                     text = stringResource(R.string.docs_update_banner_text, appVersion),
@@ -553,7 +553,7 @@ private fun SettingsUpdateBanner(
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = colors.accentGreen,
+                    tint = colors.brand,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -593,7 +593,7 @@ private fun SettingsDetailCard(
 ) {
     val colors = BydTheme.colors
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -656,7 +656,7 @@ private fun SettingsDetailCard(
 private fun AssistantSectionPointer(onOpenAssistantTab: () -> Unit) {
     val colors = BydTheme.colors
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -697,7 +697,7 @@ private fun SettingsRail(
 ) {
     val colors = BydTheme.colors
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -739,13 +739,13 @@ private fun SettingsRail(
                         }
                     } else null,
                     singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = colors.textPrimary,
                         unfocusedTextColor = colors.textPrimary,
-                        focusedBorderColor = colors.accentGreen,
+                        focusedBorderColor = colors.brand,
                         unfocusedBorderColor = colors.cardBorder,
-                        cursorColor = colors.accentGreen,
+                        cursorColor = colors.brand,
                         focusedContainerColor = colors.cardSurfaceElevated,
                         unfocusedContainerColor = colors.cardSurfaceElevated,
                     ),
@@ -795,7 +795,7 @@ private fun RailItem(
     onClick: () -> Unit,
 ) {
     val colors = BydTheme.colors
-    val activeColor = colors.accentGreen
+    val activeColor = colors.brand
     val bg = if (isActive) activeColor.copy(alpha = 0.12f) else Color.Transparent
     val fg = when {
         isActive -> activeColor
@@ -806,8 +806,8 @@ private fun RailItem(
             .fillMaxWidth()
             .padding(horizontal = 2.dp, vertical = 1.dp)
             .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(bg, shape = RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg, shape = RoundedCornerShape(14.dp))
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 selected = isActive
@@ -838,7 +838,7 @@ private fun RailItem(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(colors.accentGreen),
+                    .background(colors.brand),
             )
         }
     }
@@ -896,15 +896,15 @@ internal fun SettingsTextField(
             }
         } else null,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.textPrimary,
             unfocusedTextColor = colors.textPrimary,
-            focusedBorderColor = colors.accentGreen,
+            focusedBorderColor = colors.brand,
             unfocusedBorderColor = colors.cardBorder,
-            focusedLabelColor = colors.accentGreen,
+            focusedLabelColor = colors.brand,
             unfocusedLabelColor = colors.textSecondary,
-            cursorColor = colors.accentGreen,
+            cursorColor = colors.brand,
         ),
     )
 }

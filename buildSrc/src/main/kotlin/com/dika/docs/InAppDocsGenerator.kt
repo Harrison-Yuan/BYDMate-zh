@@ -68,8 +68,8 @@ object InAppDocsGenerator {
         "install" to "status",
         "что-делать-при-ошибках" to "status",
         "troubleshooting" to "status",
-        "сохранение-конфигурации-и-telegram-бот" to "data_services",
-        "configuration-backup-and-telegram-bot" to "data_services",
+        "сохранение-конфигурации" to "data_services",
+        "configuration-backup" to "data_services",
         "вебхук-телеметрии" to "data_services",
         "telemetry-webhook" to "data_services",
 
@@ -90,7 +90,7 @@ object InAppDocsGenerator {
         "电池健康soh" to "tech",
         "安装" to "status",
         "出问题该怎么办" to "status",
-        "保存配置和-telegram-机器人" to "data_services",
+        "保存配置和恢复配置" to "data_services",
         "遥测-webhook" to "data_services",
     )
 

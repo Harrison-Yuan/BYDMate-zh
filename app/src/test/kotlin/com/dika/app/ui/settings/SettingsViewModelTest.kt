@@ -109,7 +109,6 @@ class SettingsViewModelTest {
     private val splitPreferences: com.dika.app.split.SplitPreferences by lazy { mockk(relaxed = true) }
     private val splitSessionManager: com.dika.app.split.SplitSessionManager by lazy { mockk(relaxed = true) }
     private val cloudOverWifiManager: com.dika.app.data.autoservice.CloudOverWifiManager by lazy { mockk(relaxed = true) }
-    private val telegramReporter: com.dika.app.data.telegram.TelegramReporter by lazy { mockk(relaxed = true) }
     private val vehicleWriteLogDao: com.dika.app.data.local.dao.VehicleWriteLogDao by lazy { mockk(relaxed = true) }
     private val fidPushChannel: com.dika.app.data.push.FidPushChannel by lazy { mockk(relaxed = true) }
 
@@ -220,8 +219,6 @@ class SettingsViewModelTest {
     // Car type handed to the next built VM; null keeps the relaxed monitor.
     private var vehicleKind: com.dika.app.data.nativestack.VehicleKind? = null
     private var tariffPeriodDaoOverride: TariffPeriodDao? = null
-    // The log sender of the last built VM, to play the automatic upload (#324).
-    private lateinit var logTelegramSender: com.dika.app.diagnostics.LogTelegramSender
     // Recorder state handed to the next built VM; null keeps the real recorder that never records.
     private var logRecorderState: kotlinx.coroutines.flow.MutableStateFlow<com.dika.app.diagnostics.LogRecorder.State>? = null
 
@@ -250,19 +247,14 @@ class SettingsViewModelTest {
     // Stub BackupManager: no AppDatabase available in unit tests, use mockk
     private var backupManager: BackupManager = mockk(relaxed = true)
 
-    // Telegram Bot API stand-in for the auto-backup «Проверить» flow (#237).
-    private var telegramBackupSink: com.dika.app.data.backup.TelegramBackupSink = mockk(relaxed = true)
-
     private fun buildVoiceModelDownloads(
         tts: com.dika.app.voice.TtsModelManager = mockk(relaxed = true),
         gigaAm: com.dika.app.voice.GigaAmModelManager = mockk(relaxed = true),
-        ruStressMarker: com.dika.app.voice.RuStressMarker = com.dika.app.voice.RuStressMarker { null },
         continuousAsr: com.dika.app.voice.ContinuousAsr = mockk(relaxed = true),
         asrManager: (com.dika.app.voice.AsrModelSpec) -> com.dika.app.voice.GigaAmModelManager = { gigaAm },
     ): com.dika.app.voice.VoiceModelDownloads = com.dika.app.voice.VoiceModelDownloads(
         tts = tts,
         gigaAm = gigaAm,
-        ruStressMarker = ruStressMarker,
         continuousAsr = continuousAsr,
         scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + testDispatcher),
         asrManager = asrManager,
@@ -336,9 +328,6 @@ class SettingsViewModelTest {
                 override fun destroy() = Unit
             }
         }
-        logTelegramSender = com.dika.app.diagnostics.LogTelegramSender(
-            logRecorder, settingsRepo, telegramBackupSink, com.dika.app.util.AppStrings(ctx),
-        )
         val localePreferences = LocalePreferences(ctx)
         val resolvedLlmConnectionResolver = llmConnectionResolver ?: mockk(relaxed = true)
         val costCalculator = exportCostCalculator ?: mockk(relaxed = true)
@@ -379,7 +368,6 @@ class SettingsViewModelTest {
             costCalculator = costCalculator,
             blindSpotController = blindSpotController,
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramReporter = telegramReporter,
             clusterMusicBridge = clusterMusicBridge,
             vehicleWriteLogDao = vehicleWriteLogDao,
             vehicleKindMonitor = vehicleKindMonitor,
@@ -416,10 +404,8 @@ class SettingsViewModelTest {
             tariffPeriodDao = tariffPeriodDaoOverride ?: mockk(relaxed = true),
             costCalculator = costCalculator,
             adbVerdictMonitor = adbVerdictMonitor,
-            telegramBackupSink = telegramBackupSink,
             autoBackupScheduler = mockk(relaxed = true),
             appStrings = com.dika.app.util.AppStrings(ctx),
-            logTelegramSender = logTelegramSender,
             vehicleKindMonitor = vehicleKindMonitor,
             llmConnectionCheck = LlmConnectionCheck(resolvedLlmConnectionResolver, openRouterClient, settingsRepo),
         )
@@ -848,7 +834,7 @@ class SettingsViewModelTest {
         val vm = buildViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("dmitri", vm.uiState.value.ttsVoice)
+        assertEquals("aishell3-m", vm.uiState.value.ttsVoice)
     }
 
     @Test fun `setAgentName and setAgentPersona mirror to voice prefs`() = runTest {
@@ -868,12 +854,12 @@ class SettingsViewModelTest {
     }
 
     @Test fun `viewModel mirrors VoiceModelDownloads state for TTS success and ASR storage failure`() = runTest {
-        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
+        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "zh").commit()
         val mb = 1024L * 1024L
         val tts = mockk<com.dika.app.voice.TtsModelManager>(relaxed = true)
-        val alena = com.dika.app.voice.TtsVoiceCatalog.byId("alena")
-        coEvery { tts.download(alena, any()) } returns Result.success(Unit)
-        every { tts.isReady(alena) } returns true
+        val voice = com.dika.app.voice.TtsVoiceCatalog.byId("aishell3-m")
+        coEvery { tts.download(voice, any()) } returns Result.success(Unit)
+        every { tts.isReady(voice) } returns true
         val gigaAm = mockk<com.dika.app.voice.GigaAmModelManager>(relaxed = true)
         coEvery { gigaAm.download(any()) } returns Result.failure(
             com.dika.app.voice.GigaAmModelManager.InsufficientStorageException(
@@ -886,18 +872,18 @@ class SettingsViewModelTest {
         val vm = buildViewModel(ttsModelManager = tts, gigaAmModelManager = gigaAm)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.downloadTtsVoice("alena")
+        vm.downloadTtsVoice("aishell3-m")
         vm.downloadLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        val v4Id = com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN.id
-        assertTrue("alena" in vm.uiState.value.ttsReadyVoices)
-        assertTrue(v4Id in vm.uiState.value.asrDownloadFailed)
-        assertEquals(SpaceShortfall(requiredMb = 300, availableMb = 100), vm.uiState.value.asrSpaceShortfall[v4Id])
+        val specId = com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL.id
+        assertTrue("aishell3-m" in vm.uiState.value.ttsReadyVoices)
+        assertTrue(specId in vm.uiState.value.asrDownloadFailed)
+        assertEquals(SpaceShortfall(requiredMb = 300, availableMb = 100), vm.uiState.value.asrSpaceShortfall[specId])
     }
 
     @Test fun `downloadLanguageAsrModel survives ViewModel clear`() = runTest {
-        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
+        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "zh").commit()
         val gate = CompletableDeferred<Unit>()
         var ready = false
         var returnedNormally = false
@@ -920,10 +906,10 @@ class SettingsViewModelTest {
         androidx.lifecycle.ViewModelProvider(store, factory)[SettingsViewModel::class.java]
         testDispatcher.scheduler.advanceUntilIdle()
 
-        val v4Id = com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN.id
+        val specId = com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL.id
         vm.downloadLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue((holder.state.value.asrProgress[v4Id] ?: -1) >= 0)
+        assertTrue((holder.state.value.asrProgress[specId] ?: -1) >= 0)
 
         // Simulate leaving Settings while the download is still in flight.
         store.clear()
@@ -933,8 +919,8 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(returnedNormally)
-        assertTrue(v4Id in holder.state.value.asrReady)
-        assertFalse(v4Id in holder.state.value.asrProgress)
+        assertTrue(specId in holder.state.value.asrReady)
+        assertFalse(specId in holder.state.value.asrProgress)
     }
 
     @Test fun `two ViewModels sharing one VoiceModelDownloads observe and guard the same TTS download`() = runTest {
@@ -942,9 +928,9 @@ class SettingsViewModelTest {
         var ready = false
         val tts = mockk<com.dika.app.voice.TtsModelManager>(relaxed = true)
         every { tts.isReady(any()) } answers {
-            ready && firstArg<com.dika.app.voice.TtsVoice>().id == "ruslan"
+            ready && firstArg<com.dika.app.voice.TtsVoice>().id == "aishell3-m"
         }
-        coEvery { tts.download(com.dika.app.voice.TtsVoiceCatalog.byId("ruslan"), any()) } coAnswers {
+        coEvery { tts.download(com.dika.app.voice.TtsVoiceCatalog.byId("aishell3-m"), any()) } coAnswers {
             gate.await()
             ready = true
             Result.success(Unit)
@@ -954,22 +940,22 @@ class SettingsViewModelTest {
         val vm1 = buildViewModel(voiceModelDownloads = holder)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm1.downloadTtsVoice("ruslan")
+        vm1.downloadTtsVoice("aishell3-m")
         testDispatcher.scheduler.advanceUntilIdle()
 
         val vm2 = buildViewModel(voiceModelDownloads = holder)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertTrue("ruslan" in vm2.uiState.value.ttsDownloadProgress)
+        assertTrue("aishell3-m" in vm2.uiState.value.ttsDownloadProgress)
 
-        vm2.downloadTtsVoice("ruslan")
+        vm2.downloadTtsVoice("aishell3-m")
         testDispatcher.scheduler.advanceUntilIdle()
 
         gate.complete(Unit)
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify(exactly = 1) { tts.download(any(), any()) }
-        assertTrue("ruslan" in vm2.uiState.value.ttsReadyVoices)
+        assertTrue("aishell3-m" in vm2.uiState.value.ttsReadyVoices)
     }
 
     @Test fun `opening settings re-reads the disk, so a model removed elsewhere shows as not ready`() = runTest {
@@ -978,45 +964,45 @@ class SettingsViewModelTest {
         val gigaAm = mockk<com.dika.app.voice.GigaAmModelManager>(relaxed = true)
         every { gigaAm.isReady() } answers { onDisk }
 
-        val v4Id = com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN.id
+        val specId = com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL.id
         val holder = buildVoiceModelDownloads(gigaAm = gigaAm)
         holder.refresh()
         testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(v4Id in holder.state.value.asrReady)
+        assertTrue(specId in holder.state.value.asrReady)
 
         onDisk = false
         val vm = buildViewModel(voiceModelDownloads = holder)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertFalse(v4Id in vm.uiState.value.asrReady)
+        assertFalse(specId in vm.uiState.value.asrReady)
     }
 
     @Test fun `setAgentGender switches selected local voice to its counterpart`() = runTest {
-        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
+        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "zh").commit()
         val ttsEngine = mockk<com.dika.app.voice.TtsEngine>(relaxed = true)
         val vm = buildViewModel(ttsEngine = ttsEngine)
         testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals("dmitri", vm.uiState.value.ttsVoice) // default voice, male
+        assertEquals("aishell3-m", vm.uiState.value.ttsVoice) // default voice, male
 
         vm.setAgentGender("f")
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("f", vm.uiState.value.agentGender)
-        assertEquals("irina", vm.uiState.value.ttsVoice)
+        assertEquals("aishell3-f", vm.uiState.value.ttsVoice)
         val ctx: Context = ApplicationProvider.getApplicationContext()
         assertEquals("f", ctx.getSharedPreferences("voice", Context.MODE_PRIVATE).getString("agent_gender", null))
     }
 
     @Test fun `setAgentGender is a no-op on the voice when it already matches`() = runTest {
-        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
+        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "zh").commit()
         val ttsEngine = mockk<com.dika.app.voice.TtsEngine>(relaxed = true)
         val vm = buildViewModel(ttsEngine = ttsEngine)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.setAgentGender("m") // already male (default voice is dmitri)
+        vm.setAgentGender("m") // already male (default voice is aishell3-m)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("dmitri", vm.uiState.value.ttsVoice)
+        assertEquals("aishell3-m", vm.uiState.value.ttsVoice)
         verify(exactly = 0) { ttsEngine.reload() }
     }
 
@@ -1162,22 +1148,6 @@ class SettingsViewModelTest {
         assertTrue("no session line, was:\n$header", header.contains("route=agent heard=\"закрой окна\" cmd=- reason=- result=ok"))
     }
 
-    /** #237: the backup section names the bot and the chat tail, never the token. */
-    @Test fun `the diagnostic header never contains the telegram token`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123456:SECRET-token-value"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "987654321"
-
-        vm.startLogRecording()
-        testDispatcher.scheduler.advanceUntilIdle()
-        val header = awaitDiagnosticHeader()
-
-        assertTrue("no auto backup section, was:\n$header", header.contains("--- auto backup ---"))
-        assertTrue(header, header.contains("telegram: configured=yes bot=- chat=…4321"))
-        assertFalse("token leaked into the dump", header.contains("SECRET-token-value"))
-    }
-
     /** #238: the backup section prints the parts of the automatic and of the manual save. */
     @Test fun `the diagnostic header reports the backup parts`() = runTest {
         val vm = buildViewModel()
@@ -1304,10 +1274,6 @@ class SettingsViewModelTest {
                 SettingsRepository.KEY_AUTO_BACKUP_PERIOD to "daily",
                 SettingsRepository.KEY_AUTO_BACKUP_LAST_TS to "1700000000000",
                 SettingsRepository.KEY_AUTO_BACKUP_LAST_RESULT to "ok",
-                SettingsRepository.KEY_AUTO_BACKUP_PENDING_UPLOAD to "/sdcard/backup-1.zip",
-                SettingsRepository.KEY_TG_BACKUP_TOKEN to "123456:SECRET",
-                SettingsRepository.KEY_TG_BACKUP_CHAT_ID to "987654321",
-                SettingsRepository.KEY_TG_BACKUP_BOT_NAME to "test_bot",
                 SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT to "true",
                 "trip1_reset_ts" to "1700000000000",
                 "trip1_corr_km" to "1.5",
@@ -1335,7 +1301,6 @@ class SettingsViewModelTest {
         every { blindSpotController.dumpLines() } returns listOf("blind line")
         every { clusterMusicBridge.dumpLines() } returns listOf("music line")
         coEvery { cloudOverWifiManager.dumpLine() } returns "cloud_over_wifi: fixed"
-        coEvery { telegramReporter.diagnosticsLines() } returns listOf("reporter line")
         coEvery { fidPushChannel.diagnosticsSnapshot() } returns listOf("push line")
         coEvery { vehicleWriteLogDao.getLatest(any()) } returns listOf(
             com.dika.app.data.local.entity.VehicleWriteLogEntity(
@@ -1852,257 +1817,7 @@ class SettingsViewModelTest {
         assertNull(dao.rows.single { it.startTs == septemberStart }.fuelPricePerLiter)
     }
 
-    // --- Telegram backup bot «Проверить» (#237) ---
-
-    private fun tgSinkFake(): com.dika.app.data.backup.TelegramBackupSink = mockk<com.dika.app.data.backup.TelegramBackupSink>().also {
-        telegramBackupSink = it
-    }
-
-    private fun checkToken(vm: SettingsViewModel, token: String) {
-        vm.updateTgBackupToken(token)
-        vm.checkTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-    }
-
-    @Test
-    fun `telegram check with a rejected token shows the reason and stores nothing`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("bad") } returns Result.failure(
-            com.dika.app.data.backup.TelegramSinkException(com.dika.app.data.backup.TelegramError.BAD_TOKEN, 401)
-        )
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        checkToken(vm, " bad ")
-
-        val ctx: Context = ApplicationProvider.getApplicationContext()
-        val state = vm.uiState.value
-        assertFalse(state.tgBackupChecking)
-        assertEquals("bad", state.tgBackupToken)
-        val reason = ctx.getString(com.dika.app.R.string.settings_tg_error_bad_token)
-        assertTrue(state.tgBackupStatus!!, state.tgBackupStatus!!.contains(reason))
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        coVerify(exactly = 0) { sink.findLinkChat(any(), any()) }
-    }
-
-    private val ctxForTg: Context get() = ApplicationProvider.getApplicationContext()
-
-    @Test
-    fun `first check of a new bot moves to the code step and stores nothing`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        checkToken(vm, "123:abc")
-
-        val code = vm.uiState.value.tgBackupCode!!
-        assertTrue(code, Regex("\\d{6}").matches(code))
-        assertEquals("my_car_bot", vm.uiState.value.tgBackupBotName)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertNull(vm.uiState.value.tgBackupBinding)
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        coVerify(exactly = 0) { sink.findLinkChat(any(), any()) }
-    }
-
-    @Test
-    fun `check before the code was sent keeps the same code and stores nothing`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.findLinkChat("123:abc", any()) } returns Result.success(null)
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "123:abc")
-        val code = vm.uiState.value.tgBackupCode!!
-
-        checkToken(vm, "123:abc")
-
-        assertEquals(code, vm.uiState.value.tgBackupCode)
-        assertEquals(
-            ctxForTg.getString(com.dika.app.R.string.settings_tg_backup_code_not_received),
-            vm.uiState.value.tgBackupStatus,
-        )
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        coVerify(exactly = 0) { sink.sendMessage(any(), any(), any()) }
-    }
-
-    @Test
-    fun `chat that sent the code is greeted and then stored`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.sendMessage("123:abc", 777L, any()) } returns Result.success(Unit)
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "123:abc")
-        val code = vm.uiState.value.tgBackupCode!!
-        coEvery { sink.findLinkChat("123:abc", code) } returns
-            Result.success(com.dika.app.data.backup.TelegramChat(777L, "Andy @andy_s"))
-
-        checkToken(vm, "123:abc")
-
-        assertEquals(TgBackupBinding("my_car_bot", "Andy @andy_s"), vm.uiState.value.tgBackupBinding)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertNull(vm.uiState.value.tgBackupCode)
-        assertEquals("123:abc", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertEquals("my_car_bot", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME])
-        assertEquals("777", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-        assertEquals("Andy @andy_s", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME])
-        coVerify(exactly = 1) {
-            sink.sendMessage("123:abc", 777L, ctxForTg.getString(com.dika.app.R.string.settings_tg_backup_greeting))
-        }
-    }
-
-    @Test
-    fun `failed greeting stores nothing and shows the reason`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.findLinkChat("123:abc", any()) } returns
-            Result.success(com.dika.app.data.backup.TelegramChat(777L, "Andy"))
-        coEvery { sink.sendMessage(any(), any(), any()) } returns Result.failure(
-            com.dika.app.data.backup.TelegramSinkException(com.dika.app.data.backup.TelegramError.HTTP, 403)
-        )
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "123:abc")
-
-        checkToken(vm, "123:abc")
-
-        val reason = ctxForTg.getString(com.dika.app.R.string.settings_tg_error_http, "403")
-        assertTrue(vm.uiState.value.tgBackupStatus!!, vm.uiState.value.tgBackupStatus!!.contains(reason))
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-    }
-
-    @Test
-    fun `re-checking a bound bot keeps its chat without a code`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.sendMessage("123:abc", 777L, any()) } returns Result.success(Unit)
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Andy"
-
-        checkToken(vm, "123:abc")
-
-        assertNull(vm.uiState.value.tgBackupCode)
-        assertEquals("777", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-        assertEquals("Andy", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME])
-        coVerify(exactly = 0) { sink.findLinkChat(any(), any()) }
-        coVerify(exactly = 1) { sink.sendMessage("123:abc", 777L, any()) }
-    }
-
-    @Test
-    fun `failed chat lookup keeps the previously connected bot untouched`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("456:new") } returns Result.success("new_bot")
-        coEvery { sink.findLinkChat("456:new", any()) } returns Result.failure(
-            com.dika.app.data.backup.TelegramSinkException(com.dika.app.data.backup.TelegramError.WEBHOOK, 409)
-        )
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "my_car_bot"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        checkToken(vm, "456:new")
-
-        checkToken(vm, "456:new")
-
-        val reason = ctxForTg.getString(com.dika.app.R.string.settings_tg_error_webhook)
-        assertTrue(vm.uiState.value.tgBackupStatus!!, vm.uiState.value.tgBackupStatus!!.contains(reason))
-        assertEquals("123:abc", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertEquals("my_car_bot", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME])
-        assertEquals("777", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-    }
-
-    @Test
-    fun `token edited during the check makes its result ignored`() = runTest {
-        val sink = tgSinkFake()
-        lateinit var vm: SettingsViewModel
-        coEvery { sink.getMe("123:abc") } returns Result.success("my_car_bot")
-        coEvery { sink.findLinkChat("123:abc", any()) } returns
-            Result.success(com.dika.app.data.backup.TelegramChat(777L, "Andy"))
-        coEvery { sink.sendMessage(any(), any(), any()) } coAnswers {
-            vm.updateTgBackupToken("999:other")
-            Result.success(Unit)
-        }
-        vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "123:abc")
-
-        vm.checkTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.tgBackupChecking)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertNull(vm.uiState.value.tgBackupBinding)
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertNull(settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-    }
-
-    @Test
-    fun `a connected bot opens on the done step, back on the code step returns to the token`() = runTest {
-        // The stored bot is read by the init coroutine, which runs on the first advance.
-        val connected = buildViewModel()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "my_car_bot"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Andy"
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(TgBackupBinding("my_car_bot", "Andy"), connected.uiState.value.tgBackupBinding)
-
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("456:new") } returns Result.success("new_bot")
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        checkToken(vm, "456:new")
-        vm.cancelTelegramCode()
-
-        assertNull(vm.uiState.value.tgBackupCode)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertEquals("456:new", vm.uiState.value.tgBackupToken)
-    }
-
-    @Test
-    fun `disconnect during a running check cancels it and nothing is stored`() = runTest {
-        val sink = tgSinkFake()
-        coEvery { sink.getMe("123:abc") } coAnswers { kotlinx.coroutines.awaitCancellation() }
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        checkToken(vm, "123:abc")
-        assertTrue(vm.uiState.value.tgBackupChecking)
-        vm.disconnectTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.tgBackupChecking)
-        assertNull(vm.uiState.value.tgBackupStatus)
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        coVerify(exactly = 0) { sink.findLinkChat(any(), any()) }
-    }
-
-    @Test
-    fun `telegram disconnect clears token, chat and bot name`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "my_car_bot"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Andy"
-
-        vm.disconnectTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME])
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-        assertEquals("", settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME])
-        assertEquals("", vm.uiState.value.tgBackupToken)
-        assertNull(vm.uiState.value.tgBackupBinding)
-    }
-
-    // --- «Отправить в Telegram» for a saved log (#324) ---
+    // --- Sharing a saved log (#380) ---
 
     private fun savedLog(bytes: Long = 10): File =
         File.createTempFile("dika_logs_", ".txt").apply {
@@ -2110,21 +1825,15 @@ class SettingsViewModelTest {
             java.io.RandomAccessFile(this, "rw").use { it.setLength(bytes) }
         }
 
-    /** A VM whose recorder goes idle -> recording -> stopped at [log]; [connected] stores a bound bot. */
-    private fun vmWithStoppedLog(log: File, connected: Boolean = true): SettingsViewModel {
+    /** A VM whose recorder goes idle -> recording -> stopped at [log]. */
+    private fun vmWithStoppedLog(log: File): SettingsViewModel {
         val recorder = kotlinx.coroutines.flow.MutableStateFlow(com.dika.app.diagnostics.LogRecorder.State())
         logRecorderState = recorder
         val vm = buildViewModel()
-        if (connected) {
-            settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-            settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
-            settingsDao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "my_car_bot"
-            settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Andy"
-        }
         testDispatcher.scheduler.advanceUntilIdle()
         recorder.value = com.dika.app.diagnostics.LogRecorder.State(isRecording = true, filePath = log.absolutePath)
         testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.canSendLogToTelegram)
+        assertFalse(vm.uiState.value.canShareLog)
         recorder.value = com.dika.app.diagnostics.LogRecorder.State(
             lastStopped = com.dika.app.diagnostics.LogRecorder.Stopped(log.absolutePath, 0),
         )
@@ -2133,156 +1842,31 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `the send button shows only for a saved log with a connected bot`() = runTest {
+    fun `the share button shows only for a saved log`() = runTest {
         val log = savedLog()
-        assertTrue(vmWithStoppedLog(log).uiState.value.canSendLogToTelegram)
-        assertFalse(vmWithStoppedLog(log, connected = false).uiState.value.canSendLogToTelegram)
+        assertTrue(vmWithStoppedLog(log).uiState.value.canShareLog)
 
         logRecorderState = null
         val idle = buildViewModel()
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "123:abc"
-        settingsDao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "777"
         testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(idle.uiState.value.canSendLogToTelegram)
+        assertFalse(idle.uiState.value.canShareLog)
     }
 
     @Test
-    fun `sending a saved log uploads it once with the file name as caption`() = runTest {
-        val log = savedLog()
-        val sink = tgSinkFake()
-        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.success(Unit)
-        val vm = vmWithStoppedLog(log)
-
-        vm.sendLogToTelegram()
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        coVerify(exactly = 1) { sink.sendDocument("123:abc", 777L, log, log.name) }
-        assertFalse(vm.uiState.value.logSending)
-        assertEquals(
-            ctxForTg.getString(com.dika.app.R.string.settings_log_tg_sent),
-            vm.uiState.value.logSaveStatus,
-        )
-    }
-
-    @Test
-    fun `a failed log upload names the reason`() = runTest {
-        val log = savedLog()
-        val sink = tgSinkFake()
-        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.failure(
-            com.dika.app.data.backup.TelegramSinkException(com.dika.app.data.backup.TelegramError.NO_NETWORK)
-        )
-        val vm = vmWithStoppedLog(log)
-
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.logSending)
-        val reason = ctxForTg.getString(com.dika.app.R.string.settings_tg_error_no_network)
-        assertEquals(
-            ctxForTg.getString(com.dika.app.R.string.settings_log_tg_failed, reason),
-            vm.uiState.value.logSaveStatus,
-        )
-    }
-
-    @Test
-    fun `a log over the Telegram limit is not uploaded`() = runTest {
-        val log = savedLog(com.dika.app.data.backup.TelegramBackupSink.MAX_UPLOAD_BYTES + 1)
-        val sink = tgSinkFake()
-        val vm = vmWithStoppedLog(log)
-
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        coVerify(exactly = 0) { sink.sendDocument(any(), any(), any(), any()) }
-        assertEquals(
-            ctxForTg.getString(com.dika.app.R.string.settings_log_tg_too_big),
-            vm.uiState.value.logSaveStatus,
-        )
-    }
-
-    @Test
-    fun `an automatic log upload shows its result under the log row`() = runTest {
-        val log = savedLog()
-        val sink = tgSinkFake()
-        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.success(Unit)
-        val vm = vmWithStoppedLog(log)
-
-        logTelegramSender.send(log)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.logSending)
-        assertEquals(
-            ctxForTg.getString(com.dika.app.R.string.settings_log_tg_sent),
-            vm.uiState.value.logSaveStatus,
-        )
-    }
-
-    @Test
-    fun `the log auto-send switch is stored and read back`() = runTest {
-        val vm = buildViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.tgLogAutoSendEnabled)
-
-        vm.setTgLogAutoSendEnabled(true)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals("true", settingsDao.map[SettingsRepository.KEY_TG_LOG_AUTO_SEND])
-        assertTrue(vm.uiState.value.tgLogAutoSendEnabled)
-    }
-
-    @Test
-    fun `canSendLogToTelegram is false when lastLogSent is true and true when false`() {
-        val bound = TgBackupBinding("my_car_bot", "Andy")
+    fun `canShareLog requires a saved log and no active recording`() {
+        assertFalse(SettingsUiState().canShareLog)
         assertFalse(
             SettingsUiState(
                 lastLogPath = "/tmp/log.txt",
-                isRecordingLogs = false,
-                tgBackupBinding = bound,
-                lastLogSent = true,
-            ).canSendLogToTelegram,
+                isRecordingLogs = true,
+            ).canShareLog,
         )
         assertTrue(
             SettingsUiState(
                 lastLogPath = "/tmp/log.txt",
                 isRecordingLogs = false,
-                tgBackupBinding = bound,
-                lastLogSent = false,
-            ).canSendLogToTelegram,
+            ).canShareLog,
         )
-    }
-
-    @Test
-    fun `re-binding or disconnecting Telegram resets lastLogSent so the saved log can be sent again`() = runTest {
-        val log = savedLog()
-        val sink = tgSinkFake()
-        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.success(Unit)
-        val vm = vmWithStoppedLog(log)
-
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.lastLogSent)
-
-        // Binding another bot or chat clears the sent mark.
-        coEvery { sink.getMe("456:new") } returns Result.success("new_bot")
-        checkToken(vm, "456:new")
-        val code = vm.uiState.value.tgBackupCode!!
-        coEvery { sink.findLinkChat("456:new", code) } returns
-            Result.success(com.dika.app.data.backup.TelegramChat(888L, "Other"))
-        coEvery { sink.sendMessage("456:new", 888L, any()) } returns Result.success(Unit)
-        checkToken(vm, "456:new")
-
-        assertFalse(vm.uiState.value.lastLogSent)
-        assertTrue(vm.uiState.value.canSendLogToTelegram)
-
-        // Disconnecting also clears the sent mark after a subsequent upload.
-        vm.sendLogToTelegram()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(vm.uiState.value.lastLogSent)
-
-        vm.disconnectTelegramBackup()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertFalse(vm.uiState.value.lastLogSent)
     }
 
     // --- Step 4c: custom currency ---
@@ -2437,7 +2021,7 @@ class SettingsViewModelTest {
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
         prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
         val ttsModelManager = mockk<com.dika.app.voice.TtsModelManager>(relaxed = true)
-        every { ttsModelManager.isReady(com.dika.app.voice.TtsVoiceCatalog.byId("ruslan")) } returns true
+        every { ttsModelManager.isReady(com.dika.app.voice.TtsVoiceCatalog.byId("mark")) } returns true
         val ttsEngine = mockk<com.dika.app.voice.TtsEngine>(relaxed = true)
         val voiceSamples = mockk<com.dika.app.voice.VoiceSamples>(relaxed = true)
 
@@ -2448,14 +2032,14 @@ class SettingsViewModelTest {
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
-        vm.listenOfflineVoice("ruslan")
+        vm.listenOfflineVoice("mark")
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("ruslan", prefs.getString("tts_voice", null))
+        assertEquals("mark", prefs.getString("tts_voice", null))
         assertEquals(TtsRouter.OFFLINE, prefs.getString("tts_source", null))
-        assertEquals("ruslan", vm.uiState.value.ttsVoice)
+        assertEquals("mark", vm.uiState.value.ttsVoice)
         assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
-        verify(exactly = 1) { voiceSamples.play(TtsRouter.OFFLINE, "ruslan", VoiceLanguage.RU) }
+        verify(exactly = 1) { voiceSamples.play(TtsRouter.OFFLINE, "mark", VoiceLanguage.RU) }
         verify(exactly = 0) { ttsEngine.speakOffline(any()) }
     }
 
@@ -2466,7 +2050,7 @@ class SettingsViewModelTest {
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
         prefs.edit().clear()
             .putString(VoiceLanguage.PREF_KEY, "ru")
-            .putString("tts_voice", "dmitri")
+            .putString("tts_voice", "aishell3-m")
             .putString("tts_source", OnlineVoiceCatalog.GEMINI)
             .commit()
         val ttsModelManager = mockk<com.dika.app.voice.TtsModelManager>(relaxed = true)
@@ -2484,9 +2068,9 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         verify(exactly = 1) { voiceSamples.play(TtsRouter.OFFLINE, "sofia", VoiceLanguage.RU) }
-        assertEquals("dmitri", prefs.getString("tts_voice", null))
+        assertEquals("aishell3-m", prefs.getString("tts_voice", null))
         assertEquals(OnlineVoiceCatalog.GEMINI, prefs.getString("tts_source", null))
-        assertEquals("dmitri", vm.uiState.value.ttsVoice)
+        assertEquals("aishell3-m", vm.uiState.value.ttsVoice)
         assertEquals(OnlineVoiceCatalog.GEMINI, vm.uiState.value.ttsSource)
         coVerify(exactly = 0) { ttsModelManager.download(any(), any()) }
         verify(exactly = 0) { ttsEngine.speakOffline(any()) }
@@ -2814,7 +2398,7 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(beforeOtherPrefs, prefs.all.filterKeys { it != VoiceLanguage.PREF_KEY })
-        assertEquals("dmitri", vm.uiState.value.ttsVoice)
+        assertEquals("aishell3-m", vm.uiState.value.ttsVoice)
         assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
         verify(exactly = 0) { ttsEngine.reload() }
     }
@@ -3032,25 +2616,25 @@ class SettingsViewModelTest {
             return vm to downloads
         }
 
-        // EN -> GIGAAM_V4_RU_EN
+        // EN -> the shared bilingual default (PARAFORMER_ZH_SMALL)
         val (enVm, enDownloads) = buildWithSpy("en")
         enVm.downloadLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { enDownloads.downloadAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
+        verify(exactly = 1) { enDownloads.downloadAsr(com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL) }
 
         enVm.deleteLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { enDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
+        verify(exactly = 1) { enDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL) }
 
-        // RU -> GIGAAM_V4_RU_EN
-        val (ruVm, ruDownloads) = buildWithSpy("ru")
-        ruVm.downloadLanguageAsrModel()
+        // ZH -> PARAFORMER_ZH_SMALL
+        val (zhVm, zhDownloads) = buildWithSpy("zh")
+        zhVm.downloadLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { ruDownloads.downloadAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
+        verify(exactly = 1) { zhDownloads.downloadAsr(com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL) }
 
-        ruVm.deleteLanguageAsrModel()
+        zhVm.deleteLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { ruDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
+        verify(exactly = 1) { zhDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL) }
 
         // PL (online-only) -> neither download nor delete
         val (plVm, plDownloads) = buildWithSpy("pl")
@@ -3063,28 +2647,27 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Russian deleteLanguageAsrModel deletes the running model and downloadLanguageAsrModel always targets v4`() = runTest {
+    fun `deleteLanguageAsrModel removes the running model and downloadLanguageAsrModel always targets the default`() = runTest {
         val prefs = voicePrefs()
 
-        fun buildRuWithReady(
-            v3Ready: Boolean,
-            v4Ready: Boolean,
+        fun buildWithReady(
+            upgradeReady: Boolean,
         ): Pair<SettingsViewModel, com.dika.app.voice.VoiceModelDownloads> {
-            prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
-            val v3 = mockk<com.dika.app.voice.GigaAmModelManager>(relaxed = true).also {
-                every { it.isReady() } returns v3Ready
-            }
-            val v4 = mockk<com.dika.app.voice.GigaAmModelManager>(relaxed = true).also {
-                every { it.isReady() } returns v4Ready
+            prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "zh").commit()
+            val target = mockk<com.dika.app.voice.GigaAmModelManager>(relaxed = true).also {
+                every { it.isReady() } returns !upgradeReady
                 coEvery { it.download(any()) } returns Result.success(Unit)
+            }
+            val upgrade = mockk<com.dika.app.voice.GigaAmModelManager>(relaxed = true).also {
+                every { it.isReady() } returns upgradeReady
             }
             val downloads = io.mockk.spyk(
                 buildVoiceModelDownloads(
-                    gigaAm = v3,
+                    gigaAm = target,
                     asrManager = { spec ->
                         when (spec) {
-                            com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN -> v4
-                            com.dika.app.voice.AsrModelSpec.GIGAAM_V3_RU -> v3
+                            com.dika.app.voice.AsrModelSpec.SENSEVOICE_ZH -> upgrade
+                            com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL -> target
                             else -> mockk(relaxed = true)
                         }
                     },
@@ -3095,30 +2678,23 @@ class SettingsViewModelTest {
             return vm to downloads
         }
 
-        // Only v3 ready -> delete removes v3, download still targets v4
-        val (v3OnlyVm, v3OnlyDownloads) = buildRuWithReady(v3Ready = true, v4Ready = false)
-        assertEquals(setOf(com.dika.app.voice.AsrModelSpec.GIGAAM_V3_RU.id), v3OnlyVm.uiState.value.asrReady)
-        v3OnlyVm.deleteLanguageAsrModel()
+        // Only the default ready -> delete removes the default, download still targets it
+        val (defaultVm, defaultDownloads) = buildWithReady(upgradeReady = false)
+        assertEquals(setOf(com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL.id), defaultVm.uiState.value.asrReady)
+        defaultVm.deleteLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { v3OnlyDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V3_RU) }
-        verify(exactly = 0) { v3OnlyDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
-        v3OnlyVm.downloadLanguageAsrModel()
+        verify(exactly = 1) { defaultDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL) }
+        verify(exactly = 0) { defaultDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.SENSEVOICE_ZH) }
+        defaultVm.downloadLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { v3OnlyDownloads.downloadAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
+        verify(exactly = 1) { defaultDownloads.downloadAsr(com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL) }
 
-        // Both v3 and v4 ready -> delete removes v4
-        val (bothVm, bothDownloads) = buildRuWithReady(v3Ready = true, v4Ready = true)
-        bothVm.deleteLanguageAsrModel()
+        // The upgrade on disk -> delete removes the running upgrade, not the default
+        val (upgradeVm, upgradeDownloads) = buildWithReady(upgradeReady = true)
+        upgradeVm.deleteLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { bothDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
-        verify(exactly = 0) { bothDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V3_RU) }
-
-        // Only v4 ready -> delete removes v4
-        val (v4OnlyVm, v4OnlyDownloads) = buildRuWithReady(v3Ready = false, v4Ready = true)
-        v4OnlyVm.deleteLanguageAsrModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { v4OnlyDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
-        verify(exactly = 0) { v4OnlyDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.GIGAAM_V3_RU) }
+        verify(exactly = 1) { upgradeDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.SENSEVOICE_ZH) }
+        verify(exactly = 0) { upgradeDownloads.deleteAsr(com.dika.app.voice.AsrModelSpec.PARAFORMER_ZH_SMALL) }
     }
 
     @Test

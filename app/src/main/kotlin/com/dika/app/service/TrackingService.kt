@@ -129,12 +129,10 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var clusterMusicBridge: com.dika.app.media.ClusterMusicBridge
     @Inject lateinit var logRecorder: com.dika.app.diagnostics.LogRecorder
     @Inject lateinit var splitPreferences: com.dika.app.split.SplitPreferences
-    @Inject lateinit var logTelegramSender: com.dika.app.diagnostics.LogTelegramSender
     @Inject lateinit var autoBackupScheduler: com.dika.app.data.backup.AutoBackupScheduler
     @Inject lateinit var postRestoreCheck: com.dika.app.data.backup.PostRestoreCheck
     @Inject lateinit var appStrings: com.dika.app.util.AppStrings
-    @Inject lateinit var telegramReporter: com.dika.app.data.telegram.TelegramReporter
-    @Inject lateinit var powerOffArmer: com.dika.app.data.telegram.PowerOffArmer
+    @Inject lateinit var powerOffWiperArmer: com.dika.app.data.automation.PowerOffWiperArmer
     @Inject lateinit var vehicleKindMonitor: com.dika.app.data.nativestack.VehicleKindMonitor
     @Inject lateinit var counterSnapshotWriter: com.dika.app.data.trips.CounterSnapshotWriter
     @Inject lateinit var lastStateDao: com.dika.app.data.local.dao.LastStateDao
@@ -776,7 +774,7 @@ class TrackingService : Service(), LocationListener {
                 Log.w(TAG, "HelperBootstrap.ensureRunning failed: ${e.message}")
                 ChainLog.append(this@TrackingService, "Helper bootstrap failed: ${e.message}")
             } finally {
-                powerOffArmer.bootstrapAttempted()
+                powerOffWiperArmer.bootstrapAttempted()
             }
         }
 
@@ -896,17 +894,9 @@ class TrackingService : Service(), LocationListener {
         networkAvailableMonitor.start()
         bluetoothTracker.start(this)
         automationEngine.connectedBtAddresses = { bluetoothTracker.addresses() }
-        // Telegram reports that met no network go out now and whenever the internet comes back;
-        // the edge at 0 is the start value, drained by the first line already.
-        serviceScope.launch {
-            telegramReporter.drainOutbox("service_start")
-            networkAvailableMonitor.edges.collect { at -> if (at > 0L) telegramReporter.drainOutbox("network") }
-        }
-        // The power-off report: keeps the helper daemon armed while the car is on (it sends the
-        // report itself at the power-off, when this process is already killed).
-        serviceScope.launch { powerOffArmer.run() }
-        // A log recording that ends for good goes to the bot when the user asked for it (#324).
-        serviceScope.launch { logTelegramSender.run() }
+        // The power-off wiper raise: keeps the helper daemon armed while the car is on (it raises
+        // the wipers itself at the power-off, when this process is already killed).
+        serviceScope.launch { powerOffWiperArmer.run() }
         // Car type (EV / DM-i hybrid): cache first, then a read round; the poll tick continues it.
         serviceScope.launch { vehicleKindMonitor.onServiceStart(System.currentTimeMillis()) }
         // Car model code (AutoType): read once per process, logged for the DTC descriptions

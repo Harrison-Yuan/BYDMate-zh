@@ -212,7 +212,7 @@ class CostCalculator @Inject constructor(
 
     /**
      * Price per kWh for a trip starting at [ts], by the same rule a saved trip is priced with:
-     * the dashboard counters and the Telegram report put it on the trip under way.
+     * the dashboard counters put it on the trip under way.
      */
     suspend fun tripRateAt(ts: Long): Double {
         val period = schedule().periodAt(ts) ?: return settingsRepository.getHomeTariff()

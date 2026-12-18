@@ -173,8 +173,8 @@ object ConfirmOverlayManager {
                 Column(
                     modifier = Modifier
                         .width(640.dp)
-                        .background(colors.cardSurface, RoundedCornerShape(16.dp))
-                        .border(1.5.dp, colors.cardBorder, RoundedCornerShape(16.dp))
+                        .background(colors.cardSurface, RoundedCornerShape(20.dp))
+                        .border(1.5.dp, colors.cardBorder, RoundedCornerShape(20.dp))
                         .padding(24.dp),
                 ) {
                     // The name and the actions scroll within a capped height and take only what the
@@ -211,7 +211,7 @@ object ConfirmOverlayManager {
                             Modifier
                                 .fillMaxWidth(left.toFloat() / seconds)
                                 .fillMaxHeight()
-                                .background(colors.accentGreen)
+                                .background(colors.brand)
                         )
                     }
                     Spacer(Modifier.height(10.dp))
@@ -230,7 +230,7 @@ object ConfirmOverlayManager {
                         Button(
                             onClick = { dismiss("cancel") },
                             modifier = Modifier.weight(1f).heightIn(min = 64.dp),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colors.socRed,
                                 contentColor = colors.onDanger,
@@ -241,10 +241,10 @@ object ConfirmOverlayManager {
                         Button(
                             onClick = { dismiss("confirm") },
                             modifier = Modifier.weight(1f).heightIn(min = 64.dp),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.accentGreen,
-                                contentColor = colors.onAccent,
+                                containerColor = colors.brandStrong,
+                                contentColor = colors.onBrand,
                             ),
                         ) {
                             Text(runLabel, fontSize = 20.sp, fontWeight = FontWeight.Bold)

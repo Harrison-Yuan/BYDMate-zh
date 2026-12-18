@@ -73,7 +73,7 @@ internal fun ModelSelectionCard(state: SettingsUiState, viewModel: SettingsViewM
     }
     val primaryId = state.primaryConn.ifBlank { LlmConnectionResolver.ID_OPENROUTER }
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -151,7 +151,7 @@ private fun ConnDropdown(
         Box {
             OutlinedButton(
                 onClick = { expanded = true },
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(selectedLabel, fontSize = 13.sp, maxLines = 1)
@@ -178,7 +178,7 @@ internal fun SearchStatusCard(state: SettingsUiState) {
     val source = if (nativeSearchOk) stringResource(R.string.settings_search_source_native)
         else stringResource(R.string.settings_search_source_none)
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -208,7 +208,7 @@ internal fun CustomModelPickerDialog(
     ) {
         ScaledDialogContent {
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                 modifier = Modifier
                     .fillMaxWidth(0.6f)
@@ -238,16 +238,16 @@ internal fun CustomModelPickerDialog(
                                         .heightIn(min = 48.dp)
                                         .clickable { onSelect(id) }
                                         .background(
-                                            if (id == selectedId) colors.accentGreen.copy(alpha = 0.15f)
+                                            if (id == selectedId) colors.brand.copy(alpha = 0.15f)
                                             else Color.Transparent,
-                                            RoundedCornerShape(8.dp)
+                                            RoundedCornerShape(12.dp)
                                         )
                                         .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
                                         id,
-                                        color = if (id == selectedId) colors.accentGreen else colors.textPrimary,
+                                        color = if (id == selectedId) colors.brand else colors.textPrimary,
                                         fontSize = 13.sp,
                                         maxLines = 1
                                     )
@@ -299,7 +299,7 @@ internal fun ModelPickerDialog(
     ) {
         ScaledDialogContent {
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                 modifier = Modifier
                     .fillMaxWidth(0.6f)
@@ -319,15 +319,15 @@ internal fun ModelPickerDialog(
                         label = { Text(stringResource(R.string.settings_model_picker_search_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = colors.textPrimary,
                             unfocusedTextColor = colors.textPrimary,
-                            focusedBorderColor = colors.accentGreen,
+                            focusedBorderColor = colors.brand,
                             unfocusedBorderColor = colors.cardBorder,
-                            focusedLabelColor = colors.accentGreen,
+                            focusedLabelColor = colors.brand,
                             unfocusedLabelColor = colors.textSecondary,
-                            cursorColor = colors.accentGreen
+                            cursorColor = colors.brand
                         )
                     )
 
@@ -357,9 +357,9 @@ internal fun ModelPickerDialog(
                                         .heightIn(min = 48.dp)
                                         .clickable { onSelect(model) }
                                         .background(
-                                            if (model.id == selectedId) colors.accentGreen.copy(alpha = 0.15f)
+                                            if (model.id == selectedId) colors.brand.copy(alpha = 0.15f)
                                             else Color.Transparent,
-                                            RoundedCornerShape(8.dp)
+                                            RoundedCornerShape(12.dp)
                                         )
                                         .padding(horizontal = 12.dp, vertical = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -368,7 +368,7 @@ internal fun ModelPickerDialog(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             model.name,
-                                            color = if (model.id == selectedId) colors.accentGreen else colors.textPrimary,
+                                            color = if (model.id == selectedId) colors.brand else colors.textPrimary,
                                             fontSize = 13.sp,
                                             maxLines = 1
                                         )

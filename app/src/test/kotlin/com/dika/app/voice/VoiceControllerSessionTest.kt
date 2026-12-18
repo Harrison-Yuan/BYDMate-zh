@@ -210,18 +210,6 @@ class VoiceControllerSessionTest {
         awaitVerify { verify(exactly = 1) { downloads.updateOutdatedTts() } }
     }
 
-    @Test fun `ptt session start triggers russian asr migration`() {
-        val fakeAsr = FakeContinuousAsr(ready = true)
-        val controller = makeController(fakeAsr, mockk(relaxed = true))
-        val downloads = mockk<VoiceModelDownloads>(relaxed = true)
-        controller.injectVoiceModelDownloads(downloads)
-
-        controller.onPttPressed()
-        awaitTrue { controller.listening.value }
-
-        awaitVerify { verify(exactly = 1) { downloads.migrateRussianAsr() } }
-    }
-
     @Test fun `ptt session start stops any pending voice sample`() {
         val fakeAsr = FakeContinuousAsr(ready = true)
         val controller = makeController(fakeAsr, mockk(relaxed = true))

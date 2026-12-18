@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.dika.app.camera.BlindSpotPreferences
 import com.dika.app.data.autoservice.AdbRestorePreferencesImpl
 import com.dika.app.data.local.database.AppDatabase
+import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.util.AppStrings
 import com.dika.app.voice.AutoVoiceDuck
 import com.dika.app.hud.HudController
@@ -96,7 +97,7 @@ class BackupManagerExportTest {
             }
             assertEquals("live", BackupFixtures.setting(db, "currency"))
             assertEquals("live", BackupFixtures.setting(db, "trip1_reset_ts"))
-            assertEquals(BackupFixtures.TOKEN, BackupFixtures.setting(db, "tg_backup_token"))
+            assertEquals(BackupFixtures.TOKEN, BackupFixtures.setting(db, SettingsRepository.KEY_WEBHOOK_SECRET))
             assertNull(BackupFixtures.setting(db, "last_known_soc"))
         }
         // The live database keeps its runtime state: only the copy is trimmed.
@@ -123,7 +124,7 @@ class BackupManagerExportTest {
             }
             assertEquals("live", BackupFixtures.setting(db, "trip1_reset_ts"))
             assertNull(BackupFixtures.setting(db, "currency"))
-            assertNull(BackupFixtures.setting(db, "tg_backup_token"))
+            assertNull(BackupFixtures.setting(db, SettingsRepository.KEY_WEBHOOK_SECRET))
             assertNull(BackupFixtures.setting(db, "last_known_soc"))
         }
     }
@@ -138,7 +139,7 @@ class BackupManagerExportTest {
             for (table in BackupParts.TABLES_TABLES + BackupParts.SETTINGS_TABLES) {
                 assertEquals(table, 0, BackupFixtures.count(db, table))
             }
-            assertEquals(BackupFixtures.TOKEN, BackupFixtures.setting(db, "tg_backup_token"))
+            assertEquals(BackupFixtures.TOKEN, BackupFixtures.setting(db, SettingsRepository.KEY_WEBHOOK_SECRET))
             assertNull(BackupFixtures.setting(db, "currency"))
             assertNull(BackupFixtures.setting(db, "trip1_reset_ts"))
         }

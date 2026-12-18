@@ -525,7 +525,7 @@ class LogRecorder internal constructor(
             "DtcScan:*",
             // Tyre-sensor IDs window: reads, writes, plans, set changes (the daemon logs under DtcScan).
             "Tpms:*",
-            // Block firmware check: taps, start, saved check per block, head-unit build, telegram (the daemon logs under DtcScan).
+            // Block firmware check: taps, start, saved check per block, head-unit build (the daemon logs under DtcScan).
             "EcuFw:*",
             // Fault-code texts: which description tables were loaded for which car type.
             "DtcDesc:*", "CarAutoType:*",
@@ -573,10 +573,10 @@ class LogRecorder internal constructor(
             "CarLanAddressSource:*", "LlmConnectionMigration:*", "VoiceModelDownloads:*",
             // Drive mode switch: one line per attempt (flag, target before/after, speed, verdict).
             "DriveModeChannel:*",
-            // Telegram reports: build (items taken / skipped, length), send, outbox add/drain/drop.
-            "TgReport:*",
-            // Power-off report in the helper daemon: arm, power off/on, send attempts, outcome.
+            // Power-off listener in the helper daemon: registration, power off/on.
             "OffReport:*",
+            // Power-off wiper: the app's arm/disarm loop and the daemon's raise (both share the tag).
+            "OffWiper:*",
             // Agent tools (where_am_i steps, failed weather requests) and the two Overpass
             // clients behind where_am_i and find_chargers (per-server failures and answers).
             "AgentTools:*", "SettlementSearch:*", "ChargerSearchClient:*",

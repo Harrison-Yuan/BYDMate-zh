@@ -73,7 +73,7 @@ class VoiceSamplesTest {
     fun `assetPath maps known sources to ogg paths and returns null for minimax or unknown`() {
         assertNull(VoiceSamples.assetPath("minimax", "x", VoiceLanguage.RU))
         assertNull(VoiceSamples.assetPath("garbage", "x", VoiceLanguage.RU))
-        assertEquals("voice_samples/offline/dmitri.ogg", VoiceSamples.assetPath("offline", "dmitri", VoiceLanguage.RU))
+        assertEquals("voice_samples/offline/mark.ogg", VoiceSamples.assetPath("offline", "mark", VoiceLanguage.RU))
         assertEquals(
             "voice_samples/seed/multi_male_pavel_v3_uranus_bigtts.ogg",
             VoiceSamples.assetPath("seed", "multi_male_pavel_v3_uranus_bigtts", VoiceLanguage.RU),
@@ -119,13 +119,13 @@ class VoiceSamplesTest {
     fun `stop before executor runs decode prevents playPcm`() {
         val afd = mockk<AssetFileDescriptor>(relaxed = true)
         val assets = mockk<AssetManager> {
-            every { openFd("voice_samples/offline/dmitri.ogg") } returns afd
+            every { openFd("voice_samples/offline/mark.ogg") } returns afd
         }
         val ttsEngine = mockk<TtsEngine>(relaxed = true)
         val executor = QueuedExecutor()
         val samples = AssetVoiceSamples(assets, ttsEngine, executor)
 
-        assertTrue(samples.play(TtsRouter.OFFLINE, "dmitri", VoiceLanguage.RU))
+        assertTrue(samples.play(TtsRouter.OFFLINE, "mark", VoiceLanguage.RU))
         assertEquals(1, executor.tasks.size)
 
         samples.stop()

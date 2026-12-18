@@ -2846,8 +2846,6 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
                 "оба приложения должны быть разными (действие ${err.index})"
             is ActionValidationError.SplitScreenInvalidSide ->
                 "неверная сторона split_screen (действие ${err.index})"
-            is ActionValidationError.TelegramReportEmpty ->
-                "в отчёте в Telegram не выбран ни один пункт (действие ${err.index})"
             is ActionValidationError.DelayInvalid ->
                 "длительность паузы вне 0..${ActionDispatcher.MAX_DELAY_MS} мс (действие ${err.index})"
         }

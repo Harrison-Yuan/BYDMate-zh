@@ -1,4 +1,4 @@
-@file:Suppress("TooManyFunctions") // Design System v5 base component library (11 composable primitives)
+@file:Suppress("TooManyFunctions") // Website-aligned base component library (11 composable primitives)
 
 package com.dika.app.ui.components
 
@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -65,15 +66,17 @@ import androidx.compose.ui.unit.dp
 import com.dika.app.R
 import com.dika.app.ui.theme.BydTheme
 import com.dika.app.ui.theme.ScaledDialogContent
+import com.dika.app.ui.theme.brandBrush
 
 private val TouchTargetMin = 48.dp
 private val PrimaryCtaHeight = 52.dp
 private val CloseHitbox = 56.dp
 private val CloseCircle = 48.dp
 private val IconSize = 24.dp
-private val RadiusCard = 12.dp
-private val RadiusField = 10.dp
-private val RadiusPill = 99.dp
+// 官网设计标准：Apple-like 大圆角卡片、胶囊按钮
+private val RadiusCard = 20.dp
+private val RadiusField = 14.dp
+private val RadiusPill = 999.dp
 private const val LARGE_FONT_SCALE = 1.25f
 
 /**
@@ -230,7 +233,7 @@ fun BydModalHeader(
 }
 
 /**
- * Primary CTA button (52 dp minimum height) using contrast-verified accent/danger ink tokens.
+ * Primary CTA button (52 dp minimum height): 官网风格的胶囊渐变按钮（靛蓝 → 蓝 → 紫）。
  */
 @Composable
 fun BydPrimaryButton(
@@ -242,44 +245,50 @@ fun BydPrimaryButton(
     destructive: Boolean = false,
 ) {
     val colors = BydTheme.colors
-    val container = if (destructive) colors.socRed else colors.accentGreen
-    val content = if (destructive) colors.onDanger else colors.onAccent
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(RadiusCard),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = container,
-            contentColor = content,
-            disabledContainerColor = container.copy(alpha = 0.35f),
-            disabledContentColor = content.copy(alpha = 0.65f),
-        ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    val shape = RoundedCornerShape(RadiusPill)
+    val containerBrush = if (destructive) {
+        SolidColor(colors.socRed)
+    } else {
+        colors.brandBrush()
+    }
+    val content = if (destructive) colors.onDanger else colors.onBrand
+    Box(
         modifier = modifier
             .heightIn(min = PrimaryCtaHeight)
-            .semantics { role = Role.Button },
+            .alpha(if (enabled) 1f else 0.4f)
+            .clip(shape)
+            .background(containerBrush, shape)
+            .semantics { role = Role.Button }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .size(IconSize),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(IconSize),
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
+                color = content,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
 /**
- * Secondary outlined button (>= 48 dp minimum height) on elevated surface.
+ * Secondary ghost button (>= 48 dp minimum height): 透明底 + 细描边，对齐官网 .btn-ghost。
  */
 @Composable
 fun BydSecondaryButton(
@@ -293,15 +302,15 @@ fun BydSecondaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(RadiusCard),
+        shape = RoundedCornerShape(RadiusPill),
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.cardSurfaceElevated,
+            containerColor = Color.Transparent,
             contentColor = colors.textPrimary,
-            disabledContainerColor = colors.cardSurfaceElevated.copy(alpha = 0.5f),
+            disabledContainerColor = Color.Transparent,
             disabledContentColor = colors.textMuted,
         ),
         border = BorderStroke(1.dp, colors.cardBorder),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
         modifier = modifier
             .heightIn(min = TouchTargetMin)
             .semantics { role = Role.Button },
@@ -326,7 +335,7 @@ fun BydSecondaryButton(
 }
 
 /**
- * Single-select pill chip (>= 48 dp height) with WCAG-verified [BydColors.onAccent] contrast when selected.
+ * Single-select pill chip (>= 48 dp height): 选中态为官网 tab 的半透明靛蓝玻璃样式。
  */
 @Composable
 fun BydSegmentedChip(
@@ -339,9 +348,9 @@ fun BydSegmentedChip(
 ) {
     val colors = BydTheme.colors
     val shape = RoundedCornerShape(RadiusPill)
-    val bg = if (selected) colors.accentGreen else colors.cardSurfaceElevated
-    val fg = if (selected) colors.onAccent else colors.textSecondary
-    val borderColor = if (selected) colors.accentGreen else colors.cardBorder
+    val bg = if (selected) colors.brandBg else Color.Transparent
+    val fg = if (selected) colors.brand else colors.textSecondary
+    val borderColor = if (selected) colors.brandBorder else colors.cardBorder
 
     Surface(
         shape = shape,
@@ -422,7 +431,7 @@ fun <T> BydDropdownField(
                     .alpha(if (enabled) 1f else 0.45f)
                     .clip(shape)
                     .background(colors.cardSurface)
-                    .border(1.dp, if (expanded) colors.accentGreen else colors.cardBorder, shape)
+                    .border(1.dp, if (expanded) colors.brand else colors.cardBorder, shape)
                     .semantics(mergeDescendants = true) {
                         role = Role.DropdownList
                         contentDescription = accessibilityLabel
@@ -464,7 +473,7 @@ fun <T> BydDropdownField(
                                 Text(
                                     text = optionLabel(item),
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = if (selectedItem) colors.accentGreen else colors.textPrimary,
+                                    color = if (selectedItem) colors.brand else colors.textPrimary,
                                     fontWeight = if (selectedItem) FontWeight.SemiBold else FontWeight.Normal,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -476,7 +485,7 @@ fun <T> BydDropdownField(
                             },
                             modifier = Modifier
                                 .heightIn(min = TouchTargetMin)
-                                .background(if (selectedItem) colors.accentGreenBg else Color.Transparent),
+                                .background(if (selectedItem) colors.brandBg else Color.Transparent),
                         )
                     }
                 }
@@ -578,7 +587,7 @@ fun SummaryTile(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (accentValue) colors.accentGreen else colors.textPrimary,
+                color = if (accentValue) colors.brand else colors.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -596,7 +605,7 @@ fun SummaryTile(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = colors.accentGreen,
+                    color = colors.brand,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 4.dp),
@@ -715,8 +724,8 @@ fun OptionCardGrid(
             ) {
                 rowItems.forEach { item ->
                     val isSelected = item.id == selectedId
-                    val bg = if (isSelected) colors.accentGreenBg else colors.cardSurfaceElevated
-                    val border = if (isSelected) colors.accentGreenBorder else colors.cardBorder
+                    val bg = if (isSelected) colors.brandBg else colors.cardSurfaceElevated
+                    val border = if (isSelected) colors.brandBorder else colors.cardBorder
                     val borderWidth = if (isSelected) 1.5.dp else 1.dp
 
                     Surface(
@@ -746,14 +755,14 @@ fun OptionCardGrid(
                                     Icon(
                                         imageVector = item.icon,
                                         contentDescription = null,
-                                        tint = if (isSelected) colors.accentGreen else colors.textSecondary,
+                                        tint = if (isSelected) colors.brand else colors.textSecondary,
                                         modifier = Modifier.size(IconSize),
                                     )
                                 }
                                 Text(
                                     text = item.title,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = if (isSelected) colors.accentGreen else colors.textPrimary,
+                                    color = if (isSelected) colors.brand else colors.textPrimary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
@@ -762,13 +771,13 @@ fun OptionCardGrid(
                                     Text(
                                         text = item.badge,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSelected) colors.accentGreen else colors.textSecondary,
+                                        color = if (isSelected) colors.brand else colors.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier
                                             .border(
                                                 1.dp,
-                                                if (isSelected) colors.accentGreenBorder else colors.cardBorder,
+                                                if (isSelected) colors.brandBorder else colors.cardBorder,
                                                 RoundedCornerShape(RadiusPill),
                                             )
                                             .padding(horizontal = 8.dp, vertical = 2.dp),

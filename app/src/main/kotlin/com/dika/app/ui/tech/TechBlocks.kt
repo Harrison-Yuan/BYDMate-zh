@@ -88,7 +88,7 @@ internal fun TechSectionHeaderRow(
     val rowModifier = if (hintKey != null) {
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button, onClickLabel = hintActionLabel) { onHint(hintKey) }
             .padding(vertical = 3.dp)
     } else {
@@ -141,7 +141,7 @@ internal fun TechRow(
     val rowModifier = if (hintKey != null) {
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button, onClickLabel = hintActionLabel) { onHint(hintKey) }
             .padding(vertical = 4.dp)
     } else {
@@ -267,7 +267,7 @@ private fun TempBar(temp: Int?) {
     val color = when (temp?.let { TechPanelVisuals.tempZone(it) }) {
         TechPanelVisuals.TempZone.HOT -> colors.socRed
         TechPanelVisuals.TempZone.WARM -> colors.socYellow
-        else -> colors.accentGreen
+        else -> colors.brand
     }
     Box(
         modifier = Modifier

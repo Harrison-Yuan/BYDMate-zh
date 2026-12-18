@@ -100,7 +100,7 @@ private fun ThemeModeCard(
     val colors = BydTheme.colors
     SectionHeader(text = stringResource(R.string.settings_theme_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -182,7 +182,7 @@ private fun DashboardCarTextPickerCard(
 
     SectionHeader(text = stringResource(R.string.settings_car_visual_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -246,7 +246,7 @@ private fun DashboardCarTextPickerCard(
                 ) {
                     Text(
                         text = stringResource(R.string.settings_car_custom_photo_saved),
-                        color = colors.accentGreen,
+                        color = colors.brand,
                         fontSize = 13.sp,
                         modifier = Modifier.weight(1f),
                     )
@@ -278,7 +278,7 @@ private fun AppearanceLanguageCard(
     val langCodes = APP_LANGUAGES.map { it.first }
     val langLabels = APP_LANGUAGES.map { it.second }
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -309,7 +309,7 @@ private fun AppearanceFontScaleCard(
         stringResource(R.string.settings_font_scale_xlarge),
     )
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -336,7 +336,7 @@ private fun AppearanceUnitsCard(
     val colors = BydTheme.colors
     SectionHeader(text = stringResource(R.string.settings_app_units_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {

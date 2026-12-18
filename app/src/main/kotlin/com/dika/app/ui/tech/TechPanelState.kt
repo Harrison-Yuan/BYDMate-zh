@@ -9,7 +9,6 @@ import com.dika.app.data.dtc.DtcParser
 import com.dika.app.data.dtc.DtcScanPhase
 import com.dika.app.data.dtc.DtcScanState
 import com.dika.app.data.dtc.DtcScanSummary
-import com.dika.app.data.dtc.DtcSendResult
 import com.dika.app.data.dtc.FirmwarePhase
 import com.dika.app.data.dtc.FirmwareUiState
 import com.dika.app.data.nativestack.VehicleKind
@@ -123,11 +122,6 @@ data class TechPanelUiState(
     /** Descriptions of [dtcSummary]'s codes that have one, by model + block + code. */
     val dtcDescriptions: Map<DtcFound, DtcDescription> = emptyMap(),
     val dtcDialogOpen: Boolean = false,
-    /** «Отправить в Telegram» shows only with a bot bound; read when the dialog opens. */
-    val dtcTelegramReady: Boolean = false,
-    val dtcSending: Boolean = false,
-    /** Result of the last send from the open dialog, null until one is made. */
-    val dtcSendResult: DtcSendResult? = null,
     /** The last erase of this process: progress, then a result per block. */
     val dtcErase: DtcEraseState? = null,
     /** When the last erase whose outcome is unknown ended, epoch ms. */
@@ -223,7 +217,7 @@ data class TechPanelUiState(
             batteryPowerW / (batteryCapacityKwh * 10.0)
         } else null
 
-    /** Min to max next to the average, as in the Telegram report: only when both are known and differ. */
+    /** Min to max next to the average: only when both are known and differ. */
     val batTempRange: Pair<Int, Int>?
         get() {
             if (batTemp == null) return null

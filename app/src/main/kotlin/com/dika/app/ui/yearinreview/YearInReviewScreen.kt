@@ -26,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.QrCode2
@@ -48,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,14 +72,15 @@ import com.dika.app.ui.components.BydModalHeader
 import com.dika.app.ui.components.BydSecondaryButton
 import com.dika.app.ui.components.QrCode
 import com.dika.app.ui.theme.BydTheme
+import com.dika.app.ui.theme.bydScreenBackground
 
 private const val LANDSCAPE_MIN_WIDTH_DP = 720
 private const val CARD_ASPECT_RATIO = 9f / 16f
 
 /**
  * Full-screen 2026 Year-in-Review card preview and export screen.
- * Displays the live 9:16 collectible card alongside three share actions
- * (local Wi-Fi QR, Telegram bot, and local Downloads export).
+ * Displays the live 9:16 collectible card alongside two share actions
+ * (local Wi-Fi QR and local Downloads export).
  */
 @Composable
 fun YearInReviewScreen(
@@ -107,7 +106,7 @@ fun YearInReviewScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+                .bydScreenBackground()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             YearInReviewHeader(onBack = onBack)
@@ -119,7 +118,7 @@ fun YearInReviewScreen(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(color = colors.accentGreen)
+                        CircularProgressIndicator(color = colors.brand)
                     }
                 }
                 state.loadFailed -> {
@@ -138,7 +137,6 @@ fun YearInReviewScreen(
                     YearInReviewContent(
                         state = state,
                         onOpenQrShare = viewModel::openQrShare,
-                        onSendToTelegram = viewModel::sendToTelegram,
                         onSaveLocally = viewModel::saveLocally,
                         onDismissStatus = viewModel::dismissStatusMessage,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -186,7 +184,7 @@ private fun YearInReviewMessageCard(message: String, modifier: Modifier = Modifi
         contentAlignment = Alignment.Center,
     ) {
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
             border = BorderStroke(1.dp, colors.cardBorder),
             modifier = Modifier.widthIn(max = 460.dp),
@@ -207,7 +205,6 @@ private fun YearInReviewMessageCard(message: String, modifier: Modifier = Modifi
 private fun YearInReviewContent(
     state: YearInReviewUiState,
     onOpenQrShare: () -> Unit,
-    onSendToTelegram: () -> Unit,
     onSaveLocally: () -> Unit,
     onDismissStatus: () -> Unit,
     modifier: Modifier = Modifier,
@@ -240,7 +237,6 @@ private fun YearInReviewContent(
                 YearInReviewControls(
                     state = state,
                     onOpenQrShare = onOpenQrShare,
-                    onSendToTelegram = onSendToTelegram,
                     onSaveLocally = onSaveLocally,
                     onDismissStatus = onDismissStatus,
                 )
@@ -266,7 +262,6 @@ private fun YearInReviewContent(
                 YearInReviewControls(
                     state = state,
                     onOpenQrShare = onOpenQrShare,
-                    onSendToTelegram = onSendToTelegram,
                     onSaveLocally = onSaveLocally,
                     onDismissStatus = onDismissStatus,
                 )
@@ -298,7 +293,7 @@ private fun YearInReviewPreviewFrame(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            CircularProgressIndicator(color = colors.accentGreen)
+            CircularProgressIndicator(color = colors.brand)
         }
     }
 }
@@ -307,7 +302,6 @@ private fun YearInReviewPreviewFrame(
 private fun YearInReviewControls(
     state: YearInReviewUiState,
     onOpenQrShare: () -> Unit,
-    onSendToTelegram: () -> Unit,
     onSaveLocally: () -> Unit,
     onDismissStatus: () -> Unit,
 ) {
@@ -319,22 +313,6 @@ private fun YearInReviewControls(
         enabled = state.previewBitmap != null,
         busy = false,
         onClick = onOpenQrShare,
-    )
-
-    ShareActionTile(
-        title = stringResource(R.string.yir_action_telegram),
-        subtitle = stringResource(
-            if (state.telegramConfigured) {
-                R.string.yir_action_telegram_sub
-            } else {
-                R.string.yir_action_telegram_unconfigured
-            },
-        ),
-        icon = Icons.AutoMirrored.Outlined.Send,
-        primary = false,
-        enabled = state.telegramConfigured && !state.sendingTelegram && state.previewBitmap != null,
-        busy = state.sendingTelegram,
-        onClick = onSendToTelegram,
     )
 
     ShareActionTile(
@@ -367,10 +345,10 @@ private fun ShareActionTile(
 ) {
     val colors = BydTheme.colors
     val shape = RoundedCornerShape(14.dp)
-    val containerColor = if (primary) colors.accentGreen else colors.cardSurfaceElevated
-    val titleColor = if (primary) colors.onAccent else colors.textPrimary
-    val subtitleColor = if (primary) colors.onAccent.copy(alpha = 0.8f) else colors.textSecondary
-    val iconTint = if (primary) colors.onAccent else colors.accentGreen
+    val containerColor = if (primary) colors.brandStrong else colors.cardSurfaceElevated
+    val titleColor = if (primary) colors.onBrand else colors.textPrimary
+    val subtitleColor = if (primary) colors.onBrand.copy(alpha = 0.8f) else colors.textSecondary
+    val iconTint = if (primary) colors.onBrand else colors.brand
     val border = if (primary) null else BorderStroke(1.dp, colors.cardBorder)
 
     Surface(
@@ -436,9 +414,9 @@ private fun StatusMessageBanner(
 ) {
     val colors = BydTheme.colors
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = colors.accentGreenBg,
-        border = BorderStroke(1.dp, colors.accentGreenBorder),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.brandBg,
+        border = BorderStroke(1.dp, colors.brandBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -506,7 +484,7 @@ private fun YearInReviewQrDialog(
             ) {
                 Text(
                     text = stringResource(R.string.trip_detail_close),
-                    color = colors.accentGreen,
+                    color = colors.brand,
                 )
             }
         },
@@ -556,7 +534,7 @@ private fun YearInReviewQrDialogBody(session: YearInReviewQrState) {
                     -> R.string.settings_log_qr_timeout
                 }
                 val reasonColor: Color = if (session.endedReason == LogDownloadEndReason.DOWNLOADED) {
-                    colors.accentGreen
+                    colors.brand
                 } else {
                     colors.textSecondary
                 }
@@ -579,7 +557,7 @@ private fun YearInReviewQrDialogBody(session: YearInReviewQrState) {
                     text = session.url,
                     modifier = Modifier
                         .size(220.dp)
-                        .border(1.dp, colors.cardBorder, RoundedCornerShape(12.dp)),
+                        .border(1.dp, colors.cardBorder, RoundedCornerShape(18.dp)),
                 )
                 Text(
                     text = session.url,
@@ -589,13 +567,13 @@ private fun YearInReviewQrDialogBody(session: YearInReviewQrState) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(colors.cardSurfaceElevated, RoundedCornerShape(8.dp))
+                        .background(colors.cardSurfaceElevated, RoundedCornerShape(12.dp))
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                 )
             }
             else -> {
                 CircularProgressIndicator(
-                    color = colors.accentGreen,
+                    color = colors.brand,
                     modifier = Modifier.size(32.dp),
                 )
             }

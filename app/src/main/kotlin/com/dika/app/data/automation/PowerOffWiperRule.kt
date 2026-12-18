@@ -8,7 +8,7 @@ import javax.inject.Singleton
  * so a rule with it never fires in the app: the helper daemon, which outlives the power-off,
  * raises the wipers itself (helper/offreport/OffWiper). The engine only says, while the car is on,
  * whether an enabled rule wants that now ([wanted]: its other conditions hold); the power-off loop
- * (PowerOffArmer) keeps the daemon armed or disarmed to match. The one action it can carry is the
+ * (PowerOffWiperArmer) keeps the daemon armed or disarmed to match. The one action it can carry is the
  * wiper raise: nothing else can run without the app.
  */
 @Singleton

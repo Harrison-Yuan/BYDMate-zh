@@ -538,7 +538,7 @@ private fun TyreCar(tints: List<WheelTint>, tile: @Composable (Int) -> Unit) {
 @Composable
 private fun WheelTile(bar: Color, outline: Color?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val colors = BydTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = modifier
             .widthIn(min = TILE_MIN_WIDTH)
@@ -601,7 +601,7 @@ private fun BatteryIcon(color: Color) {
 @Composable
 private fun HintBanner(text: String) {
     val colors = BydTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -679,16 +679,16 @@ private fun ColumnScope.RightSide(
                         .padding(top = 12.dp)
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable { cb.onAgree(!agreed) },
                 ) {
                     Checkbox(
                         checked = agreed,
                         onCheckedChange = null,
                         colors = CheckboxDefaults.colors(
-                            checkedColor = colors.accentGreen,
+                            checkedColor = colors.brandStrong,
                             uncheckedColor = colors.textMuted,
-                            checkmarkColor = colors.onAccent,
+                            checkmarkColor = colors.onBrand,
                         ),
                     )
                     Text(
@@ -882,7 +882,7 @@ private fun ColumnScope.ResultSide(ctx: TyreCtx, result: TpmsStatus?, writing: B
             writing -> {
                 TyreHeader(stringResource(R.string.tyre_hd_writing))
                 Text(stringResource(R.string.tyre_writing), color = colors.textPrimary, fontSize = 15.sp)
-                LinearProgressIndicator(color = colors.accentGreen, trackColor = colors.cardBorder, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
+                LinearProgressIndicator(color = colors.brand, trackColor = colors.cardBorder, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
             }
             result == null -> {
                 // The start was refused before anything went to the car.
@@ -969,13 +969,13 @@ private fun BlockLine(ctx: TyreCtx) {
 @Composable
 private fun IdField(value: String, bad: Boolean, modifier: Modifier, onChange: (String) -> Unit) {
     val colors = BydTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     BasicTextField(
         value = value,
         onValueChange = { onChange(it.uppercase().take(ID_INPUT_MAX)) },
         singleLine = true,
         textStyle = TextStyle(color = colors.textPrimary, fontSize = 17.sp, fontFamily = FontFamily.Monospace, letterSpacing = 0.5.sp),
-        cursorBrush = SolidColor(colors.accentGreen),
+        cursorBrush = SolidColor(colors.brand),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Characters,
             keyboardType = KeyboardType.Ascii,
@@ -1033,14 +1033,14 @@ private fun Buttons(buttons: List<TyreButtonSpec>) {
 private fun TyreButton(spec: TyreButtonSpec, modifier: Modifier) {
     val colors = BydTheme.colors
     val color = when (spec.kind) {
-        TyreButtonKind.PRIMARY -> colors.accentGreen
+        TyreButtonKind.PRIMARY -> colors.brand
         TyreButtonKind.WARN -> colors.socYellow
         TyreButtonKind.NEUTRAL -> colors.textPrimary
     }
     OutlinedButton(
         onClick = spec.onClick,
         enabled = spec.enabled,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         border = BorderStroke(
             1.dp,
             if (spec.kind == TyreButtonKind.NEUTRAL) colors.cardBorder else color.copy(alpha = if (spec.enabled) 1f else DISABLED_ALPHA),
@@ -1058,7 +1058,7 @@ private fun TyreButton(spec: TyreButtonSpec, modifier: Modifier) {
 }
 
 private fun Modifier.tyreBox(background: Color, border: Color): Modifier {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(18.dp)
     return background(background, shape).border(1.dp, border, shape).padding(horizontal = 16.dp, vertical = 12.dp)
 }
 

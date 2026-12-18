@@ -103,7 +103,7 @@ The limits are the same for automation, the voice agent and quick voice commands
 | **Theme** | Theme & visual backdrop | Light and Dark themes with automatic Day/Night switching from car display settings and headlights; adaptive left navigation rail; 18 monochrome BYD silhouettes with auto-detect or a custom car photo on Home |
 | **Status** | Status & Monitor | 7-section Settings with search, service readiness traffic light, strictly read-only head-unit resource monitor (CPU/RAM/t°/top processes), QR transfer for keys and recorded logs, built-in What's New and offline User Guide |
 | **Auto** | Autostart | WorkManager, starts on boot |
-| **Backup** | Configuration backup | Trips, charges, settings, and keys in one archive in Download, restore by parts, scheduled auto-save with a copy in your Telegram bot |
+| **Backup** | Configuration backup | Trips, charges, settings, and keys in one archive in Download, restore by parts, scheduled auto-save |
 | **Share** | Automation sharing | A rule saved to a file without phone numbers, contacts, or your places; import someone else's rule with a preview |
 | **Aa** | Text size | Normal, large, or extra large text on the app screens and in the voice agent windows |
 
@@ -166,13 +166,13 @@ Examples:
 |---|-------------|
 | **Triggers** | SOC, speed, temperature, turn signal, gear, doors, windows, sunroof, trunks, tire pressure, drive mode, geofence places, time of day, exact time and a time range with weekdays, steering-wheel key, widget tap, voice phrase, service start, internet available, seat belts and seat occupancy, rain, key fob battery, headlights and ambient light, charging status, climate, and more. Turn signals, gear, doors, windows, trunks, and blind-spot sensors reach the app the moment they happen, not by polling |
 | **Vehicle commands** | Sections in the picker: Windows (all, front, rear, and each one separately), Climate (including airflow direction, recirculation and windshield airflow), Seats, Sunroof (sunroof and shade), Locks, Body (trunks and spoiler), Light (cabin, ambient, DRL, hazard lights, rear logo light, HUD), Mirrors, Drive mode, Fridge. Steering wheel heating and rear seat heating on cars that have them. Battery preheating is not in the picker: add any vehicle command and choose battery preheating in its dropdown |
-| **Other actions** | Besides vehicle commands, the picker has these sections. **Messages**: notification, speak text, ask the agent, send a Telegram report. **Apps**: launch app, close app, Yandex Music, media play and pause, call, route in AMap, open URL. **Screen**: projection to cluster, split screen (start, close, toggle). **System**: sentry mode, Wi-Fi hotspot, center screen off and on, media volume, Back (the system Back button), Home (the car's home screen). **Wait** between actions, up to 24 hours. Vehicle commands, sentry mode, and projection to cluster also have a "Toggle" option. Rules built by the voice agent can also have a YouTube video, it is not in the picker |
+| **Other actions** | Besides vehicle commands, the picker has these sections. **Messages**: notification, speak text, ask the agent. **Apps**: launch app, close app, Yandex Music, media play and pause, call, route in AMap, open URL. **Screen**: projection to cluster, split screen (start, close, toggle). **System**: sentry mode, Wi-Fi hotspot, center screen off and on, media volume, Back (the system Back button), Home (the car's home screen). **Wait** between actions, up to 24 hours. Vehicle commands, sentry mode, and projection to cluster also have a "Toggle" option. Rules built by the voice agent can also have a YouTube video, it is not in the picker |
 | **Edge trigger** | Fires only on a false→true transition (not every 3 seconds) |
 | **Cooldown** | Configurable delay between firings |
 | **Ask before running** | A "Cancel / Run" popup before the action, with no answer in 15 seconds the action is canceled. If drawing over other apps is not allowed, the question comes as a notification and waits 30 seconds |
 | **Safety** | Windows do not open above 120 km/h, the sunroof above 80 km/h, doors do not unlock above 30 km/h, the front trunk opens only while the car is standing still, off-road modes turn on only below 15 km/h. If the speed is unknown, a rule does not run these actions. A rule cannot turn off the power, send a CAN bus command or a shell command. Details in [Safety: Do No Harm](#safety-do-no-harm) |
 | **Log** | Full trigger history with outcomes |
-| **Templates** | 8 ready-made rules for a quick start, two of them about the Telegram report. All are added turned off |
+| **Templates** | 7 ready-made rules for a quick start. All are added turned off |
 | **How many rules** | Up to 50 |
 | **Test run** | A button in the editor: runs all the rule's actions right away, bypassing triggers and cooldown. A single vehicle command has a green arrow icon that runs only that command. The icon checks the speed against the last data from the car; if there is no data or it is stale (the app's service is stopped), the command can go out without a speed check, so press it only while the car is standing still |
 
@@ -851,9 +851,9 @@ This is deliberate: you saw the receipt and the meter, the app did not. Such rec
 
 ---
 
-## Configuration Backup and Telegram Bot
+## Configuration Backup
 
-Everything you set up and collected is saved as one archive. It can bring your data back after a reinstall, move DiKa to another head unit, or just keep a copy in Telegram.
+Everything you set up and collected is saved as one archive. It can bring your data back after a reinstall or move DiKa to another head unit.
 
 Everything is in **Settings → Data & Services → "Configuration"**.
 
@@ -863,8 +863,8 @@ Everything is in **Settings → Data & Services → "Configuration"**.
 2. In the "What to save" window, check the parts you want:
    - **Tables**: trips, charges, statistics.
    - **Car and app settings**: settings, tariffs, automations, places, widget, voice.
-   - **Keys and tokens**: OpenRouter, webhook, Telegram bot. Unchecked by default. Leave them unchecked if you are giving the file to someone else.
-3. Tap **"Save"**. The archive `dika_backup_<date>.zip` appears in the Download folder. If a Telegram bot is connected, a copy goes there too.
+   - **Keys and tokens**: OpenRouter, webhook. Unchecked by default. Leave them unchecked if you are giving the file to someone else.
+3. Tap **"Save"**. The archive `dika_backup_<date>.zip` appears in the Download folder.
 4. In the "Saved" window you can tap **"Share"** right away. The archive holds your trip history, so only share it with someone you trust.
 
 ### Restore Configuration
@@ -883,40 +883,7 @@ Everything is in **Settings → Data & Services → "Configuration"**.
 
 A copy is made when the car starts, if more than the chosen interval has passed since the last one. "Daily" means: at the first start of the day, once 24 hours have passed since the last copy. Download keeps the 5 most recent automatic copies, older ones are deleted. Archives saved with the manual button are left alone.
 
-If a Telegram bot is connected, every copy is sent to your chat with the bot. If sending fails because of the network, the app retries later. Under the line you can see the time of the last copy and the outcome: sent to Telegram, saved locally, or an error.
-
-### How to Connect a Telegram Bot
-
-You need your own bot: copies arrive only in your chat with the bot or in your group where you added it.
-
-1. In Telegram, open **@BotFather**, send it `/newbot`, and pick a name and address for the bot. BotFather sends back a token, a long string like `123456789:AA...`.
-2. In DiKa open **Settings → Data & Services**, the **"Telegram bot"** block. Paste the token into the "Bot token" field (or transfer it from your phone via QR code) and tap **"Check"**.
-3. The app shows a short code made of digits. Open the chat with your bot in Telegram and send it this code. You can copy the code with the "Copy code" button. To get reports and copies in a shared chat, for example for everyone who drives the car, add the bot to your private group and send `/start@your_bot CODE` there.
-4. Go back to DiKa and tap **"Check"** again. The bot sends a message to the chat, "DiKa connected. Backups will arrive here.", and the block shows a "Connected" mark with the bot's and chat's name.
-
-Errors show up right under the button: a wrong token, no network, the code has not arrived yet, a file over 50 MB, and others. The "Back" button on the code step returns you to the token, "Disconnect" forgets the bot, and copies stay in Download only.
-
-The archive is not encrypted. The bot and the chat should be yours alone. If the bot is already connected to a webhook or another program, Telegram will not deliver the code message to the app: turn off the webhook.
-
-### Telegram Report When the Car Is Turned Off
-
-The same bot can send a short report every time you turn off the car. Handy for seeing where it is parked, how much charge is left, and whether everything is closed.
-
-It is turned on in the same **"Telegram bot"** block: the **"Report when the car is turned off"** switch. Below it, checkboxes pick what goes into the report:
-
-- **Location on the map**: an "Open on the map" link at the end of the message, pointing at AMap;
-- **Charge** and **Range**, as on the Dashboard;
-- **Odometer**: the car's total distance;
-- **Trip**: kilometers, consumption and driving time of the last trip. Separate checkboxes are **Trip time** (when it started and ended), **Trip energy** (how many kWh were used) and **Trip cost** (at your tariff);
-- **TRIP 1** and **TRIP 2**: the Dashboard counters, each with its own checkbox. A counter that was never reset is marked "all time";
-- **Temperature**: outside and in the cabin;
-- **Battery temperature**: the average battery temperature on its own line, plus the lowest and highest if the car reports them;
-- **What is open**: doors, windows, sunroof, trunk, hood. If everything is closed, the report says so;
-- **Tire pressure**: all four wheels.
-
-The report goes out in the first seconds after you turn the car off, over the car's mobile internet. If there is no connection, it arrives the next time the car is turned on, with a note on when the data was recorded. Reports that waited for the network arrive in order: car turn-off reports first.
-
-The same report can be sent from an automation: the **"Send a Telegram report"** action. It has its own set of items and, if you want, your own text under the title. For example, a rule for "entering the Home zone" can send the charge and what is open.
+Under the line you can see the time of the last copy and the outcome: saved locally, or an error.
 
 ---
 
@@ -1004,7 +971,7 @@ The **"Car"** tab (or Dashboard → tap the battery card) → the **"Diagnostics
 2. Press **"Scan"**. The app asks the modules one by one, and the screen shows how many are done.
 3. A window with the result opens. You can close it and open it again by tapping the list in the card; the car is not asked again.
 
-Wireless ADB debugging has to be active, as for the rest of the car data (see "Install"). The app never scans on its own: not when the car turns on, not on a schedule, not before a Telegram report. Only when you press the button.
+Wireless ADB debugging has to be active, as for the rest of the car data (see "Install"). The app never scans on its own: not when the car turns on, not on a schedule. Only when you press the button.
 
 ### How to read the result
 
@@ -1024,14 +991,10 @@ Wireless ADB debugging has to be active, as for the rest of the car data (see "I
 
 The descriptions are stored inside the app, no internet needed. They come from 54 diagnostic manuals of BYD, Denza and Fangchengbao: about 8,500 distinct codes, with a description for each module.
 
-### Send to yourself in Telegram
-
-The **"Send to Telegram"** button in the window sends the codes with their descriptions to your bot, handy to show a mechanic or forward to a chat. Connect the bot first (see "How to Connect a Telegram Bot"), otherwise the app says "No Telegram bot connected". The app never sends the codes anywhere by itself.
-
 ### Good to know
 
 - **Scanning only reads.** It changes nothing in the car, does not erase faults and does not change module settings. The app sends the modules read requests only.
-- **Faults can be erased, the feature is experimental.** "Erase all" in the window or "erase ›" next to one module. It works only in P and no later than 10 minutes after the scan: if more time has passed, the app asks you to scan again. Before erasing, the app asks for confirmation. Erased codes cannot be brought back, this is the only DiKa action that cannot be undone. The app never erases codes by itself. After the erase the app re-reads the modules and shows the result for each. A fault that is present right now comes back at once while its cause remains. You erase at your own risk; if you are going to a service, send the codes to Telegram first.
+- **Faults can be erased, the feature is experimental.** "Erase all" in the window or "erase ›" next to one module. It works only in P and no later than 10 minutes after the scan: if more time has passed, the app asks you to scan again. Before erasing, the app asks for confirmation. Erased codes cannot be brought back, this is the only DiKa action that cannot be undone. The app never erases codes by itself. After the erase the app re-reads the modules and shows the result for each. A fault that is present right now comes back at once while its cause remains. You erase at your own risk; if you are going to a service, write down or screenshot the codes first.
 - **This is not a repair or a diagnosis.** A code says what a module noticed, not what broke or what to replace. The service decides: show them the codes.
 - **Tested only on Leopard 3** (Fangchengbao Tai 3). On other BYD models the scan may not work and show "Not available on this car", fewer modules may answer, and module names will show as addresses. If you have another model, tell us in an [Issue](https://github.com/AndyShaman/DiKa/issues) what the scan showed and attach a log recording.
 - **Only in P and only on a press.** We chose not to query the car's modules while driving.
@@ -1051,7 +1014,6 @@ Versions and dates of the firmware of all the car's modules. It helps to see wha
 
 - **Read only.** Nothing is written to the modules.
 - **The app does not ask the modules on its own.** It only notices that the head unit firmware was updated, and then the card shows the row **"Head unit updated · check firmware"**.
-- **"Send to Telegram"** sends the result to your bot in one message.
 - Modules that are not in our list of names are shown by address only.
 
 ## Tyre Sensors
@@ -1155,11 +1117,10 @@ autoservice (command writes) ←  AutomationEngine   ←  Rules (Room DB)
 | Online TTS voices | MiniMax (api.minimax.io) / OpenRouter | text of the spoken reply | only if an online voice is chosen |
 | Map in trip details | AMap tile servers | coordinates of the visible map area | when the trip map or the places editor is opened |
 | Update check | GitHub API | nothing about you or the car: a request for the release list, versions are compared on the device. The update file is downloaded from GitHub only with the "Download and install" button | when the app is opened, at most once every 10 minutes; turned off with the "Check for updates" toggle in Settings → Help & About |
-| Internet check | AliDNS 223.5.5.5, DNSPod 119.29.29.29, Quad9 9.9.9.9 (port 53) | nothing, only a connection attempt. 1.1.1.1 and 8.8.8.8 are deliberately not used: BYD's kernel allow-list answers those handshakes even with cellular data switched off, which reports a fake "online" | when the car gets a network; needed for the "internet available" automation trigger and for Telegram reports that waited for the network |
-| Telegram bot | api.telegram.org, your bot | configuration copies with the chosen parts; the report when the car is turned off and reports from automations (with an AMap link, if "Location on the map" is checked); fault codes with the "Send to Telegram" button; the recorded log, if "Send the recorded log to Telegram" is on | only after connecting a bot |
+| Internet check | AliDNS 223.5.5.5, DNSPod 119.29.29.29, Quad9 9.9.9.9 (port 53) | nothing, only a connection attempt. 1.1.1.1 and 8.8.8.8 are deliberately not used: BYD's kernel allow-list answers those handshakes even with cellular data switched off, which reports a fake "online" | when the car gets a network; needed for the "internet available" automation trigger |
 | Telemetry webhook | the URL you enter under Settings → Data & Services → Webhook | the app's own telemetry JSON: SOC, power, voltage and current, battery/cabin/exterior temperatures, climate set point, odometer, tire pressures, charging and parked flags, battery capacity, SoH, kWh of the current charging session, car model; POSTed every 1/8/30 s (driving/charging/parked); coordinates only with a separate toggle | off by default |
 
-Without any keys entered and without a connected bot, these leave the device: the update check (GitHub), map tiles when viewing a trip route, the internet check, and voice model downloads on your button press (github.com). API keys are stored locally in the app's database and are never sent anywhere except the provider itself.
+Without any keys entered, these leave the device: the update check (GitHub), map tiles when viewing a trip route, the internet check, and voice model downloads on your button press (github.com). API keys are stored locally in the app's database and are never sent anywhere except the provider itself.
 
 ---
 
@@ -1233,7 +1194,6 @@ In **Settings** you can change:
 - **Autostart** (Settings → Status & Monitor): DiKa starts together with the car. If autostart stopped working after a firmware update, the "Autostart setting" button opens the system setting where you turn it on.
 - **Reset seat channel** (Settings → Help & About): if seat heating or ventilation does not work after changing cars.
 - **Reset trip source detection** (same place): if trips are not recorded. The app checks again whether the car keeps its own trip database and turns on its own recording if needed.
-- **Send the recorded log to Telegram** (Settings → Data & Services → Telegram): after log recording stops, the file goes to your bot.
 - **Theme, car backdrop, and text size** (Settings → Appearance): Light/Dark/Auto Day/Night theme, 18 BYD silhouettes with auto-detect or a custom Home photo.
 - **User Guide & What's New** (Settings → Help & About): offline searchable guide and version history right on the head unit.
 
@@ -1425,7 +1385,7 @@ Common cases:
 - **[DiPlus](https://www.dilink.cn/)** (迪加) by Van Design: the bridge app to vehicle data, used in early DiKa versions (no longer needed since 3.0.0)
 - Weather data by [Open-Meteo.com](https://open-meteo.com/)
 - **[@klimuts](https://github.com/klimuts)**: pointed out the auto_container mechanism for projecting the navigator to the cluster
-- **@RBGboost**: reverse-engineered the factory HUD's SOME/IP protocol and built the original YandexHUD implementation. The HUD channel DiKa uses today is the one he decoded, and that is his achievement. His guidance reader for a foreign navigator went with that navigator; you can thank him on Telegram: [@RBGboost](https://t.me/RBGboost)
+- **@RBGboost**: reverse-engineered the factory HUD's SOME/IP protocol and built the original YandexHUD implementation. The HUD channel DiKa uses today is the one he decoded, and that is his achievement. His guidance reader for a foreign navigator went with that navigator.
 - **[byd-turnsignal-cameraview](https://github.com/sunlixWhyNotAvailable/byd-turnsignal-cameraview)** by sunlixWhyNotAvailable: open research into the DiLink camera and window interfaces that the turn-signal blind-spot camera feature is built on. The DiKa implementation is written from scratch, but this research saved weeks of reverse engineering, thank you!
 - **[denza-lab](https://github.com/xor777/denza-lab)** by xor777 (MIT licence): the way to read the car modules' fault codes and parse their answers. The manual scan in the "Diagnostics" card is built on his research and code.
 - **[danijar2000](https://github.com/danijar2000)**: fix for 2GIS's projection to the cluster (2GIS used to quit when its task moved to the cluster display)

@@ -2,14 +2,9 @@ package com.dika.app.data.dtc
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TelegramError
-import com.dika.app.data.backup.TelegramSinkException
-import com.dika.app.data.backup.TgBackupConfig
 import com.dika.app.data.loop.TimedSnapshot
 import com.dika.app.data.nativestack.FidAddresses
 import com.dika.app.data.remote.diParsData
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.vehicle.HelperClient
 import com.dika.app.helper.dtc.DtcAddressResult
 import com.dika.app.helper.dtc.DtcEraseResult
@@ -50,8 +45,6 @@ class DtcScanRepositoryTest {
     private val prefs = context.getSharedPreferences("dtc_scan", Context.MODE_PRIVATE)
 
     private val helper = mockk<HelperClient>()
-    private val settings = mockk<SettingsRepository>(relaxed = true)
-    private val sink = mockk<TelegramBackupSink>()
 
     private var startReply: Int? = 0
     private var statuses = ArrayDeque<DtcScanStatus?>()
@@ -65,8 +58,6 @@ class DtcScanRepositoryTest {
         prefs.edit().clear().commit()
         coEvery { helper.dtcScanStart(any(), any()) } answers { startReply }
         coEvery { helper.dtcScanStatus() } answers { statuses.removeFirstOrNull() ?: fallbackStatus }
-        coEvery { sink.sendMessage(any(), any(), any(), any(), any()) } returns Result.success(Unit)
-        coEvery { settings.getTgBackupConfig() } returns TgBackupConfig("tok", 5L, "bot", "chat")
     }
 
     private fun running() = DtcScanStatus(DtcWire.STATE_RUNNING, 5, 18, "", emptyList())
@@ -76,8 +67,6 @@ class DtcScanRepositoryTest {
     private fun repo(scope: TestScope) = DtcScanRepository(
         helper = helper,
         prefs = prefs,
-        settings = settings,
-        sink = sink,
         scope = scope.backgroundScope,
         liveSample = { gear?.let { TimedSnapshot(diParsData().copy(gear = it), 100_000L - sampleAgeMs) } },
         serviceRunning = { true },
@@ -240,42 +229,6 @@ class DtcScanRepositoryTest {
     @Test fun `corrupt saved json reads as no scan`() = runTest {
         prefs.edit().putString("last", "{not json").commit()
         assertNull(repo(this).last.value)
-    }
-
-    @Test fun `nothing is sent to telegram by itself`() = runTest {
-        val r = repo(this)
-        finishScan(r)
-        coVerify(exactly = 0) { sink.sendMessage(any(), any(), any(), any(), any()) }
-    }
-
-    @Test fun `the send button sends one plain message with the codes`() = runTest {
-        val r = repo(this)
-        finishScan(r)
-        val result = r.sendLastScan(DtcFixtures.labels)
-        assertEquals(DtcSendResult(DtcSendOutcome.SENT), result)
-        coVerify(exactly = 1) {
-            sink.sendMessage("tok", 5L, match { it.contains("U1166-87") && it.contains("Есть сейчас:") }, null, any())
-        }
-    }
-
-    @Test fun `without a bot nothing goes out`() = runTest {
-        coEvery { settings.getTgBackupConfig() } returns TgBackupConfig("", null, "", "")
-        val r = repo(this)
-        finishScan(r)
-        assertEquals(DtcSendOutcome.NO_BOT, r.sendLastScan(DtcFixtures.labels).outcome)
-        coVerify(exactly = 0) { sink.sendMessage(any(), any(), any(), any(), any()) }
-    }
-
-    @Test fun `a transient failure is one attempt and never reaches the outbox`() = runTest {
-        coEvery { sink.sendMessage(any(), any(), any(), any(), any()) } returns
-            Result.failure(TelegramSinkException(TelegramError.NO_NETWORK))
-        val r = repo(this)
-        finishScan(r)
-        val result = r.sendLastScan(DtcFixtures.labels)
-        assertEquals(DtcSendResult(DtcSendOutcome.FAILED, TelegramError.NO_NETWORK), result)
-        coVerify(exactly = 1) { sink.sendMessage(any(), any(), any(), any(), any()) }
-        coVerify(exactly = 0) { settings.getTgReportOutbox() }
-        coVerify(exactly = 0) { settings.setTgReportOutbox(any()) }
     }
 
     @Test fun `a guard_absent reason is its own error, other unavailable reasons are not`() = runTest {

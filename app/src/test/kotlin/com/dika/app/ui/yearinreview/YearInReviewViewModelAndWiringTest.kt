@@ -2,12 +2,9 @@ package com.dika.app.ui.yearinreview
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TgBackupConfig
 import com.dika.app.data.car.CarPresetId
 import com.dika.app.data.car.ResolvedDashboardBg
 import com.dika.app.data.nativestack.VehicleKind
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.domain.yearinreview.BonusMetricKind
 import com.dika.app.domain.yearinreview.MiddleRightMetric
 import com.dika.app.domain.yearinreview.YearFact
@@ -22,7 +19,6 @@ import com.dika.app.ui.settings.SettingsDestination
 import com.dika.app.ui.settings.SettingsSearchIndex
 import com.dika.app.ui.settings.SettingsSection
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -77,7 +73,6 @@ class YearInReviewViewModelAndWiringTest {
             visual = ResolvedDashboardBg.Preset(CarPresetId.LEOPARD_3),
             defaultModelName = "Leopard 3",
             detectedAutoType = 164,
-            telegramConfigured = true,
         )
         val vm = buildViewModel(loaded = loaded)
 
@@ -91,13 +86,11 @@ class YearInReviewViewModelAndWiringTest {
         assertEquals(1080, firstBitmap!!.width)
         assertEquals(1920, firstBitmap.height)
         assertEquals("Leopard 3", initialState.defaultModelName)
-        assertTrue(initialState.telegramConfigured)
         assertFalse(firstBitmap.isRecycled)
 
         val emptyVm = buildViewModel(
             loaded = loaded.copy(
                 summary = emptySummary(),
-                telegramConfigured = false,
             ),
         )
         pollUntil { !emptyVm.uiState.value.loading }
@@ -150,33 +143,12 @@ class YearInReviewViewModelAndWiringTest {
     }
 
     @Test
-    fun `sendToTelegram calls TelegramBackupSink sendPhoto and saveLocally calls YearInReviewExporter saveToDownloads`() {
-        val sharePng = tmp.newFile("yir_tg_card.png").apply { writeBytes(PNG_HEADER) }
+    fun `saveLocally calls YearInReviewExporter saveToDownloads`() {
         val exporter = mockk<YearInReviewExporter>(relaxed = true) {
-            every { writeShareCachePng(any(), any()) } returns sharePng
             every { saveToDownloads(any(), any()) } returns Result.success("Download/DiKa-BYD-Leopard-3-2026-20261210-190000.png")
         }
-        val settingsRepository = mockk<SettingsRepository>(relaxed = true) {
-            coEvery { getTgBackupConfig() } returns TgBackupConfig("tok", 42L, "bot", "chat")
-        }
-        val telegramBackupSink = mockk<TelegramBackupSink>(relaxed = true) {
-            coEvery { sendPhoto(any(), any(), any(), any()) } returns Result.success(Unit)
-        }
-        val vm = buildViewModel(
-            exporter = exporter,
-            settingsRepository = settingsRepository,
-            telegramBackupSink = telegramBackupSink,
-        )
+        val vm = buildViewModel(exporter = exporter)
         pollUntil { !vm.uiState.value.loading }
-
-        vm.sendToTelegram()
-        pollUntil { !vm.uiState.value.sendingTelegram && vm.uiState.value.statusMessage != null }
-
-        coVerify(exactly = 1) { telegramBackupSink.sendPhoto("tok", 42L, any(), any()) }
-        assertNotNull(vm.uiState.value.statusMessage)
-
-        vm.dismissStatusMessage()
-        assertNull(vm.uiState.value.statusMessage)
 
         vm.saveLocally()
         pollUntil { !vm.uiState.value.savingLocal && vm.uiState.value.statusMessage != null }
@@ -188,6 +160,9 @@ class YearInReviewViewModelAndWiringTest {
             )
         }
         assertNotNull(vm.uiState.value.statusMessage)
+
+        vm.dismissStatusMessage()
+        assertNull(vm.uiState.value.statusMessage)
     }
 
     @Test
@@ -234,11 +209,8 @@ class YearInReviewViewModelAndWiringTest {
             visual = ResolvedDashboardBg.Preset(CarPresetId.LEOPARD_3),
             defaultModelName = "Leopard 3",
             detectedAutoType = 164,
-            telegramConfigured = true,
         ),
         exporter: YearInReviewExporter = mockk(relaxed = true),
-        settingsRepository: SettingsRepository = mockk(relaxed = true),
-        telegramBackupSink: TelegramBackupSink = mockk(relaxed = true),
         lanAddressSource: CarLanAddressSource = CarLanAddressSource { "127.0.0.1" },
     ): YearInReviewViewModel {
         val repository = mockk<YearInReviewRepository>(relaxed = true) {
@@ -249,8 +221,6 @@ class YearInReviewViewModelAndWiringTest {
             appContext = ctx,
             repository = repository,
             exporter = exporter,
-            settingsRepository = settingsRepository,
-            telegramBackupSink = telegramBackupSink,
             lanAddressSource = lanAddressSource,
         )
     }

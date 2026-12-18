@@ -109,7 +109,7 @@ internal fun SplitSection(viewModel: SettingsViewModel) {
         onHelp = { howToOpen = !howToOpen },
     )
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -234,7 +234,7 @@ internal fun SplitSection(viewModel: SettingsViewModel) {
                 enabled = hasLastPair && splitEnabled,
             )
             clearStatus?.let {
-                Text(it, color = colors.accentGreen, fontSize = 12.sp)
+                Text(it, color = colors.brand, fontSize = 12.sp)
             }
         }
     }
@@ -345,7 +345,7 @@ private fun SplitLaunchBlock(viewModel: SettingsViewModel) {
 
     SectionHeader(text = stringResource(R.string.settings_split_launch_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -434,7 +434,7 @@ private fun SplitLaunchBlock(viewModel: SettingsViewModel) {
                         pendingKeyConflict = null
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.settings_split_key_rule_disable), color = colors.accentGreen) }
+                ) { Text(stringResource(R.string.settings_split_key_rule_disable), color = colors.brand) }
             },
             dismissButton = {
                 TextButton(
@@ -466,7 +466,7 @@ private fun SplitLaunchBlock(viewModel: SettingsViewModel) {
                         replaceAppLabel = null
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.settings_split_tap_replace_confirm), color = colors.accentGreen) }
+                ) { Text(stringResource(R.string.settings_split_tap_replace_confirm), color = colors.brand) }
             },
             dismissButton = {
                 TextButton(onClick = { replaceAppLabel = null }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -515,7 +515,7 @@ internal fun LearnButtonDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.accentGreen)
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.brand)
                     Text(stringResource(R.string.learn_button_waiting))
                 }
                 is LearnUiState.Rejected -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

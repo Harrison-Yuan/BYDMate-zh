@@ -11,6 +11,9 @@ Full releases with APK builds: <https://github.com/Harrison-Yuan/DiKa/releases>.
 ### Changed
 - The first-choice source for model archives is now the project's own object storage (a MinIO bucket, `https://img.cosvast.com/models/<file>`): the same bytes measured 483 KB/s from a Shenzhen desktop against 12 KB/s through the academic proxy, which did not finish 8 MB in 60 s, so the 74 MB default recognition model installs within one parked car. The order is own bucket → ModelScope → GitHub proxies → origin, with the origin always last. Only files the bucket really holds are sent there: the mirror table names the four Chinese archives one by one (Paraformer-small, SenseVoice, Silero VAD, AISHELL-3), every `content-length` matches the upstream release asset byte for byte, and the Silero VAD SHA-256 equals the digest already pinned against GitHub in the code, which is what shows the bucket is a verbatim copy rather than a re-pack. Adding a model to the bucket stays correct without a code change; naming it there is what makes it preferred.
 
+### Removed
+- Telegram support is removed completely: configuration backups stay local in Download with no upload or retry and no bot binding; power-off reports, the "Send a Telegram report" automation action and its two templates, the "Send to Telegram" buttons for fault codes and ECU firmware, log auto-send and upload after recording, the Year-in-Review Telegram share, and the setup bot-token slot and secret collection are all gone. Logs are still shared through the system share sheet, and Year-in-Review still offers its two channels: local Wi-Fi QR and saving to Download. The first start after the upgrade cleans the leftover "Send a Telegram report" action out of saved rules, and a rule whose only action it was gets removed; importing an older share file that carries the action now says the action was removed in this version instead of blaming a newer one.
+
 ## [5.1.0] - 2026-12-18
 
 ### Added

@@ -208,7 +208,7 @@ private fun LanguageNeedCard(
 ) {
     val colors = BydTheme.colors
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -234,7 +234,7 @@ private fun LanguageNeedCard(
                 if (progress != null) {
                     LinearProgressIndicator(
                         progress = { (progress / 100f).coerceIn(0f, 1f) },
-                        color = colors.accentGreen,
+                        color = colors.brand,
                         trackColor = colors.cardSurface,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -283,7 +283,7 @@ internal fun AssistantVoicePage(
     SectionHeader(text = stringResource(R.string.setup_step_voice))
 
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -363,7 +363,7 @@ internal fun AssistantVoicePage(
 private fun VoiceTuningCard(state: SettingsUiState, viewModel: SettingsViewModel) {
     val colors = BydTheme.colors
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -415,7 +415,7 @@ private fun MiniMaxSettingsCard(
 ) {
     val colors = BydTheme.colors
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -499,7 +499,7 @@ internal fun AssistantButtonPage(
     SectionHeader(text = stringResource(R.string.setup_btn_q))
 
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -573,7 +573,7 @@ internal fun AssistantButtonPage(
             Icon(
                 imageVector = Icons.Outlined.RadioButtonChecked,
                 contentDescription = null,
-                tint = colors.accentGreen,
+                tint = colors.brand,
                 modifier = Modifier.size(24.dp),
             )
             Text(
@@ -608,7 +608,7 @@ internal fun AssistantMoreContent(
     }
 
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -662,7 +662,7 @@ private fun GigaAmModelCard(spec: AsrModelSpec, state: SettingsUiState, viewMode
     val title = if (spec == AsrModelSpec.SENSEVOICE_ZH) "SenseVoice" else "Paraformer"
     val sizeLabel = stringResource(R.string.settings_asr_size_mb, spec.sizeMb)
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -680,7 +680,7 @@ private fun GigaAmModelCard(spec: AsrModelSpec, state: SettingsUiState, viewMode
                 )
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = colors.accentGreen,
+                    color = colors.brand,
                 )
             } else {
                 SettingStatusRow(
@@ -739,7 +739,7 @@ private fun AsrUpgradeCard(state: SettingsUiState, viewModel: SettingsViewModel)
     val phase = state.asrDownloadPhase[spec.id]
     val shortfall = state.asrSpaceShortfall[spec.id]
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -757,7 +757,7 @@ private fun AsrUpgradeCard(state: SettingsUiState, viewModel: SettingsViewModel)
                 )
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = colors.accentGreen,
+                    color = colors.brand,
                 )
             } else {
                 if (spec.id in state.asrDownloadFailed) {
@@ -807,7 +807,7 @@ internal fun NativeAssistantPage(state: SettingsUiState, viewModel: SettingsView
 private fun NativeAssistantCard(state: SettingsUiState, viewModel: SettingsViewModel) {
     val colors = BydTheme.colors
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -843,7 +843,7 @@ private fun NativeAssistantCard(state: SettingsUiState, viewModel: SettingsViewM
                     onClick = { viewModel.confirmDisableNativeAssistant() },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(R.string.settings_voice_disable_native_confirm_button), color = colors.accentGreen)
+                    Text(stringResource(R.string.settings_voice_disable_native_confirm_button), color = colors.brand)
                 }
             },
             dismissButton = {

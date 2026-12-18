@@ -1,16 +1,11 @@
-package com.dika.app.data.telegram
+package com.dika.app.data.automation
 
-import com.dika.app.data.automation.PowerOffWiperRule
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.vehicle.HelperClient
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -24,19 +19,14 @@ import org.junit.Test
  * engine wants it, re-arms a restarted daemon, and disarms until the daemon confirms.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PowerOffArmerWiperTest {
+class PowerOffWiperArmerTest {
 
-    private val reporter = mockk<TelegramReporter>(relaxed = true)
     private val helper = mockk<HelperClient>(relaxed = true)
-    private val settings = mockk<SettingsRepository>(relaxed = true)
     private val want = PowerOffWiperRule()
-    private lateinit var armer: PowerOffArmer
+    private lateinit var armer: PowerOffWiperArmer
 
     @Before fun setUp() {
-        armer = PowerOffArmer(reporter, helper, settings, PowerOffArmState(helper), want)
-        every { settings.observeString(any()) } returns MutableStateFlow(null)
-        coEvery { reporter.powerOffReport(any()) } returns null
-        coEvery { helper.offReportDisarm() } returns true
+        armer = PowerOffWiperArmer(helper, want)
         coEvery { helper.offWiperArm(any()) } returns true
     }
 
@@ -53,28 +43,17 @@ class PowerOffArmerWiperTest {
         val job = start()
         coVerify(exactly = 1) { helper.offWiperArm(true) }
 
-        advanceTimeBy(PowerOffArmer.REFRESH_MS * 2 + 1)
+        advanceTimeBy(PowerOffWiperArmer.REFRESH_MS * 2 + 1)
         coVerify(exactly = 1) { helper.offWiperArm(true) }
 
-        advanceTimeBy(PowerOffArmer.REARM_MS)
+        advanceTimeBy(PowerOffWiperArmer.REARM_MS)
         coVerify(exactly = 2) { helper.offWiperArm(true) }
-        job.cancel()
-    }
-
-    @Test fun `the Telegram outbox goes out before the wiper call, as before the wipers`() = runTest {
-        want.wanted = true
-        val job = start()
-
-        coVerifyOrder {
-            reporter.drainOutbox(any())
-            helper.offWiperArm(true)
-        }
         job.cancel()
     }
 
     @Test fun `not wanted from the start, the first tick disarms once`() = runTest {
         val job = start()
-        advanceTimeBy(PowerOffArmer.REFRESH_MS * 3)
+        advanceTimeBy(PowerOffWiperArmer.REFRESH_MS * 3)
 
         coVerify(exactly = 1) { helper.offWiperArm(false) }
         coVerify(exactly = 0) { helper.offWiperArm(true) }
@@ -86,13 +65,13 @@ class PowerOffArmerWiperTest {
         val job = start()
         coEvery { helper.offWiperArm(false) } returns false
         want.wanted = false
-        advanceTimeBy(PowerOffArmer.REFRESH_MS + 1)
-        advanceTimeBy(PowerOffArmer.REFRESH_MS)
+        advanceTimeBy(PowerOffWiperArmer.REFRESH_MS + 1)
+        advanceTimeBy(PowerOffWiperArmer.REFRESH_MS)
         coVerify(exactly = 2) { helper.offWiperArm(false) }
 
         coEvery { helper.offWiperArm(false) } returns true
-        advanceTimeBy(PowerOffArmer.REFRESH_MS)
-        advanceTimeBy(PowerOffArmer.REFRESH_MS * 3)
+        advanceTimeBy(PowerOffWiperArmer.REFRESH_MS)
+        advanceTimeBy(PowerOffWiperArmer.REFRESH_MS * 3)
         coVerify(exactly = 3) { helper.offWiperArm(false) }
         job.cancel()
     }
@@ -102,7 +81,7 @@ class PowerOffArmerWiperTest {
         coEvery { helper.offWiperArm(true) } returns false
         val job = start()
         coEvery { helper.offWiperArm(true) } returns true
-        advanceTimeBy(PowerOffArmer.REFRESH_MS + 1)
+        advanceTimeBy(PowerOffWiperArmer.REFRESH_MS + 1)
 
         coVerify(exactly = 2) { helper.offWiperArm(true) }
         job.cancel()

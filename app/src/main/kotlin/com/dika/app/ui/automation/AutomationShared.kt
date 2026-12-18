@@ -51,12 +51,12 @@ internal fun AutoChip(label: String, selected: Boolean, modifier: Modifier = Mod
         modifier = modifier,
         label = { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = colors.accentGreen,
-            selectedLabelColor = colors.onAccent,
+            selectedContainerColor = colors.brandStrong,
+            selectedLabelColor = colors.onBrand,
             containerColor = colors.cardSurface,
             labelColor = colors.textSecondary
         ),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         border = FilterChipDefaults.filterChipBorder(
             borderColor = Color.Transparent,
             selectedBorderColor = Color.Transparent,
@@ -107,8 +107,8 @@ internal fun NotificationActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -157,11 +157,11 @@ private fun NotificationEditDialog(
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = colors.textPrimary,
         unfocusedTextColor = colors.textPrimary,
-        focusedBorderColor = colors.accentGreen,
+        focusedBorderColor = colors.brand,
         unfocusedBorderColor = colors.cardBorder,
-        focusedLabelColor = colors.accentGreen,
+        focusedLabelColor = colors.brand,
         unfocusedLabelColor = colors.textSecondary,
-        cursorColor = colors.accentGreen
+        cursorColor = colors.brand
     )
 
     AppAlertDialog(
@@ -182,7 +182,7 @@ private fun NotificationEditDialog(
                     label = { Text(stringResource(R.string.automation_notification_title_label)) },
                     singleLine = true,
                     isError = titleText.isNotEmpty() && !canSave,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -191,7 +191,7 @@ private fun NotificationEditDialog(
                     onValueChange = { if (it.length <= 200) bodyText = it },
                     label = { Text(stringResource(R.string.automation_notification_body_label)) },
                     maxLines = 3,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -203,7 +203,7 @@ private fun NotificationEditDialog(
                 enabled = canSave,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.accentGreen else colors.textMuted)
+                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.brand else colors.textMuted)
             }
         },
         dismissButton = {

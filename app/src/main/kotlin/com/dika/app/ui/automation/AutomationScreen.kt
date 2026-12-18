@@ -47,7 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +56,7 @@ import com.dika.app.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dika.app.data.local.entity.RuleEntity
 import com.dika.app.ui.theme.BydTheme
+import com.dika.app.ui.theme.bydScreenBackground
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -97,7 +97,7 @@ fun AutomationScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+                .bydScreenBackground()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             // Header: title and filters on the left; «Места» / «Журнал», a divider, then «Импорт» /
@@ -132,8 +132,8 @@ fun AutomationScreen(
                     HeaderOutlinedButton(stringResource(R.string.automation_import_button), Icons.Outlined.FileOpen) { viewModel.openImport() }
                     Button(
                         onClick = { viewModel.openNewRule() },
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.accentGreen, contentColor = colors.onAccent),
-                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.brandStrong, contentColor = colors.onBrand),
+                        shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp),
                     ) { Text(stringResource(R.string.automation_create_button), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                     ViewModeToggle(state.viewMode, viewModel::setViewMode)
@@ -239,7 +239,6 @@ fun AutomationScreen(
         EditorDialog(
             editing = state.editing,
             places = state.places,
-            tgBotConnected = state.tgBotConnected,
             editorError = state.editorError,
             message = state.message,
             onUpdate = { viewModel.updateEditing(it) },

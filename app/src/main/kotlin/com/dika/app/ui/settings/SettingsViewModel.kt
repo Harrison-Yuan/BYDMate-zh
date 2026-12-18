@@ -24,17 +24,12 @@ import com.dika.app.data.backup.AutoBackupScheduler
 import com.dika.app.data.backup.BackupPart
 import com.dika.app.data.charging.ChargeConnector
 import com.dika.app.data.backup.BackupManager
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TelegramChat
-import com.dika.app.data.backup.TelegramError
-import com.dika.app.data.backup.TelegramSinkException
 import com.dika.app.data.setup.AndroidSetupPresetRuntime
 import com.dika.app.data.setup.SetupPresetApplier
 import com.dika.app.data.setup.SetupPresetCodec
 import com.dika.app.data.setup.SetupPresetFiles
 import com.dika.app.data.setup.SetupPresetParseResult
 import com.dika.app.data.setup.SetupPreview
-import com.dika.app.data.telegram.ReportField
 import com.dika.app.data.local.HistoryImporter
 import com.dika.app.data.local.LocalePreferences
 import com.dika.app.diagnostics.LogRecorder
@@ -113,14 +108,11 @@ import javax.inject.Inject
  * Contains current setting values and export operation status.
  */
 /** Numbers behind a refused model download, in MB, ready for the error string. */
-/** A finished manual save (#238): the file in Download and the Telegram line; null = no bot connected. */
-data class SavedBackup(val file: File, val telegramStatus: String?)
+/** A finished manual save (#238): the file in Download. */
+data class SavedBackup(val file: File)
 
 /** A backup picked for restore and the parts its manifest lists (#238). */
 data class RestoreChoice(val file: File, val parts: Set<BackupPart>)
-
-/** The bot backups go to and the chat it sends them into. */
-data class TgBackupBinding(val botName: String, val chatName: String)
 
 data class SpaceShortfall(val requiredMb: Long, val availableMb: Long) {
     companion object {
@@ -153,10 +145,6 @@ data class SettingsUiState(
     val isRecordingLogs: Boolean = false,
     /** File of the last finished log recording; null = none since the app started. */
     val lastLogPath: String? = null,
-    /** True when the current [lastLogPath] has already been uploaded to Telegram (#417). */
-    val lastLogSent: Boolean = false,
-    /** «Отправить в Telegram» for the saved log is uploading (#324). */
-    val logSending: Boolean = false,
     /** The fid recorder row is a diagnostic tool: shown on -test and local debug builds only. */
     val fidRecorderVisible: Boolean = fidRecorderEnabled(BuildConfig.VERSION_NAME, BuildConfig.DEBUG),
     val fidRecorderRunning: Boolean = false,
@@ -215,24 +203,6 @@ data class SettingsUiState(
     /** 0 = never ran. */
     val autoBackupLastTs: Long = 0L,
     val autoBackupLastResult: String = "",
-    val tgBackupToken: String = "",
-    /** Progress or error of the last «Проверить»; null = nothing to say. */
-    val tgBackupStatus: String? = null,
-    val tgBackupChecking: Boolean = false,
-    /**
-     * One-time code the user sends to the bot to bind their chat; lives until a successful binding.
-     * Non-null = the stepper is on «Код».
-     */
-    val tgBackupCode: String? = null,
-    /** Bot found by the last «Проверить»; the code step names it. */
-    val tgBackupBotName: String = "",
-    /** Non-null = a bot is connected, the stepper is on «Готово». */
-    val tgBackupBinding: TgBackupBinding? = null,
-    /** Power-off Telegram report (3.19): the switch and its items. */
-    val tgReportOffEnabled: Boolean = false,
-    val tgReportOffFields: Set<ReportField> = ReportField.DEFAULT,
-    /** «Отправлять записанный лог в Telegram» (#324). */
-    val tgLogAutoSendEnabled: Boolean = false,
     /** Status of the last fid-catalog dump. Null = idle. Red if starts with error prefix. */
     val fidDumpStatus: String? = null,
     // Voice settings
@@ -310,12 +280,8 @@ data class SettingsUiState(
         LlmConnectionResolver.ID_CUSTOM -> customConfigured
         else -> openRouterConfigured
     }
-    /** The saved log can go to the user's own bot: a finished recording, none running, a bot bound, not already sent (#324, #417). */
-    val canSendLogToTelegram: Boolean get() = lastLogPath != null && !isRecordingLogs && tgBackupBinding != null && !lastLogSent
-    /** No bot bound: the saved log goes through the system share sheet instead (#380). */
-    val canShareLog: Boolean get() = lastLogPath != null && !isRecordingLogs &&
-        com.dika.app.diagnostics.logSendRoute(botConfigured = tgBackupBinding != null) ==
-        com.dika.app.diagnostics.LogSendRoute.SHARE_SHEET
+    /** A finished log recording can be shared through the system share sheet (#380). */
+    val canShareLog: Boolean get() = lastLogPath != null && !isRecordingLogs
 }
 
 @HiltViewModel
@@ -347,10 +313,8 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     private val tariffPeriodDao: TariffPeriodDao,
     private val costCalculator: CostCalculator,
     private val adbVerdictMonitor: com.dika.app.data.autoservice.AdbVerdictMonitor,
-    private val telegramBackupSink: TelegramBackupSink,
     private val autoBackupScheduler: AutoBackupScheduler,
     private val appStrings: AppStrings,
-    private val logTelegramSender: com.dika.app.diagnostics.LogTelegramSender,
     private val vehicleKindMonitor: com.dika.app.data.nativestack.VehicleKindMonitor,
     private val llmConnectionCheck: LlmConnectionCheck,
 ) : ViewModel() {
@@ -427,7 +391,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         observeAutoBackup()
         loadTariffPeriods()
         observeLogRecorder()
-        observeLogSender()
         refreshFidRecorder()
     }
 
@@ -720,19 +683,11 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    /** Re-reads Telegram/Webhook values written outside this ViewModel (e.g. via QR [com.dika.app.keypage.KeyIntake]). */
+    /** Re-reads Webhook values written outside this ViewModel (e.g. via QR [com.dika.app.keypage.KeyIntake]). */
     fun reloadIntegrationTokens() {
         viewModelScope.launch {
-            val tgConfig = settingsRepository.getTgBackupConfig()
-            val tgBinding = if (tgConfig.configured) TgBackupBinding(tgConfig.botName, tgConfig.chatName) else null
             val webhookUrl = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_URL, "")
-            _uiState.update {
-                it.copy(
-                    tgBackupToken = tgConfig.token,
-                    tgBackupBinding = tgBinding,
-                    webhookUrl = webhookUrl,
-                )
-            }
+            _uiState.update { it.copy(webhookUrl = webhookUrl) }
         }
     }
 
@@ -1724,11 +1679,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             "Проверка связи. Вызови инструмент get_vehicle_state и ответь одним коротким " +
                 "предложением: какой заряд батареи."
         private const val MINIMAX_SOURCE = "minimax"
-        /** Telegram bind code: six digits. */
-        private const val BIND_CODE_MIN = 100_000
-        private const val BIND_CODE_SPAN = 900_000
-        /** Same tag as TelegramReporter: the report's settings changes sit next to its sends. */
-        private const val TAG_TG_REPORT = "TgReport"
     }
 
     fun startLogRecording() {
@@ -1773,12 +1723,10 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                         } ?: it.logSaveStatus
                     }
                     val path = state.lastStopped?.path
-                    val sent = logTelegramSender.sentPath.value
                     it.copy(
                         isRecordingLogs = state.isRecording,
                         logSaveStatus = status,
                         lastLogPath = path,
-                        lastLogSent = path != null && sent == path,
                     )
                 }
                 first = false
@@ -1786,58 +1734,14 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
-    /**
-     * The upload's status lines, from the button and the automatic path alike (#324). A recording
-     * started during the upload owns the status line.
-     */
-    private fun observeLogSender() {
-        viewModelScope.launch {
-            logTelegramSender.sending.collect { sending -> _uiState.update { it.copy(logSending = sending) } }
-        }
-        viewModelScope.launch {
-            logTelegramSender.results.collect { status ->
-                _uiState.update { if (it.isRecordingLogs) it else it.copy(logSaveStatus = status) }
-            }
-        }
-        viewModelScope.launch {
-            logTelegramSender.sentPath.collect { sent ->
-                _uiState.update { it.copy(lastLogSent = it.lastLogPath != null && sent == it.lastLogPath) }
-            }
-        }
-    }
-
-    /** The saved-log button: the bound bot (#324), or the system share sheet without one (#380). */
+    /** The saved-log button: the system share sheet (#380). */
     fun sendLog() {
-        val route = com.dika.app.diagnostics.logSendRoute(botConfigured = _uiState.value.tgBackupBinding != null)
-        Log.i(TAG, "log send: route=$route")
-        when (route) {
-            com.dika.app.diagnostics.LogSendRoute.TELEGRAM -> sendLogToTelegram()
-            com.dika.app.diagnostics.LogSendRoute.SHARE_SHEET -> shareLog()
-        }
-    }
-
-    private fun shareLog() {
         val path = _uiState.value.lastLogPath ?: return
         try {
             shareFile(File(path), "text/plain")
         } catch (e: Exception) {
             Log.w(TAG, "log share failed: ${e.javaClass.simpleName}")
             _uiState.update { it.copy(logSaveStatus = appStrings.get(R.string.settings_error_with_message, e.message ?: "?")) }
-        }
-    }
-
-    /** Uploads the saved log to the bound bot chat once per tap; the file stays in Download (#324). */
-    fun sendLogToTelegram() {
-        val path = _uiState.value.lastLogPath ?: return
-        if (_uiState.value.logSending) return
-        // Set here, not only from the sender: a second tap before the upload starts is a no-op.
-        _uiState.update { it.copy(logSending = true) }
-        viewModelScope.launch {
-            try {
-                logTelegramSender.send(File(path))
-            } finally {
-                _uiState.update { it.copy(logSending = logTelegramSender.sending.value) }
-            }
         }
     }
 
@@ -1896,8 +1800,8 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     // -------------------------------------------------------------------------
 
     /**
-     * «Сохранить конфигурацию» (#238): exports [parts] to Download and sends a copy to the bot when
-     * it is connected. The choice is remembered for the next save. Errors go to configStatus.
+     * «Сохранить конфигурацию» (#238): exports [parts] to Download. The choice is remembered for the
+     * next save. Errors go to configStatus.
      */
     fun saveConfiguration(parts: Set<BackupPart>) {
         if (parts.isEmpty() || _uiState.value.restoreInProgress || _uiState.value.presetInProgress) return
@@ -1906,17 +1810,9 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             _uiState.update { it.copy(configStatus = appStrings.get(R.string.settings_export_in_progress)) }
             try {
                 settingsRepository.setManualBackupParts(parts)
-                val result = AutoBackupRunner(backupManager, telegramBackupSink, settingsRepository).saveManual(parts)
-                val telegram = when {
-                    result.sent -> appStrings.get(R.string.settings_config_save_sent)
-                    result.sendError != null -> appStrings.get(
-                        R.string.settings_config_save_send_failed,
-                        telegramErrorText(appStrings.context, result.sendError),
-                    )
-                    else -> null
-                }
+                val file = AutoBackupRunner(backupManager, settingsRepository).saveManual(parts)
                 // The «Поделиться» dialog shows the saved file instead of the status line.
-                _uiState.update { it.copy(configStatus = null, savedBackup = SavedBackup(result.file, telegram)) }
+                _uiState.update { it.copy(configStatus = null, savedBackup = SavedBackup(file)) }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(configStatus = appStrings.get(R.string.settings_error_with_message, e.message ?: "?"))
@@ -2225,15 +2121,11 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     // Automatic backup (#237)
     // -------------------------------------------------------------------------
 
-    /** Loads the bot once, then mirrors period and last run live so the status follows the worker. */
+    /** Mirrors period and last run live so the status follows the worker. */
     private fun observeAutoBackup() {
         viewModelScope.launch {
-            val config = settingsRepository.getTgBackupConfig()
-            val binding = if (config.configured) TgBackupBinding(config.botName, config.chatName) else null
             val manualParts = settingsRepository.getManualBackupParts()
-            _uiState.update {
-                it.copy(tgBackupToken = config.token, tgBackupBinding = binding, manualBackupParts = manualParts)
-            }
+            _uiState.update { it.copy(manualBackupParts = manualParts) }
             combine(
                 settingsRepository.observeAutoBackupPeriod(),
                 settingsRepository.observeAutoBackupLastTs(),
@@ -2250,42 +2142,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 }
             }.collect { apply -> _uiState.update(apply) }
         }
-        viewModelScope.launch {
-            combine(
-                settingsRepository.observeTgReportOffEnabled(),
-                settingsRepository.observeTgReportOffFields(),
-            ) { enabled, fields -> enabled to fields }
-                .collect { (enabled, fields) ->
-                    _uiState.update { it.copy(tgReportOffEnabled = enabled, tgReportOffFields = fields) }
-                }
-        }
-        viewModelScope.launch {
-            settingsRepository.observeTgLogAutoSendEnabled()
-                .collect { enabled -> _uiState.update { it.copy(tgLogAutoSendEnabled = enabled) } }
-        }
-    }
-
-    /** «Отправлять записанный лог в Telegram»: the sender reads it at the end of each recording. */
-    fun setTgLogAutoSendEnabled(enabled: Boolean) {
-        _uiState.update { it.copy(tgLogAutoSendEnabled = enabled) }
-        Log.i(TAG_TG_REPORT, "log auto-send: enabled=$enabled")
-        viewModelScope.launch { settingsRepository.setTgLogAutoSendEnabled(enabled) }
-    }
-
-    /** «Отчёт при выключении машины»; phase B arms the helper daemon from these settings. */
-    fun setTgReportOffEnabled(enabled: Boolean) {
-        _uiState.update { it.copy(tgReportOffEnabled = enabled) }
-        Log.i(TAG_TG_REPORT, "power-off report: enabled=$enabled")
-        viewModelScope.launch { settingsRepository.setTgReportOffEnabled(enabled) }
-    }
-
-    /** An item chip under the switch; the last checked item cannot be unchecked. */
-    fun toggleTgReportOffField(field: ReportField) {
-        val fields = _uiState.value.tgReportOffFields.let { if (field in it) it - field else it + field }
-        if (fields.isEmpty()) return
-        _uiState.update { it.copy(tgReportOffFields = fields) }
-        Log.i(TAG_TG_REPORT, "power-off report: fields=[${ReportField.toCsv(fields)}]")
-        viewModelScope.launch { settingsRepository.setTgReportOffFields(fields) }
     }
 
     fun setAutoBackupPeriod(period: AutoBackupPeriod) {
@@ -2300,100 +2156,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         if (parts.isEmpty()) return
         _uiState.update { it.copy(autoBackupParts = parts) }
         viewModelScope.launch { settingsRepository.setAutoBackupParts(parts) }
-    }
-
-    /**
-     * Token field edits stay in the state; the token is stored once «Проверить» accepts it.
-     * Trimmed: a token pasted from a chat often carries a trailing space or newline.
-     */
-    fun updateTgBackupToken(value: String) {
-        _uiState.update { it.copy(tgBackupToken = value.trim()) }
-    }
-
-    private var tgCheckJob: Job? = null
-
-    /** «Проверить»: token, then bot name, then the chat bound by a code, then a greeting message. */
-    fun checkTelegramBackup() {
-        val token = _uiState.value.tgBackupToken.trim()
-        if (token.isEmpty() || _uiState.value.tgBackupChecking) return
-        _uiState.update {
-            it.copy(tgBackupChecking = true, tgBackupStatus = appStrings.get(R.string.settings_tg_backup_checking))
-        }
-        tgCheckJob = viewModelScope.launch {
-            val status = connectTelegramBot(token)
-            _uiState.update {
-                // The field was edited while the check ran: the result belongs to another token.
-                if (it.tgBackupToken != token) it.copy(tgBackupChecking = false, tgBackupStatus = null)
-                else it.copy(tgBackupChecking = false, tgBackupStatus = status)
-            }
-        }
-    }
-
-    /**
-     * Binds the chat that sent the one-time code and stores the binding only after the greeting
-     * went through; any error changes nothing. A bot already bound with this token keeps its chat.
-     * Returns the status line to show; null = the stepper itself tells what happened.
-     */
-    private suspend fun connectTelegramBot(token: String): String? {
-        val botName = telegramBackupSink.getMe(token).getOrElse { return tgBackupError(it) }
-        val stored = settingsRepository.getTgBackupConfig()
-        val chat = if (stored.token == token && stored.chatId != null) {
-            TelegramChat(stored.chatId, stored.chatName)
-        } else {
-            val code = _uiState.value.tgBackupCode
-            if (code == null) {
-                _uiState.update { it.copy(tgBackupCode = newBindCode(), tgBackupBotName = botName) }
-                return null
-            }
-            telegramBackupSink.findLinkChat(token, code).getOrElse { return tgBackupError(it) }
-                ?: return appStrings.get(R.string.settings_tg_backup_code_not_received)
-        }
-        telegramBackupSink.sendMessage(token, chat.id, appStrings.get(R.string.settings_tg_backup_greeting))
-            .getOrElse { return tgBackupError(it) }
-        // The field now holds another token: store nothing, the caller drops this status.
-        if (_uiState.value.tgBackupToken != token) return null
-        settingsRepository.saveTgBackup(token, botName, chat.id, chat.name)
-        logTelegramSender.forgetSent()
-        _uiState.update { it.copy(tgBackupCode = null, tgBackupBinding = TgBackupBinding(botName, chat.name)) }
-        return null
-    }
-
-    /** «Назад» on the code step: drops the code, the token stays in the field for another try. */
-    fun cancelTelegramCode() {
-        tgCheckJob?.cancel()
-        _uiState.update { it.copy(tgBackupCode = null, tgBackupStatus = null, tgBackupChecking = false) }
-    }
-
-    private fun newBindCode(): String = (BIND_CODE_MIN + SecureRandom().nextInt(BIND_CODE_SPAN)).toString()
-
-    private fun tgBackupError(error: Throwable): String = appStrings.get(
-        R.string.settings_error_with_message,
-        (error as? TelegramSinkException)?.let { telegramErrorText(appStrings.context, it.key) } ?: error.message ?: "?",
-    )
-
-    /**
-     * «Отключить»: stops a running check and a waiting scheduled run, then forgets token, chat and
-     * bot name; backups stay local.
-     */
-    fun disconnectTelegramBackup() {
-        val check = tgCheckJob
-        autoBackupScheduler.cancelScheduled(appContext)
-        logTelegramSender.forgetSent()
-        _uiState.update {
-            it.copy(
-                tgBackupToken = "",
-                tgBackupStatus = null,
-                tgBackupChecking = false,
-                tgBackupCode = null,
-                tgBackupBotName = "",
-                tgBackupBinding = null,
-            )
-        }
-        viewModelScope.launch {
-            // Joined first so a check that was about to save cannot write after the clear.
-            check?.cancelAndJoin()
-            settingsRepository.clearTgBackup()
-        }
     }
 
     /**
@@ -2541,30 +2303,9 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     }
 }
 
-/** Human-readable name for [android.content.pm.PackageManager.getApplicationEnabledSetting] values. */
-/** Localized text for a [TelegramSinkException.key]; an unknown key is shown as is. */
-internal fun telegramErrorText(context: Context, key: String): String {
-    if (key.startsWith("HTTP:")) return context.getString(R.string.settings_tg_error_http, key.removePrefix("HTTP:"))
-    val res = when (TelegramError.entries.firstOrNull { it.name == key }) {
-        TelegramError.BAD_TOKEN -> R.string.settings_tg_error_bad_token
-        TelegramError.NO_NETWORK -> R.string.settings_tg_error_no_network
-        TelegramError.NO_CHAT -> R.string.settings_tg_error_no_chat
-        TelegramError.TOO_LARGE -> R.string.settings_tg_error_too_large
-        TelegramError.WEBHOOK -> R.string.settings_tg_error_webhook
-        TelegramError.BAD_RESPONSE -> R.string.settings_tg_error_bad_response
-        TelegramError.HTTP, null -> return key
-    }
-    return context.getString(res)
-}
-
 /** Localized text for the stored auto backup result key (see [AutoBackupRunner] RESULT_*). */
-internal fun autoBackupResultText(context: Context, key: String): String = when {
-    key == AutoBackupRunner.RESULT_SENT -> context.getString(R.string.settings_auto_backup_result_sent)
-    key == AutoBackupRunner.RESULT_LOCAL_ONLY -> context.getString(R.string.settings_auto_backup_result_local_only)
-    key == AutoBackupRunner.RESULT_EXPORT_ERROR -> context.getString(R.string.settings_auto_backup_result_export_error)
-    key.startsWith(AutoBackupRunner.RESULT_SEND_ERROR_PREFIX) -> context.getString(
-        R.string.settings_auto_backup_result_send_error,
-        telegramErrorText(context, key.removePrefix(AutoBackupRunner.RESULT_SEND_ERROR_PREFIX)),
-    )
+internal fun autoBackupResultText(context: Context, key: String): String = when (key) {
+    AutoBackupRunner.RESULT_LOCAL_ONLY -> context.getString(R.string.settings_auto_backup_result_local_only)
+    AutoBackupRunner.RESULT_EXPORT_ERROR -> context.getString(R.string.settings_auto_backup_result_export_error)
     else -> key
 }

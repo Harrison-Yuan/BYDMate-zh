@@ -224,7 +224,7 @@ private fun TyreTile(pressureKpa: Int?, tempC: Int?, deviates: Boolean, pressure
     Row(
         modifier = Modifier
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(colors.cardSurfaceElevated)
     ) {
         Box(

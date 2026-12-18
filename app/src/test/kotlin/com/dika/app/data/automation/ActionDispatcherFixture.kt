@@ -2,7 +2,6 @@ package com.dika.app.data.automation
 
 import android.content.Context
 import com.dika.app.cluster.ClusterVoiceControl
-import com.dika.app.data.telegram.TelegramReporter
 import com.dika.app.data.vehicle.HelperClient
 import com.dika.app.data.vehicle.VehicleApi
 import com.dika.app.split.SplitSessionManager
@@ -27,8 +26,7 @@ fun testDispatcher(
     audioCapture: AudioCapture = mockk(relaxed = true),
     splitSessionManager: SplitSessionManager = mockk(relaxed = true),
     appStrings: AppStrings = mockk(relaxed = true),
-    telegramReporter: TelegramReporter = mockk(relaxed = true),
 ) = ActionDispatcher(
     vehicleApi, helper, context, dagger.Lazy { voiceActions }, clusterVoiceControl,
-    audioCapture, splitSessionManager, appStrings, dagger.Lazy { telegramReporter },
+    audioCapture, splitSessionManager, appStrings,
 )

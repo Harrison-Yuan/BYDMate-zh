@@ -118,7 +118,7 @@ import com.dika.app.ui.theme.BydTheme
 
 // --- Rule list: rows and cards ---
 
-private val RULE_CARD_SHAPE = RoundedCornerShape(12.dp)
+private val RULE_CARD_SHAPE = RoundedCornerShape(18.dp)
 /** Card and row buttons: 20dp icon over a 14sp label, no frame. */
 internal val ACTION_LABEL_STYLE = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
 /** A labeled list button: at least this wide, else its label plus 8dp each side. */
@@ -157,7 +157,7 @@ internal fun ruleActions(
 private fun RuleAction.contentColor(colors: BydColors): Color = when {
     !enabled -> colors.textMuted
     destructive -> colors.accentOrange
-    else -> colors.accentGreen
+    else -> colors.brand
 }
 
 /** Widths of [labels] on one line at the current text size. */
@@ -285,8 +285,8 @@ private fun RuleDot(enabled: Boolean) {
         modifier = Modifier
             .size(8.dp)
             .clip(CircleShape)
-            .background(if (enabled) colors.accentGreen else Color.Transparent)
-            .border(1.5.dp, if (enabled) colors.accentGreen else colors.textSecondary, CircleShape)
+            .background(if (enabled) colors.brand else Color.Transparent)
+            .border(1.5.dp, if (enabled) colors.brand else colors.textSecondary, CircleShape)
     )
 }
 
@@ -319,7 +319,7 @@ private fun RuleContainer(
         shape = RULE_CARD_SHAPE,
         border = androidx.compose.foundation.BorderStroke(
             1.5.dp,
-            if (rule.enabled) colors.accentGreen.copy(alpha = 0.25f) else colors.cardBorder
+            if (rule.enabled) colors.brand.copy(alpha = 0.25f) else colors.cardBorder
         ),
         content = content,
     )
@@ -401,7 +401,7 @@ private fun ActionCell(action: RuleAction, showLabel: Boolean, modifier: Modifie
     val color = action.contentColor(colors)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(enabled = action.enabled, role = Role.Button, onClick = action.onClick)
             .heightIn(min = if (showLabel) labeledHeight else MIN_TOUCH)
             .padding(horizontal = 2.dp, vertical = 6.dp),
@@ -490,7 +490,7 @@ internal fun HeaderLayout(content: @Composable () -> Unit) {
 @Composable
 internal fun ViewModeToggle(mode: RuleViewMode, onChange: (RuleViewMode) -> Unit) {
     val colors = BydTheme.colors
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(Modifier.height(48.dp)) {
         Row {
             ViewModeCell(
@@ -527,10 +527,10 @@ private fun ViewModeCell(icon: ImageVector, label: String, selected: Boolean, sh
             .size(48.dp)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(vertical = 4.dp)
-            .background(if (selected) colors.accentGreenBg else Color.Transparent, shape),
+            .background(if (selected) colors.brandBg else Color.Transparent, shape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, tint = if (selected) colors.accentGreen else colors.textSecondary, modifier = Modifier.size(22.dp))
+        Icon(icon, label, tint = if (selected) colors.brand else colors.textSecondary, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -540,7 +540,7 @@ internal fun HeaderOutlinedButton(label: String, icon: androidx.compose.ui.graph
     Button(
         onClick = onClick,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(horizontal = 14.dp),
         // On the 40dp button itself, not around its 48dp touch area.
         border = androidx.compose.foundation.BorderStroke(1.5.dp, colors.cardBorder),

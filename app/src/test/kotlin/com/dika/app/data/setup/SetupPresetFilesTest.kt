@@ -91,8 +91,8 @@ class SetupPresetFilesTest {
             writeText("{}")
             setLastModified(1_000L)
         }
-        val telegramDir = File(dir, "Telegram").apply { mkdirs() }
-        val tgPreset = File(telegramDir, "dika_setup_tg.json").apply {
+        val subDir = File(dir, "Backup").apply { mkdirs() }
+        val subPreset = File(subDir, "dika_setup_sub.json").apply {
             writeText("{}")
             setLastModified(3_000L)
         }
@@ -106,7 +106,7 @@ class SetupPresetFilesTest {
         val hiddenDir = File(dir, ".hidden").apply { mkdirs() }
         File(hiddenDir, "dika_setup_hidden.json").writeText("{}")
 
-        val deepDir = File(telegramDir, "sub").apply { mkdirs() }
+        val deepDir = File(subDir, "sub").apply { mkdirs() }
         File(deepDir, "dika_setup_deep.json").writeText("{}")
 
         File(dir, "dika_rule_foo.json").writeText("{}")
@@ -115,7 +115,7 @@ class SetupPresetFilesTest {
 
         val listed = SetupPresetFiles.listPresetFiles(dir)
         assertEquals(
-            listOf(tgPreset.absolutePath, sharedPreset.absolutePath, rootPreset.absolutePath),
+            listOf(subPreset.absolutePath, sharedPreset.absolutePath, rootPreset.absolutePath),
             listed.map { it.absolutePath },
         )
     }

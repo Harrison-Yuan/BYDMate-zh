@@ -25,7 +25,7 @@ class YearInReviewExporter @Inject constructor(
 ) {
     /**
      * Writes [pngBytes] atomically into an isolated `cacheDir/year_in_review/s-<nano>-<seq>/<fileName>`
-     * path so concurrent QR / Telegram exports never clobber one another.
+     * path so concurrent QR exports never clobber one another.
      */
     fun writeShareCachePng(
         pngBytes: ByteArray,

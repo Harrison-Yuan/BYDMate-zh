@@ -9,10 +9,7 @@ import com.dika.app.helper.dtc.TpmsWire
 import com.dika.app.helper.dtc.writeDtcScanStatus
 import com.dika.app.helper.dtc.writeFirmwareStatus
 import com.dika.app.helper.dtc.writeTpmsStatus
-import com.dika.app.helper.offreport.OffReport
 import com.dika.app.helper.offreport.OffWiper
-import com.dika.app.helper.offreport.readOffReportArm
-import com.dika.app.helper.offreport.writeOffReportStatus
 import com.dika.app.helper.push.readRecStartRequest
 import com.dika.app.helper.push.writeRecStatus
 import android.os.IBinder
@@ -59,39 +56,8 @@ internal fun handleRecorderTransact(code: Int, data: Parcel, reply: Parcel?): Bo
 }
 
 /**
- * The three power-off report verbs, out of line like the recorder's. Every reply starts with a
- * status int; a failure here costs this call only, never the daemon.
- */
-internal fun handleOffReportTransact(code: Int, data: Parcel, reply: Parcel?): Boolean {
-    runCatching {
-        when (code) {
-            HelperBinderProtocol.TX_OFFREPORT_ARM -> {
-                val request = readOffReportArm(data)
-                if (request != null) OffReport.arm(request)
-                reply?.writeInt(if (request != null) 0 else -1)
-            }
-            HelperBinderProtocol.TX_OFFREPORT_DISARM -> {
-                // Non-zero while a pending file survived the delete: the app keeps asking.
-                reply?.writeInt(if (OffReport.disarm()) 0 else 1)
-            }
-            else -> {
-                val status = OffReport.status(data.readString().orEmpty())
-                reply?.writeInt(0)
-                reply?.let { writeOffReportStatus(it, status) }
-            }
-        }
-    }.onFailure { e ->
-        // The class name only: a message could carry what the request held.
-        android.util.Log.w("OffReport", "offreport: tx=$code failed: ${e.javaClass.simpleName}")
-        reply?.setDataSize(0)
-        reply?.writeInt(-1)
-    }
-    return true
-}
-
-/**
- * Power-off wiper arm/disarm verb (TX_OFF_WIPER_ARM), out of line like the report's.
- * Every reply starts with a status int; a failure costs this call only.
+ * Power-off wiper arm/disarm verb (TX_OFF_WIPER_ARM). Every reply starts with a status int; a
+ * failure costs this call only.
  */
 internal fun handleOffWiperTransact(data: Parcel, reply: Parcel?): Boolean {
     runCatching {

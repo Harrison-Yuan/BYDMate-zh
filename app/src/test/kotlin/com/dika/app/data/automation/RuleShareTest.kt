@@ -432,6 +432,14 @@ class RuleShareTest {
         assertEquals(RuleParseResult.NewerVersion, RuleShare.parse(fixture("dika_rule_newer_kind.json"), "Звонок"))
     }
 
+    @Test fun `the removed telegram report action is refused as removed, not as newer`() {
+        val json = fixture("dika_rule_speed.json").replace(
+            """{"command":"车窗关闭","displayName":"Закрыть все окна","kind":"param"}""",
+            """{"command":"","displayName":"Отчёт в Telegram","kind":"telegram_report","payload":"{}"}""",
+        )
+        assertEquals(RuleParseResult.RemovedActions, RuleShare.parse(json, "Звонок"))
+    }
+
     @Test fun `unknown trigger kind and newer format version are refused`() {
         val newerTrigger = fixture("dika_rule_speed.json")
             .replace(""""displayName":"Скорость","kind":"param"""", """"displayName":"Скорость","kind":"gravity"""")

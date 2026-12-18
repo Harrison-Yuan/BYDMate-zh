@@ -134,7 +134,6 @@ class RuleTextTest {
         assertEquals("пауза 24 ч", act(ActionDef("delay_86400000", "x", "delay", "86400000")))
         assertEquals("уведомление «Закройте дверь»",
             act(newNotificationAction(lc).withNotification("Закройте дверь", "")))
-        assertEquals("отчёт в Telegram", act(newTelegramReportAction(lc)))
         assertEquals("режим охраны, включить", act(newSentryAction(lc)))
         assertEquals("режим охраны, переключить", act(ActionDef("", "x", "toggle", ActionDispatcher.TOGGLE_SENTRY)))
         assertEquals("громкость медиа 2", act(ActionDef("media_volume", "x", "media_volume", "2")))

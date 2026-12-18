@@ -148,7 +148,7 @@ internal fun CatalogDropdown(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         if (open) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                        null, tint = colors.accentGreen, modifier = Modifier.size(20.dp),
+                                        null, tint = colors.brand, modifier = Modifier.size(20.dp),
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(cat, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary)
@@ -202,7 +202,6 @@ private fun pickerSections(): List<PickerSection> {
                 PickerTile(lc.getString(R.string.automation_action_notification), needsOverlay = true) { newNotificationAction(it) },
                 PickerTile(lc.getString(R.string.automation_action_speak)) { newSpeakAction(it) },
                 PickerTile(lc.getString(R.string.automation_action_agent_query)) { newAgentQueryAction(it) },
-                PickerTile(lc.getString(R.string.automation_action_tg_report_add)) { newTelegramReportAction(it) },
             )),
             PickerSection(lc.getString(R.string.auto_ui_section_apps), listOf(
                 PickerTile(lc.getString(R.string.automation_action_app_launch)) { newAppLaunchAction(it) },
@@ -286,7 +285,7 @@ internal fun AddActionButton(
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(stringResource(R.string.automation_overlay_open_settings), color = colors.accentGreen, fontSize = EDITOR_TEXT)
+                    Text(stringResource(R.string.automation_overlay_open_settings), color = colors.brand, fontSize = EDITOR_TEXT)
                 }
             },
             dismissButton = {
@@ -335,8 +334,8 @@ private fun ActionPickerDialog(onPick: (PickerTile) -> Unit, onDismiss: () -> Un
                 modifier = Modifier
                     .fillMaxWidth(0.75f)
                     .fillMaxHeight(0.85f)
-                    .background(colors.navyMid, RoundedCornerShape(16.dp))
-                    .border(1.5.dp, colors.cardBorder, RoundedCornerShape(16.dp))
+                    .background(colors.navyMid, RoundedCornerShape(20.dp))
+                    .border(1.5.dp, colors.cardBorder, RoundedCornerShape(20.dp))
             ) {
                 BydModalHeader(
                     title = stringResource(R.string.auto_ui_add_action_title),
@@ -355,12 +354,12 @@ private fun ActionPickerDialog(onPick: (PickerTile) -> Unit, onDismiss: () -> Un
                             Text(
                                 s.name, fontSize = EDITOR_TEXT,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) colors.accentGreen else colors.textPrimary,
+                                color = if (selected) colors.brand else colors.textPrimary,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = MIN_TOUCH)
                                     .clip(FIELD_SHAPE)
-                                    .background(if (selected) colors.accentGreenBg else Color.Transparent)
+                                    .background(if (selected) colors.brandBg else Color.Transparent)
                                     .selectable(selected = selected, role = Role.Tab) {
                                         section = i
                                         ActionPickerMemory.section = i

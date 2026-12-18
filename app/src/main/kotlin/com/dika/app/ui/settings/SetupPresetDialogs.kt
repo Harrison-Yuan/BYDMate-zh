@@ -66,11 +66,11 @@ internal fun SavePresetNameDialog(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = colors.textPrimary,
                         unfocusedTextColor = colors.textPrimary,
-                        focusedBorderColor = colors.accentGreen,
+                        focusedBorderColor = colors.brand,
                         unfocusedBorderColor = colors.cardBorder,
-                        focusedLabelColor = colors.accentGreen,
+                        focusedLabelColor = colors.brand,
                         unfocusedLabelColor = colors.textSecondary,
-                        cursorColor = colors.accentGreen,
+                        cursorColor = colors.brand,
                     ),
                 )
                 Text(
@@ -86,7 +86,7 @@ internal fun SavePresetNameDialog(
                 onClick = { onSave(name.trim().ifBlank { "DiKa" }) },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.settings_config_save_button), color = colors.accentGreen)
+                Text(stringResource(R.string.settings_config_save_button), color = colors.brand)
             }
         },
         dismissButton = {
@@ -130,7 +130,7 @@ internal fun SavedPresetDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.settings_backup_close), color = colors.accentGreen)
+                Text(stringResource(R.string.settings_backup_close), color = colors.brand)
             }
         },
         dismissButton = {
@@ -290,7 +290,7 @@ internal fun PresetPreviewDialog(
                     ) {
                         Text(
                             stringResource(SetupPresetLabels.sectionTitleRes(section)),
-                            color = colors.accentGreen,
+                            color = colors.brand,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -306,10 +306,10 @@ internal fun PresetPreviewDialog(
                 onClick = onApply,
                 enabled = canApply,
                 colors = ButtonDefaults.textButtonColors(
-                    containerColor = if (canApply) colors.accentGreen else colors.cardBorder,
-                    contentColor = if (canApply) colors.onAccent else colors.textMuted,
+                    containerColor = if (canApply) colors.brandStrong else colors.cardBorder,
+                    contentColor = if (canApply) colors.onBrand else colors.textMuted,
                 ),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(
@@ -349,7 +349,7 @@ private fun PresetChangeRow(change: SetupChange) {
         ) {
             Text(beforeText, color = colors.textSecondary, fontSize = 13.sp)
             Text("→", color = colors.textMuted, fontSize = 13.sp)
-            Text(afterText, color = colors.accentGreen, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(afterText, color = colors.brand, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
     }
 }

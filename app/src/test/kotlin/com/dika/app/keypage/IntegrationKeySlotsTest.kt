@@ -29,21 +29,9 @@ class IntegrationKeySlotsTest {
             KeySlot.OPENROUTER,
             KeySlot.CUSTOM,
             KeySlot.MINIMAX,
-            KeySlot.TELEGRAM_BOT,
             KeySlot.WEBHOOK_URL,
         )
         assertEquals(expected, KeySlot.entries.toSet())
-    }
-
-    @Test
-    fun `TELEGRAM_BOT trims whitespace and rejects empty or spaces inside token`() {
-        assertEquals(
-            Result.success(KeySubmission(key = "123456:ABC-DEF_xyz")),
-            KeyFormValidator.validate(KeySlot.TELEGRAM_BOT, mapOf("key" to "  123456:ABC-DEF_xyz  ")),
-        )
-        assertFormError(KeyFormError.EMPTY, KeySlot.TELEGRAM_BOT, mapOf("key" to ""))
-        assertFormError(KeyFormError.EMPTY, KeySlot.TELEGRAM_BOT, mapOf("key" to "   "))
-        assertFormError(KeyFormError.HAS_SPACES, KeySlot.TELEGRAM_BOT, mapOf("key" to "123456:ABC DEF_xyz"))
     }
 
     @Test

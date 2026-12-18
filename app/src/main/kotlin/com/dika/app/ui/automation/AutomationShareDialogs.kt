@@ -86,7 +86,7 @@ internal fun ShareNoteDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = onContinue, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.automation_share_continue), color = colors.accentGreen)
+                Text(stringResource(R.string.automation_share_continue), color = colors.brand)
             }
         },
         dismissButton = {
@@ -111,7 +111,7 @@ internal fun RuleDeletedDialog(onSaveAsNew: () -> Unit, onClose: () -> Unit, onD
         text = { Text(stringResource(R.string.automation_rule_deleted), color = colors.textPrimary, fontSize = 14.sp) },
         confirmButton = {
             TextButton(onClick = onSaveAsNew, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.automation_rule_deleted_save_new), color = colors.accentGreen)
+                Text(stringResource(R.string.automation_rule_deleted_save_new), color = colors.brand)
             }
         },
         dismissButton = {
@@ -213,7 +213,7 @@ internal fun ImportPreviewDialog(
                     color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
+                        .border(1.dp, colors.cardBorder, RoundedCornerShape(12.dp))
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 )
                 Text(stringResource(R.string.automation_import_conditions), color = colors.textPrimary, fontSize = 14.sp,
@@ -225,7 +225,7 @@ internal fun ImportPreviewDialog(
                         color = colors.accentBlue,
                         fontSize = 14.sp,
                         modifier = Modifier
-                            .border(1.dp, colors.cardBorder, RoundedCornerShape(12.dp))
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(18.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -262,7 +262,7 @@ internal fun ImportPreviewDialog(
                                 OutlinedButton(
                                     onClick = { contactFor = index },
                                     enabled = idle,
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text(stringResource(R.string.automation_import_pick_contact) + " ▾", color = colors.textPrimary, fontSize = 14.sp)
@@ -291,9 +291,9 @@ internal fun ImportPreviewDialog(
                         onCheckedChange = { onEnableNowChange(it) },
                         enabled = canEnable && idle,
                         colors = CheckboxDefaults.colors(
-                            checkedColor = colors.accentGreen,
+                            checkedColor = colors.brandStrong,
                             uncheckedColor = colors.textMuted,
-                            checkmarkColor = colors.onAccent
+                            checkmarkColor = colors.onBrand
                         )
                     )
                     Spacer(Modifier.width(4.dp))
@@ -313,8 +313,8 @@ internal fun ImportPreviewDialog(
             TextButton(
                 onClick = onConfirm,
                 enabled = idle,
-                colors = ButtonDefaults.textButtonColors(containerColor = colors.accentGreen, contentColor = colors.onAccent),
-                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.textButtonColors(containerColor = colors.brandStrong, contentColor = colors.onBrand),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.automation_import_add), fontWeight = FontWeight.SemiBold)
@@ -360,7 +360,7 @@ private fun PlacePickButton(places: List<PlaceEntity>, enabled: Boolean, onPick:
         OutlinedButton(
             onClick = { expanded = true },
             enabled = enabled,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
             Text(stringResource(R.string.automation_import_pick_place) + " ▾", color = colors.textPrimary, fontSize = 14.sp)

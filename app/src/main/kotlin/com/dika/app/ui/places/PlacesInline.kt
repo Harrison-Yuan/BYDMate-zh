@@ -119,10 +119,10 @@ fun PlacesInlineContent(viewModel: PlacesViewModel = hiltViewModel()) {
             .fillMaxWidth()
             .padding(top = 12.dp)
             .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.accentGreen,
-            contentColor = colors.onAccent
+            containerColor = colors.brandStrong,
+            contentColor = colors.onBrand
         )
     ) {
         Text(stringResource(R.string.places_add_button), fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -139,7 +139,7 @@ private fun PlaceRow(
     val colors = BydTheme.colors
     val inUse = usageCount > 0
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = Modifier
             .fillMaxWidth()
@@ -180,7 +180,7 @@ private fun PlaceRow(
                     Icon(
                         imageVector = Icons.Outlined.Edit,
                         contentDescription = stringResource(R.string.places_edit_content_description),
-                        tint = colors.accentGreen,
+                        tint = colors.brand,
                         modifier = Modifier.size(24.dp)
                     )
                 }

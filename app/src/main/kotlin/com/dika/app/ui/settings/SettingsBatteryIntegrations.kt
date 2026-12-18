@@ -58,7 +58,7 @@ internal fun BatterySection(
     val isHybrid = vehicleKind == com.dika.app.data.nativestack.VehicleKind.HYBRID
     SectionHeader(text = stringResource(R.string.settings_battery_section_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -98,7 +98,7 @@ internal fun BatterySection(
 
     SectionHeader(text = stringResource(R.string.settings_consumption_section_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -127,7 +127,7 @@ internal fun BatterySection(
     if (!isHybrid) {
         SectionHeader(text = stringResource(R.string.settings_range_calc_section_header))
         Card(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -172,7 +172,7 @@ internal fun WebhookSettingsBlock(
     val colors = BydTheme.colors
     SectionHeader(text = stringResource(R.string.settings_webhook_section_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth()
     ) {

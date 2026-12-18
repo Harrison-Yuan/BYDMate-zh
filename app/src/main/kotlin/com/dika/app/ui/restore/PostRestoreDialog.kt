@@ -121,7 +121,7 @@ private fun ActionRow(label: String, button: String, onClick: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = colors.textPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(end = 8.dp))
         TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(button, color = colors.accentGreen)
+            Text(button, color = colors.brand)
         }
     }
 }

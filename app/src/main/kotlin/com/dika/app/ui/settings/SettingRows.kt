@@ -171,15 +171,15 @@ fun SettingSliderRow(
             enabled = enabled,
             onValueChangeFinished = onValueChangeFinished,
             colors = SliderDefaults.colors(
-                thumbColor = colors.accentGreen,
-                activeTrackColor = colors.accentGreen,
+                thumbColor = colors.brand,
+                activeTrackColor = colors.brand,
                 inactiveTrackColor = colors.cardBorder,
             ),
             modifier = Modifier.width(280.dp),
         )
         Text(
             text = valueLabel,
-            color = if (enabled) colors.accentGreen else colors.textMuted,
+            color = if (enabled) colors.brand else colors.textMuted,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End,
@@ -230,17 +230,17 @@ private fun SettingRowButton(
         SettingButtonStyle.Primary -> Button(
             onClick = onClick,
             enabled = enabled,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = colors.accentGreen,
-                contentColor = colors.onAccent,
+                containerColor = colors.brandStrong,
+                contentColor = colors.onBrand,
             ),
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         SettingButtonStyle.Secondary -> Button(
             onClick = onClick,
             enabled = enabled,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = colors.cardSurfaceElevated,
                 contentColor = colors.textPrimary,
@@ -251,7 +251,7 @@ private fun SettingRowButton(
         SettingButtonStyle.Warning -> OutlinedButton(
             onClick = onClick,
             enabled = enabled,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accentOrange),
             border = BorderStroke(1.dp, colors.accentOrange.copy(alpha = 0.45f)),
             modifier = Modifier.heightIn(min = 48.dp),
@@ -280,7 +280,7 @@ fun SettingValueRow(
         RowLabel(title, description, enabled, Modifier.weight(1f))
         Text(
             text = value,
-            color = if (enabled) colors.accentGreen else colors.textMuted,
+            color = if (enabled) colors.brand else colors.textMuted,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
         )
@@ -431,7 +431,7 @@ fun SettingCollapsibleCard(
     val colors = BydTheme.colors
     var expanded by remember { mutableStateOf(false) }
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -499,10 +499,10 @@ internal fun UnitChip(
         label = {
             Text(text = label, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         },
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = colors.accentGreen,
-            selectedLabelColor = colors.onAccent,
+            selectedContainerColor = colors.brandStrong,
+            selectedLabelColor = colors.onBrand,
             containerColor = colors.cardSurfaceElevated,
             labelColor = colors.textSecondary
         ),

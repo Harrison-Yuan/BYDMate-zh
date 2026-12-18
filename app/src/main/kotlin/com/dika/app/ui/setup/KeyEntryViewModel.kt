@@ -339,12 +339,10 @@ private fun formatFailReason(
 
 private fun buildKeyPageTexts(appStrings: AppStrings, slot: KeySlot): KeyPageTexts {
     val titleRes = when (slot) {
-        KeySlot.TELEGRAM_BOT -> R.string.keypage_title_telegram
         KeySlot.WEBHOOK_URL -> R.string.keypage_title_webhook
         else -> R.string.keypage_title
     }
     val keyLabelRes = when (slot) {
-        KeySlot.TELEGRAM_BOT -> R.string.settings_tg_backup_token_label
         KeySlot.WEBHOOK_URL -> R.string.settings_webhook_url_label
         else -> R.string.keypage_key_label
     }
@@ -357,9 +355,7 @@ private fun buildKeyPageTexts(appStrings: AppStrings, slot: KeySlot): KeyPageTex
         errorEmpty = appStrings.get(R.string.keypage_error_empty),
         errorHasSpaces = appStrings.get(R.string.keypage_error_has_spaces),
         errorTooLong = appStrings.get(R.string.keypage_error_too_long),
-        errorNotAscii = appStrings.get(
-            if (slot == KeySlot.TELEGRAM_BOT) R.string.settings_tg_error_bad_token else R.string.keypage_error_not_ascii,
-        ),
+        errorNotAscii = appStrings.get(R.string.keypage_error_not_ascii),
         errorUrlNotHttps = appStrings.get(R.string.keypage_error_url_not_https),
         errorUrlInvalid = appStrings.get(R.string.keypage_error_url_invalid),
         errorModelEmpty = appStrings.get(R.string.keypage_error_model_empty),

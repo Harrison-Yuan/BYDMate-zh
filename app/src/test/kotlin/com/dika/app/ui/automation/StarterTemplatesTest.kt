@@ -68,31 +68,14 @@ class StarterTemplatesTest {
         assertTrue(starterTemplates("zh").any { it.name == "低电量ECO" })
     }
 
-    @Test fun `two Telegram report templates ship disabled with a report action`() {
-        val rules = telegramReportTemplates("ru")
-        assertEquals(listOf("Где машина", "Статус при запуске"), rules.map { it.name })
-        rules.forEach { rule ->
-            assertFalse(rule.enabled)
-            val action = ActionDef.listFromJson(rule.actions).single()
-            assertEquals("telegram_report", action.kind)
-            assertTrue(action.payload!!.contains("\"soc\""))
-        }
-        assertTrue(starterTemplates("ru").map { it.name }.containsAll(listOf("Где машина", "Статус при запуске")))
-    }
-
-    @Test fun `the Telegram report trigger and action names follow the language too`() {
+    @Test fun `starter templates exclude the removed Telegram report rules`() {
         for (lang in listOf("ru", "en", "zh")) {
-            val rules = telegramReportTemplates(lang)
-            val gearTrigger = TriggerDef.listFromJson(rules[0].triggers).single()
-            val startupTrigger = TriggerDef.listFromJson(rules[1].triggers).single()
-            val actionName = ActionDef.listFromJson(rules[0].actions).single().displayName
-            assertFalse(lang, gearTrigger.displayName.isBlank())
-            assertFalse(lang, startupTrigger.displayName.isBlank())
-            assertFalse(lang, actionName.isBlank())
+            val rules = starterTemplates(lang)
+            assertEquals(lang, 7, rules.size)
+            assertTrue(lang, rules.none { rule ->
+                ActionDef.listFromJson(rule.actions).any { it.kind == "telegram_report" }
+            })
         }
-        assertEquals("Gear = P", TriggerDef.listFromJson(telegramReportTemplates("en").first().triggers).single().displayName)
-        assertEquals("Telegram report", ActionDef.listFromJson(telegramReportTemplates("en").first().actions).single().displayName)
-        assertEquals("档位 = P", TriggerDef.listFromJson(telegramReportTemplates("zh").first().triggers).single().displayName)
-        assertEquals("Telegram 报告", ActionDef.listFromJson(telegramReportTemplates("zh").first().actions).single().displayName)
+        assertTrue(starterTemplates("ru").none { it.name in listOf("Где машина", "Статус при запуске") })
     }
 }

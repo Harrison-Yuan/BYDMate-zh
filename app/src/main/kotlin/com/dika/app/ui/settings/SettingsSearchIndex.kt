@@ -50,7 +50,6 @@ object SettingsSearchIndex {
     const val SUBPAGE_HUD = "hud"
     const val SUBPAGE_BLIND_SPOT = "blind_spot"
     const val SUBPAGE_SPLIT = "split"
-    const val SUBPAGE_TELEGRAM = "telegram"
     const val SUBPAGE_WEBHOOK = "webhook"
     const val SUBPAGE_BACKUP = "backup"
     const val SUBPAGE_CHANGELOG = "changelog"
@@ -292,13 +291,6 @@ object SettingsSearchIndex {
         ),
 
         // DATA_SERVICES
-        SettingsSearchEntry(
-            id = "data_telegram",
-            destination = SettingsDestination(SettingsSection.DATA_SERVICES, SUBPAGE_TELEGRAM),
-            titleRu = "Telegram-бот, отчёты и логи",
-            titleEn = "Telegram bot, reports & logs",
-            keywords = listOf("telegram", "телеграм", "бот", "отчёт", "токен", "qr", "bot", "report"),
-        ),
         SettingsSearchEntry(
             id = "data_webhook",
             destination = SettingsDestination(SettingsSection.DATA_SERVICES, SUBPAGE_WEBHOOK),

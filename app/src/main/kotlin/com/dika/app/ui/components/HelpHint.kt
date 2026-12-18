@@ -55,7 +55,7 @@ fun HintBlock(text: String) {
         lineHeight = 15.sp,
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.cardSurfaceElevated, RoundedCornerShape(10.dp))
+            .background(colors.cardSurfaceElevated, RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp),
     )
 }

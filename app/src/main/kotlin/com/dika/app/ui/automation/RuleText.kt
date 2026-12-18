@@ -17,7 +17,6 @@ import com.dika.app.data.local.entity.ActionDef
 import com.dika.app.data.local.entity.RuleEntity
 import com.dika.app.data.local.entity.RuleLogEntity
 import com.dika.app.data.local.entity.TriggerDef
-import com.dika.app.data.telegram.TELEGRAM_REPORT_KIND
 import com.dika.app.util.appLocalizedContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -272,7 +271,6 @@ internal fun actionText(a: ActionDef, lc: Context): String = when (a.kind) {
     "call" -> quoted(R.string.automation_action_call, a.callName().ifBlank { a.callPhone() }, lc)
     "navigate" -> quoted(R.string.automation_action_navigate, a.navigateName(), lc)
     "url" -> quoted(R.string.automation_action_url, a.urlString(), lc)
-    TELEGRAM_REPORT_KIND -> lc.getString(R.string.automation_action_tg_report)
     "sentry" -> onOffText(
         R.string.automation_action_sentry, R.string.automation_action_sentry_on, R.string.automation_action_sentry_off, a.payload, lc,
     )
@@ -588,6 +586,5 @@ internal fun ActionValidationError.toMissing(lc: Context): Missing.Action = when
     is ActionValidationError.SplitScreenWideEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_split_wide_empty, index))
     is ActionValidationError.SplitScreenSamePackage -> Missing.Action(index, lc.getString(R.string.auto_msg_split_same_package, index))
     is ActionValidationError.SplitScreenInvalidSide -> Missing.Action(index, lc.getString(R.string.auto_msg_split_invalid_side, index))
-    is ActionValidationError.TelegramReportEmpty -> Missing.Action(index, lc.getString(R.string.auto_msg_tg_report_empty, index))
     is ActionValidationError.DelayInvalid -> Missing.Action(index, lc.getString(R.string.auto_msg_delay_invalid, index))
 }

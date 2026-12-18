@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -71,6 +70,7 @@ import com.dika.app.ui.components.BydSecondaryButton
 import com.dika.app.ui.components.BydSegmentedChip
 import com.dika.app.ui.theme.BydColors
 import com.dika.app.ui.theme.BydTheme
+import com.dika.app.ui.theme.bydScreenBackground
 import kotlinx.coroutines.launch
 
 private val GUIDE_TOC_WIDTH = 260.dp
@@ -113,7 +113,7 @@ fun UserGuideScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+            .bydScreenBackground()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         DocsTopBar(
@@ -362,7 +362,7 @@ private fun GuideTocCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -387,14 +387,14 @@ private fun GuideTocCard(
                 contentType = { _, _ -> "toc_item" },
             ) { _, section ->
                 val isSelected = section.id == activeSectionId
-                val bg = if (isSelected) colors.accentGreenBg else Color.Transparent
-                val fg = if (isSelected) colors.accentGreen else colors.textSecondary
+                val bg = if (isSelected) colors.brandBg else Color.Transparent
+                val fg = if (isSelected) colors.brand else colors.textSecondary
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(bg, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(bg, RoundedCornerShape(14.dp))
                         .semantics(mergeDescendants = true) {
                             role = Role.Tab
                             selected = isSelected
@@ -425,7 +425,7 @@ private fun GuideSearchResultsCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -456,14 +456,14 @@ private fun GuideSearchResultsCard(
                 contentType = { _, _ -> "search_hit" },
             ) { _, hit ->
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = colors.cardSurfaceElevated,
                     border = BorderStroke(1.dp, colors.cardBorder),
                     modifier = Modifier
                         .widthIn(max = DOCS_READABLE_MAX_WIDTH)
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .semantics(mergeDescendants = true) { role = Role.Button }
                         .clickable(role = Role.Button) { onPickHit(hit) },
                 ) {
@@ -516,7 +516,7 @@ private fun GuideSectionDetailCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         modifier = modifier,
     ) {
@@ -622,7 +622,7 @@ private fun GuideBlockView(
                         Text(
                             text = if (block.ordered) "${idx + 1}." else "•",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = colors.accentGreen,
+                            color = colors.brand,
                             fontWeight = FontWeight.SemiBold,
                         )
                         DocsRichText(

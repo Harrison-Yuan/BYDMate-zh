@@ -5,9 +5,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dika.app.R
-import com.dika.app.data.backup.TelegramBackupSink
 import com.dika.app.data.nativestack.VehicleKind
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.domain.yearinreview.YearInReviewExporter
 import com.dika.app.domain.yearinreview.YearInReviewLoaded
 import com.dika.app.domain.yearinreview.YearInReviewRepository
@@ -56,8 +54,6 @@ data class YearInReviewUiState(
     val summary: YearInReviewSummary? = null,
     val defaultModelName: String = "",
     val previewBitmap: Bitmap? = null,
-    val telegramConfigured: Boolean = false,
-    val sendingTelegram: Boolean = false,
     val savingLocal: Boolean = false,
     val statusMessage: String? = null,
     val qrSession: YearInReviewQrState = YearInReviewQrState(),
@@ -67,15 +63,13 @@ data class YearInReviewUiState(
 
 /**
  * Coordinates loading 2026 Year-in-Review data, off-main-thread Canvas rendering,
- * and three share channels: ephemeral Wi-Fi QR preview server, Telegram photo send, and local Downloads export.
+ * and two share channels: ephemeral Wi-Fi QR preview server and local Downloads export.
  */
 @HiltViewModel
 class YearInReviewViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val repository: YearInReviewRepository,
     private val exporter: YearInReviewExporter,
-    private val settingsRepository: SettingsRepository,
-    private val telegramBackupSink: TelegramBackupSink,
     private val lanAddressSource: CarLanAddressSource,
 ) : ViewModel() {
 
@@ -129,7 +123,6 @@ class YearInReviewViewModel @Inject constructor(
                             hasData = false,
                             summary = data.summary,
                             defaultModelName = data.defaultModelName,
-                            telegramConfigured = data.telegramConfigured,
                             previewBitmap = null,
                         )
                     }
@@ -186,56 +179,6 @@ class YearInReviewViewModel @Inject constructor(
             }
         } else {
             SeasonalPersonaUnlock.markUnlockedOnly(appContext)
-        }
-    }
-
-    /** Sends the rendered Year-in-Review card PNG to the user's configured Telegram bot chat. */
-    @Suppress("TooGenericExceptionCaught") // ensure sendingTelegram always resets on any failure
-    fun sendToTelegram() {
-        if (_uiState.value.sendingTelegram) return
-        _uiState.update { it.copy(sendingTelegram = true, statusMessage = null) }
-        viewModelScope.launch {
-            try {
-                val snapshot = renderSession.ensureExportSnapshot(appContext, loaded) { data, bmp ->
-                    publishLoadedCard(data, bmp)
-                }
-                val (unlockedNow, message) = if (snapshot == null) {
-                    false to appContext.appLocalizedContext().getString(R.string.yir_tg_error)
-                } else {
-                    val fileName = YearInReviewExporter.buildFileName(snapshot.modelName)
-                    withContext(Dispatchers.IO) {
-                        val (sentOk, msg) = deliverCardToTelegram(
-                            context = appContext,
-                            settingsRepository = settingsRepository,
-                            exporter = exporter,
-                            telegramBackupSink = telegramBackupSink,
-                            bytes = snapshot.pngBytes,
-                            fileName = fileName,
-                        )
-                        val unlocked = sentOk && SeasonalPersonaUnlock.unlockIfFirstTime(appContext)
-                        unlocked to msg
-                    }
-                }
-                if (unlockedNow) pendingUnlockJingle.set(true)
-                _uiState.update {
-                    it.copy(
-                        statusMessage = message,
-                        showPersonaUnlockCelebration = it.showPersonaUnlockCelebration || unlockedNow,
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(statusMessage = appContext.appLocalizedContext().getString(R.string.yir_tg_error))
-                }
-            } catch (_: OutOfMemoryError) {
-                _uiState.update {
-                    it.copy(statusMessage = appContext.appLocalizedContext().getString(R.string.yir_tg_error))
-                }
-            } finally {
-                _uiState.update { it.copy(sendingTelegram = false) }
-            }
         }
     }
 
@@ -316,7 +259,6 @@ class YearInReviewViewModel @Inject constructor(
                 hasData = true,
                 summary = data.summary,
                 defaultModelName = data.defaultModelName,
-                telegramConfigured = data.telegramConfigured,
                 previewBitmap = bitmap,
             )
         }
@@ -373,8 +315,6 @@ private class CardRenderSession {
     }
 }
 
-private const val TELEGRAM_CAPTION = "DiKa 2026 · dika.app"
-
 private fun buildLocalizedImagePreviewCopy(context: Context): ImagePreviewCopy {
     val localized = context.appLocalizedContext()
     val langTag = runCatching {
@@ -423,35 +363,6 @@ private suspend fun renderCardOffMain(
         ).also { published = true }
     } finally {
         if (!published) bitmap.recycle()
-    }
-}
-
-@Suppress("LongParameterList") // flat Telegram delivery collaborators
-private suspend fun deliverCardToTelegram(
-    context: Context,
-    settingsRepository: SettingsRepository,
-    exporter: YearInReviewExporter,
-    telegramBackupSink: TelegramBackupSink,
-    bytes: ByteArray,
-    fileName: String,
-): Pair<Boolean, String> {
-    val localized = context.appLocalizedContext()
-    val config = settingsRepository.getTgBackupConfig()
-    val chatId = config.chatId
-    if (!config.configured || chatId == null) {
-        return false to localized.getString(R.string.yir_action_telegram_unconfigured)
-    }
-    val file = runCatching { exporter.writeShareCachePng(bytes, fileName) }.getOrNull()
-        ?: return false to localized.getString(R.string.yir_tg_error)
-    return try {
-        val result = telegramBackupSink.sendPhoto(config.token, chatId, file, TELEGRAM_CAPTION)
-        if (result.isSuccess) {
-            true to localized.getString(R.string.yir_tg_sent_toast)
-        } else {
-            false to localized.getString(R.string.yir_tg_error)
-        }
-    } finally {
-        cleanupIsolatedShareFile(file)
     }
 }
 

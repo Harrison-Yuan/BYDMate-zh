@@ -118,7 +118,7 @@ internal fun AdbVerdictDialog(
             OutlinedButton(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, colors.cardBorder),
             ) {
                 Text(stringResource(R.string.adb_dialog_close), color = colors.textSecondary, fontSize = 13.sp)
@@ -127,13 +127,13 @@ internal fun AdbVerdictDialog(
                 Button(
                     onClick = { action(); onDismiss() },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accentBlue,
-                        contentColor = colors.onAccent,
+                        contentColor = colors.onBrand,
                     ),
                 ) {
-                    Text(stringResource(labelRes), color = colors.onAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(labelRes), color = colors.onBrand, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

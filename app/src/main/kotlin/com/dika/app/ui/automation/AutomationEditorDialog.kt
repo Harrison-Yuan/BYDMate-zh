@@ -126,7 +126,7 @@ import com.dika.app.ui.widget.WidgetPreferences
 
 /** Fields, chips and dropdowns: 40dp to see, 48dp to touch. */
 internal val FIELD_HEIGHT = 40.dp
-internal val FIELD_SHAPE = RoundedCornerShape(8.dp)
+internal val FIELD_SHAPE = RoundedCornerShape(12.dp)
 internal val EDITOR_TEXT = 16.sp
 
 /** Where a missing part sits in the editor: left column (conditions) or right (actions), and its key. */
@@ -154,7 +154,6 @@ private fun Missing.anchor(): Pair<Boolean, String> = when (this) {
 internal fun EditorDialog(
     editing: EditingRule,
     places: List<PlaceEntity>,
-    tgBotConnected: Boolean,
     editorError: String?,
     message: String?,
     onUpdate: (EditingRule.() -> EditingRule) -> Unit,
@@ -198,8 +197,8 @@ internal fun EditorDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(colors.navyDeep, RoundedCornerShape(16.dp))
-                        .border(1.5.dp, colors.cardBorder, RoundedCornerShape(16.dp))
+                        .background(colors.navyDeep, RoundedCornerShape(20.dp))
+                        .border(1.5.dp, colors.cardBorder, RoundedCornerShape(20.dp))
                 ) {
                     // Title bar
                     BydModalHeader(
@@ -322,7 +321,6 @@ internal fun EditorDialog(
                                     index = idx,
                                     action = action,
                                     places = places,
-                                    tgBotConnected = tgBotConnected,
                                     highlight = missing.any { it is Missing.Action && it.action == idx + 1 },
                                     showArrows = editing.actions.size > 1,
                                     onUpdate = { newAction ->
@@ -487,8 +485,8 @@ internal fun EditorDialog(
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (complete) colors.accentGreen else colors.cardSurfaceElevated,
-                                    contentColor = if (complete) colors.onAccent else colors.textSecondary,
+                                    containerColor = if (complete) colors.brandStrong else colors.cardSurfaceElevated,
+                                    contentColor = if (complete) colors.onBrand else colors.textSecondary,
                                 ),
                                 shape = FIELD_SHAPE,
                                 enabled = !editing.saving,
@@ -541,7 +539,7 @@ private fun UnsavedChangesDialog(onDiscard: () -> Unit, onCancel: () -> Unit, on
                         Text(stringResource(R.string.automation_cancel_button), fontSize = EDITOR_TEXT, color = colors.textSecondary)
                     }
                     TextButton(onClick = onSave, modifier = Modifier.heightIn(min = MIN_TOUCH)) {
-                        Text(stringResource(R.string.automation_save_button), fontSize = EDITOR_TEXT, color = colors.accentGreen)
+                        Text(stringResource(R.string.automation_save_button), fontSize = EDITOR_TEXT, color = colors.brand)
                     }
                 }
             }
@@ -593,7 +591,7 @@ private fun OutlinedEditorButton(
         modifier = Modifier.heightIn(min = MIN_TOUCH),
     ) {
         if (leadingIcon != null) {
-            Icon(leadingIcon, null, tint = if (enabled) colors.accentGreen else colors.textMuted, modifier = Modifier.size(20.dp))
+            Icon(leadingIcon, null, tint = if (enabled) colors.brand else colors.textMuted, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
         Text(label, fontSize = EDITOR_TEXT)
@@ -635,7 +633,7 @@ internal fun EditorField(
             enabled = enabled,
             singleLine = true,
             textStyle = style,
-            cursorBrush = SolidColor(colors.accentGreen),
+            cursorBrush = SolidColor(colors.brand),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             modifier = Modifier
                 .fillMaxWidth()
@@ -667,7 +665,7 @@ private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true
             .minimumInteractiveComponentSize()
             .heightIn(min = FIELD_HEIGHT)
             .clip(FIELD_SHAPE)
-            .background(if (selected) colors.accentGreen else colors.cardSurface)
+            .background(if (selected) colors.brandStrong else colors.cardSurface)
             .border(if (selected) 0.dp else 1.dp, colors.cardBorder, FIELD_SHAPE)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp),
@@ -676,7 +674,7 @@ private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true
         Text(
             label, fontSize = EDITOR_TEXT, fontWeight = FontWeight.SemiBold,
             color = when {
-                selected -> colors.onAccent
+                selected -> colors.onBrand
                 enabled -> colors.textSecondary
                 else -> colors.textMuted
             },
@@ -842,7 +840,7 @@ private fun TriggerRow(
                     )
                 } else {
                     Row(Modifier.heightIn(min = MIN_TOUCH), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(triggerIcon(trigger.kind), null, tint = colors.accentGreen, modifier = Modifier.size(20.dp))
+                        Icon(triggerIcon(trigger.kind), null, tint = colors.brand, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(triggerTitle(trigger.kind), fontSize = EDITOR_TEXT, color = colors.textPrimary)
                     }
@@ -1002,7 +1000,7 @@ private fun OneShotTriggerControls(trigger: TriggerDef, onUpdate: (TriggerDef) -
                         },
                         modifier = Modifier.heightIn(min = MIN_TOUCH),
                     ) {
-                        Text(stringResource(R.string.automation_save_button), color = colors.accentGreen, fontSize = 14.sp)
+                        Text(stringResource(R.string.automation_save_button), color = colors.brand, fontSize = 14.sp)
                     }
                 }
             },
@@ -1070,18 +1068,18 @@ private fun AutomationTimePickerDialog(
                     state = state,
                     colors = TimePickerDefaults.colors(
                         containerColor = colors.cardSurface,
-                        timeSelectorSelectedContainerColor = colors.accentGreenBg,
+                        timeSelectorSelectedContainerColor = colors.brandBg,
                         timeSelectorUnselectedContainerColor = colors.cardSurfaceElevated,
-                        timeSelectorSelectedContentColor = colors.accentGreen,
+                        timeSelectorSelectedContentColor = colors.brand,
                         timeSelectorUnselectedContentColor = colors.textPrimary,
                         periodSelectorBorderColor = colors.cardBorder,
-                        periodSelectorSelectedContainerColor = colors.accentGreenBg,
+                        periodSelectorSelectedContainerColor = colors.brandBg,
                         periodSelectorUnselectedContainerColor = colors.cardSurfaceElevated,
-                        periodSelectorSelectedContentColor = colors.accentGreen,
+                        periodSelectorSelectedContentColor = colors.brand,
                         periodSelectorUnselectedContentColor = colors.textSecondary,
                         clockDialColor = colors.cardSurfaceElevated,
-                        selectorColor = colors.accentGreen,
-                        clockDialSelectedContentColor = colors.onAccent,
+                        selectorColor = colors.brand,
+                        clockDialSelectedContentColor = colors.onBrand,
                         clockDialUnselectedContentColor = colors.textPrimary,
                     ),
                 )
@@ -1092,7 +1090,7 @@ private fun AutomationTimePickerDialog(
                 onClick = { onConfirm(state.hour, state.minute) },
                 modifier = Modifier.heightIn(min = MIN_TOUCH),
             ) {
-                Text(stringResource(R.string.automation_save_button), color = colors.accentGreen, fontSize = EDITOR_TEXT)
+                Text(stringResource(R.string.automation_save_button), color = colors.brand, fontSize = EDITOR_TEXT)
             }
         },
         dismissButton = {
@@ -1134,10 +1132,10 @@ private fun IconChip(icon: ImageVector, text: String, monospace: Boolean = false
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = colors.accentGreen, modifier = Modifier.size(20.dp))
+        Icon(icon, null, tint = colors.brand, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(
-            text, fontSize = EDITOR_TEXT, color = colors.accentGreen, fontWeight = FontWeight.Bold,
+            text, fontSize = EDITOR_TEXT, color = colors.brand, fontWeight = FontWeight.Bold,
             fontFamily = if (monospace) FontFamily.Monospace else null,
         )
     }
@@ -1339,7 +1337,7 @@ private fun TimeChip(text: String, onClick: () -> Unit) {
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = EDITOR_TEXT, color = colors.accentGreen, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        Text(text, fontSize = EDITOR_TEXT, color = colors.brand, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
     }
 }
 
@@ -1352,8 +1350,8 @@ private fun DayChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .padding(vertical = 2.dp)
             .size(MIN_TOUCH)
             .clip(FIELD_SHAPE)
-            .background(if (selected) colors.accentGreenBg else colors.cardSurface)
-            .border(1.dp, if (selected) colors.accentGreen else colors.cardBorder, FIELD_SHAPE)
+            .background(if (selected) colors.brandBg else colors.cardSurface)
+            .border(1.dp, if (selected) colors.brand else colors.cardBorder, FIELD_SHAPE)
             .clickable { onClick() },
         contentAlignment = Alignment.Center,
     ) {
@@ -1361,7 +1359,7 @@ private fun DayChip(label: String, selected: Boolean, onClick: () -> Unit) {
             label,
             fontSize = EDITOR_TEXT,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) colors.accentGreen else colors.textSecondary,
+            color = if (selected) colors.brand else colors.textSecondary,
         )
     }
 }
@@ -1449,7 +1447,7 @@ private fun ButtonIconPicker(buttonNumber: Int) {
             Icon(
                 imageVector = selected?.vector ?: Icons.Outlined.AddPhotoAlternate,
                 contentDescription = stringResource(R.string.widget_button_icon_hint),
-                tint = if (selected != null) colors.accentGreen else colors.textSecondary,
+                tint = if (selected != null) colors.brand else colors.textSecondary,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -1473,15 +1471,15 @@ private fun ButtonIconPicker(buttonNumber: Int) {
                                 modifier = Modifier
                                     .padding(2.dp)
                                     .size(MIN_TOUCH)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(RoundedCornerShape(8.dp))
                                     .background(
-                                        if (isSelected) colors.accentGreenBg else colors.cardSurface,
-                                        RoundedCornerShape(6.dp),
+                                        if (isSelected) colors.brandBg else colors.cardSurface,
+                                        RoundedCornerShape(8.dp),
                                     )
                                     .border(
                                         1.dp,
-                                        if (isSelected) colors.accentGreen else colors.cardBorder,
-                                        RoundedCornerShape(6.dp),
+                                        if (isSelected) colors.brand else colors.cardBorder,
+                                        RoundedCornerShape(8.dp),
                                     )
                                     .clickable {
                                         val next = if (isSelected) null else entry.id
@@ -1494,7 +1492,7 @@ private fun ButtonIconPicker(buttonNumber: Int) {
                                 Icon(
                                     imageVector = entry.vector,
                                     contentDescription = stringResource(entry.labelRes),
-                                    tint = if (isSelected) colors.accentGreen else colors.textSecondary,
+                                    tint = if (isSelected) colors.brand else colors.textSecondary,
                                     modifier = Modifier.size(24.dp),
                                 )
                             }
@@ -1537,7 +1535,7 @@ private fun SteeringKeyTriggerControls(
             Text(
                 if (code > 0) "${steeringKeyLabel(context, code)} ($code)"
                 else stringResource(R.string.automation_trigger_steering_key_assign),
-                fontSize = EDITOR_TEXT, color = colors.accentGreen, fontWeight = FontWeight.Bold,
+                fontSize = EDITOR_TEXT, color = colors.brand, fontWeight = FontWeight.Bold,
             )
         }
         Box(Modifier.align(Alignment.CenterVertically)) {

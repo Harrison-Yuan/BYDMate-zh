@@ -233,9 +233,6 @@ period: daily
 parts: auto=tables,settings manual=tables,settings
 last_ts: 2023-11-14T22:13:20+0000
 last_result: ok
-pending: backup-1.zip
-telegram: configured=yes bot=@test_bot chat=…4321
-reporter line
 --- vehicle writes ---
 2023-11-14 22:13:20 seat_heat dev=1 fid=2 req=3 rb=3 ok
 --- fid push ---

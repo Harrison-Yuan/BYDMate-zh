@@ -16,9 +16,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.dika.app.data.local.LocalePreferences
 
 val LocalBydColors = compositionLocalOf { DarkBydColors }
@@ -30,20 +35,52 @@ object BydTheme {
         get() = LocalBydColors.current
 }
 
+/**
+ * 官网风格的页面背景：近黑竖向渐变 + 顶部靛蓝/左侧青蓝柔光。
+ * 白昼主题用更轻的靛蓝柔光，保持浅灰底的通透感。
+ */
+@Composable
+fun Modifier.bydScreenBackground(): Modifier {
+    val colors = LocalBydColors.current
+    val topGlow = if (colors.isLight) {
+        colors.brand.copy(alpha = 0.10f)
+    } else {
+        colors.brandGradientStart.copy(alpha = 0.30f)
+    }
+    val sideGlow = colors.brandGradientMid.copy(alpha = if (colors.isLight) 0.06f else 0.14f)
+    return drawBehind {
+        drawRect(Brush.verticalGradient(listOf(colors.navyDark, colors.navyDeep)))
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(topGlow, Color.Transparent),
+                center = Offset(size.width * 0.78f, 0f),
+                radius = maxOf(size.width, size.height) * 0.78f,
+            )
+        )
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(sideGlow, Color.Transparent),
+                center = Offset(size.width * 0.05f, size.height * 0.28f),
+                radius = size.width * 0.85f,
+            )
+        )
+    }
+}
+
 private fun BydColors.toDarkColorScheme(): ColorScheme = darkColorScheme(
     background = navyDark,
     surface = cardSurface,
     surfaceVariant = cardSurfaceElevated,
-    primary = accentGreen,
+    primary = brand,
     secondary = accentBlue,
-    tertiary = accentTeal,
+    tertiary = brand,
     error = socRed,
     onBackground = textPrimary,
     onSurface = textPrimary,
     onSurfaceVariant = textSecondary,
-    onPrimary = onAccent,
-    onSecondary = onAccent,
-    onTertiary = onAccent,
+    onPrimary = onBrand,
+    onSecondary = onBrand,
+    onTertiary = onBrand,
     onError = onDanger,
     outline = cardBorder,
     outlineVariant = divider,
@@ -54,16 +91,16 @@ private fun BydColors.toLightColorScheme(): ColorScheme = lightColorScheme(
     background = navyDark,
     surface = cardSurface,
     surfaceVariant = cardSurfaceElevated,
-    primary = accentGreen,
+    primary = brand,
     secondary = accentBlue,
-    tertiary = accentTeal,
+    tertiary = brand,
     error = socRed,
     onBackground = textPrimary,
     onSurface = textPrimary,
     onSurfaceVariant = textSecondary,
-    onPrimary = onAccent,
-    onSecondary = onAccent,
-    onTertiary = onAccent,
+    onPrimary = onBrand,
+    onSecondary = onBrand,
+    onTertiary = onBrand,
     onError = onDanger,
     outline = cardBorder,
     outlineVariant = divider,
@@ -72,6 +109,15 @@ private fun BydColors.toLightColorScheme(): ColorScheme = lightColorScheme(
 
 private val DarkColorScheme = DarkBydColors.toDarkColorScheme()
 private val LightColorScheme = LightBydColors.toLightColorScheme()
+
+/** 官网设计标准的圆角尺度：卡片 20/28dp 级别，匹配 landing page 的 Apple-like 大圆角。 */
+private val DiKaShapes = androidx.compose.material3.Shapes(
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+)
 
 /** Multiplies only the sp scale; dp sizes stay put. Returns [base] itself for 1f. */
 internal fun scaledDensity(base: Density, fontScale: Float): Density =
@@ -116,6 +162,7 @@ fun DiKaTheme(
             MaterialTheme(
                 colorScheme = colorScheme,
                 typography = DiKaTypography,
+                shapes = DiKaShapes,
                 content = content,
             )
         }

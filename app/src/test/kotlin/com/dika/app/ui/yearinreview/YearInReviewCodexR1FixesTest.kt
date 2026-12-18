@@ -10,10 +10,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
 import com.dika.app.data.autoservice.AdbVerdictMonitor
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TelegramError
-import com.dika.app.data.backup.TelegramSinkException
-import com.dika.app.data.backup.TgBackupConfig
 import com.dika.app.data.car.CarPresetId
 import com.dika.app.data.car.DashboardBackgroundStore
 import com.dika.app.data.car.ResolvedDashboardBg
@@ -71,8 +67,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import okhttp3.OkHttpClient
-import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -302,7 +296,7 @@ class YearInReviewCodexR1FixesTest {
     }
 
     @Test
-    fun `R1-02 QR and Telegram use isolated temp files and R2 marketing filename includes model and timestamp`() {
+    fun `R1-02 QR share uses isolated temp files and R2 marketing filename includes model and timestamp`() {
         val realExporter = YearInReviewExporter(ctx)
         val bytesA = PNG_HEADER + byteArrayOf(0x01, 0x02)
         val bytesB = PNG_HEADER + byteArrayOf(0x03, 0x04)
@@ -345,7 +339,7 @@ class YearInReviewCodexR1FixesTest {
     }
 
     @Test
-    fun `R1-03 loadInitial exception does not crash ViewModel and R1-08 TelegramBackupSink rejects empty file and bad token`() {
+    fun `R1-03 loadInitial exception does not crash ViewModel`() {
         val failingRepo = mockk<YearInReviewRepository>(relaxed = true) {
             every { vehicleKind } returns MutableStateFlow(VehicleKind.EV)
             coEvery { load2026(any(), any()) } throws IllegalStateException("db broken")
@@ -354,8 +348,6 @@ class YearInReviewCodexR1FixesTest {
             appContext = ctx,
             repository = failingRepo,
             exporter = mockk(relaxed = true),
-            settingsRepository = mockk(relaxed = true),
-            telegramBackupSink = mockk(relaxed = true),
             lanAddressSource = CarLanAddressSource { "127.0.0.1" },
         )
         pollUntil { !vm.uiState.value.loading }
@@ -363,22 +355,6 @@ class YearInReviewCodexR1FixesTest {
         assertTrue(vm.uiState.value.loadFailed)
         assertFalse(vm.uiState.value.hasData)
         assertNotNull(vm.uiState.value.statusMessage)
-
-        val server = MockWebServer()
-        server.start()
-        try {
-            val sink = TelegramBackupSink(OkHttpClient(), server.url("/").toString().trimEnd('/'))
-            val emptyFile = tmp.newFile("empty.png")
-            val emptyRes = runBlocking { sink.sendPhoto("123:abc", 42L, emptyFile, "caption") }
-            assertEquals(TelegramError.BAD_RESPONSE, (emptyRes.exceptionOrNull() as TelegramSinkException).error)
-
-            val validFile = tmp.newFile("valid.png").apply { writeBytes(PNG_HEADER) }
-            val badTokenRes = runBlocking { sink.sendPhoto("123:abc\nbad", 42L, validFile, "caption") }
-            assertEquals(TelegramError.BAD_TOKEN, (badTokenRes.exceptionOrNull() as TelegramSinkException).error)
-            assertEquals(0, server.requestCount)
-        } finally {
-            server.shutdown()
-        }
     }
 
     @Test
@@ -593,7 +569,6 @@ class YearInReviewCodexR1FixesTest {
             coEvery { getCustomConsumptionGoodThreshold() } returns null
             coEvery { getCustomConsumptionBadThreshold() } returns null
             coEvery { getCurrencySymbol() } returns "BYN"
-            coEvery { getTgBackupConfig() } returns TgBackupConfig("", null, "", "")
         }
         return YearInReviewRepository(tripDao, chargeDao, idleDao, batDao, ruleDao, settingsRepo, kindMonitor(vehicleKind), bgStore)
     }
@@ -604,13 +579,12 @@ class YearInReviewCodexR1FixesTest {
             visual = ResolvedDashboardBg.Preset(CarPresetId.LEOPARD_3),
             defaultModelName = "Leopard 3",
             detectedAutoType = 164,
-            telegramConfigured = false,
         )
         val repository = mockk<YearInReviewRepository>(relaxed = true) {
             every { vehicleKind } returns MutableStateFlow(VehicleKind.EV)
             coEvery { load2026(any(), any()) } returns loaded
         }
-        return YearInReviewViewModel(ctx, repository, exporter, mockk(relaxed = true), mockk(relaxed = true), CarLanAddressSource { "127.0.0.1" })
+        return YearInReviewViewModel(ctx, repository, exporter, CarLanAddressSource { "127.0.0.1" })
     }
 
     private fun pollUntil(timeoutMs: Long = 5_000L, condition: () -> Boolean) {

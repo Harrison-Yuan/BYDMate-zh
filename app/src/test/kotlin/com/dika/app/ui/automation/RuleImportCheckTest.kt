@@ -163,9 +163,9 @@ class RuleImportCheckTest {
         }
     }
 
-    @Test fun `every starter and report template passes`() {
+    @Test fun `every starter template passes`() {
         listOf("ru", "en").forEach { lang ->
-            (starterTemplates(lang) + telegramReportTemplates(lang)).forEach { e: RuleEntity ->
+            starterTemplates(lang).forEach { e: RuleEntity ->
                 val r = rule(TriggerDef.listFromJson(e.triggers), ActionDef.listFromJson(e.actions))
                 assertNull("$lang ${e.name}", importProblem(r))
             }

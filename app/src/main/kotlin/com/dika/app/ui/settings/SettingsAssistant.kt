@@ -260,7 +260,7 @@ private fun AdvancedEntryRow(opened: Boolean, onToggle: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(colors.cardSurfaceElevated)
             .clickable(onClick = onToggle)
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -299,7 +299,7 @@ internal fun AssistantBackRow(onBack: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onBack)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -327,7 +327,7 @@ private fun AssistantStatusCard(
     onOpenPage: (AssistantPage) -> Unit,
 ) {
     val colors = BydTheme.colors
-    val borderColor = if (state.voiceEnabled) colors.accentGreen.copy(alpha = 0.3f) else colors.cardBorder
+    val borderColor = if (state.voiceEnabled) colors.brand.copy(alpha = 0.3f) else colors.cardBorder
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = colors.cardSurfaceElevated,
@@ -342,7 +342,7 @@ private fun AssistantStatusCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable { onToggleAssistant(!state.voiceEnabled) }
                     .padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -352,7 +352,7 @@ private fun AssistantStatusCard(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(if (state.voiceEnabled) colors.accentGreen else colors.textMuted),
+                        .background(if (state.voiceEnabled) colors.brand else colors.textMuted),
                 )
                 Text(
                     text = stringResource(
@@ -440,12 +440,12 @@ private fun AssistantKeyStatusPill(
     }
 
     Surface(
-        shape = RoundedCornerShape(99.dp),
+        shape = RoundedCornerShape(999.dp),
         color = colors.navyMid,
         border = BorderStroke(1.dp, colors.cardBorder),
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(99.dp))
+            .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick),
     ) {
         Row(
@@ -613,12 +613,12 @@ private fun AssistantTile(
 ) {
     val colors = BydTheme.colors
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         color = colors.navyMid,
         border = BorderStroke(1.dp, colors.cardBorder),
         modifier = modifier
             .heightIn(min = 88.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick),
     ) {
         Column(
@@ -652,7 +652,7 @@ private fun AssistantTile(
             Spacer(modifier = Modifier.weight(1f, fill = true))
             Text(
                 text = stringResource(R.string.settings_assistant_tile_change),
-                color = colors.accentGreen,
+                color = colors.brand,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(top = 4.dp),
@@ -670,7 +670,7 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
         state.agentMemoryEntries.isNotEmpty() ||
         state.agentMemoryFacts.isNotEmpty()
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -722,7 +722,7 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
     }
 
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -747,11 +747,11 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
                     val value = state.agentMemorySlots[slot]
                     val label = stringResource(DRIVER_MEMORY_SLOT_LABELS.getValue(slot))
                     val filled = !value.isNullOrBlank()
-                    val chipShape = RoundedCornerShape(10.dp)
+                    val chipShape = RoundedCornerShape(14.dp)
                     Surface(
                         shape = chipShape,
-                        color = if (filled) colors.accentGreenBg else colors.navyMid,
-                        border = BorderStroke(1.dp, if (filled) colors.accentGreenBorder else colors.cardBorder),
+                        color = if (filled) colors.brandBg else colors.navyMid,
+                        border = BorderStroke(1.dp, if (filled) colors.brandBorder else colors.cardBorder),
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .clip(chipShape)
@@ -789,7 +789,7 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable { memoryDialog = DriverMemoryDialogState.EditFact(entry) }
                                 .padding(horizontal = 4.dp, vertical = 8.dp),
                             contentAlignment = Alignment.CenterStart,
@@ -807,7 +807,7 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
                         ) {
                             Text(
                                 stringResource(R.string.settings_agent_memory_edit),
-                                color = colors.accentGreen,
+                                color = colors.brand,
                                 fontSize = 12.sp,
                             )
                         }

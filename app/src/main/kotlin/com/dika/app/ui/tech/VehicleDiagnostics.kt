@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -32,7 +31,6 @@ internal fun VehicleDiagnosticsBlock(
     tyreViewModel: TyreIdsViewModel = hiltViewModel(),
     firmwareViewModel: EcuFirmwareViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
     val panel by viewModel.uiState.collectAsStateWithLifecycle()
     val tpms by tyreViewModel.tpms.collectAsStateWithLifecycle()
     val tyreDialogOpen by tyreViewModel.open.collectAsStateWithLifecycle()
@@ -63,7 +61,6 @@ internal fun VehicleDiagnosticsBlock(
         DtcScanDialog(
             state = state,
             onScan = viewModel::scanDtc,
-            onSend = { viewModel.sendDtc(dtcLabels(context)) },
             onErase = viewModel::eraseDtc,
             onDismiss = viewModel::closeDtcDialog,
         )
@@ -88,9 +85,7 @@ internal fun VehicleDiagnosticsBlock(
     if (firmwareWindow.open) {
         EcuFirmwareDialog(
             state = state,
-            window = firmwareWindow,
             onCheck = { firmwareViewModel.check(state.gear, state.serviceRunning) },
-            onSend = { firmwareViewModel.send(firmwareLabels(context)) },
             onDismiss = firmwareViewModel::closeDialog,
         )
     }

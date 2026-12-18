@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.automirrored.outlined.Send
 import com.dika.app.data.automation.ActionDispatcher
-import com.dika.app.data.telegram.ReportField
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
@@ -75,8 +74,8 @@ internal fun SpeakActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -122,11 +121,11 @@ private fun SpeakEditDialog(
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = colors.textPrimary,
         unfocusedTextColor = colors.textPrimary,
-        focusedBorderColor = colors.accentGreen,
+        focusedBorderColor = colors.brand,
         unfocusedBorderColor = colors.cardBorder,
-        focusedLabelColor = colors.accentGreen,
+        focusedLabelColor = colors.brand,
         unfocusedLabelColor = colors.textSecondary,
-        cursorColor = colors.accentGreen
+        cursorColor = colors.brand
     )
 
     AppAlertDialog(
@@ -146,7 +145,7 @@ private fun SpeakEditDialog(
                     onValueChange = { if (it.length <= 200) textValue = it },
                     label = { Text(stringResource(R.string.automation_speak_text_label)) },
                     maxLines = 4,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -158,7 +157,7 @@ private fun SpeakEditDialog(
                 enabled = canSave,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.accentGreen else colors.textMuted)
+                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.brand else colors.textMuted)
             }
         },
         dismissButton = {
@@ -184,8 +183,8 @@ internal fun AgentQueryActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -231,11 +230,11 @@ private fun AgentQueryEditDialog(
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = colors.textPrimary,
         unfocusedTextColor = colors.textPrimary,
-        focusedBorderColor = colors.accentGreen,
+        focusedBorderColor = colors.brand,
         unfocusedBorderColor = colors.cardBorder,
-        focusedLabelColor = colors.accentGreen,
+        focusedLabelColor = colors.brand,
         unfocusedLabelColor = colors.textSecondary,
-        cursorColor = colors.accentGreen
+        cursorColor = colors.brand
     )
 
     AppAlertDialog(
@@ -255,7 +254,7 @@ private fun AgentQueryEditDialog(
                     onValueChange = { if (it.length <= 500) promptValue = it },
                     label = { Text(stringResource(R.string.automation_agent_prompt_label)) },
                     maxLines = 6,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -267,7 +266,7 @@ private fun AgentQueryEditDialog(
                 enabled = canSave,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.accentGreen else colors.textMuted)
+                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.brand else colors.textMuted)
             }
         },
         dismissButton = {
@@ -277,185 +276,6 @@ private fun AgentQueryEditDialog(
         }
     )
 }
-
-// --- Telegram Report Action Controls (3.19) ---
-
-/** Two lines, 48 dp: «Отчёт в Telegram» and what goes in; a tap opens [TelegramReportEditDialog]. */
-@Composable
-internal fun TelegramReportActionControls(
-    action: ActionDef,
-    tgBotConnected: Boolean,
-    onUpdate: (ActionDef) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = BydTheme.colors
-    var editing by remember { mutableStateOf(false) }
-    val fields = action.reportFields()
-    val text = action.reportText()
-    val locale = LocalConfiguration.current.locales[0]
-    val items = ReportField.entries.filter { it in fields }.map { stringResource(it.labelRes).lowercase(locale) }
-    val ownText = stringResource(R.string.automation_tg_report_own_text)
-    val summary = when {
-        text.isBlank() -> items.joinToString(", ")
-        items.isEmpty() -> ownText
-        else -> items.joinToString(", ") + " + " + ownText
-    }.replaceFirstChar { it.titlecase(locale) }
-
-    Row(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
-            .clickable { editing = true }
-            .padding(8.dp, 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.Send,
-            contentDescription = null,
-            tint = colors.accentTeal,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Column {
-            Text(
-                text = stringResource(R.string.automation_action_tg_report),
-                fontSize = 16.sp, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (summary.isNotEmpty()) {
-                Text(
-                    text = summary,
-                    fontSize = 14.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-
-    if (editing) {
-        TelegramReportEditDialog(
-            initialFields = fields,
-            initialText = text,
-            tgBotConnected = tgBotConnected,
-            onDismiss = { editing = false },
-            onSave = { newFields, newText ->
-                onUpdate(action.withTelegramReport(newFields, newText))
-                editing = false
-            }
-        )
-    }
-}
-
-/** Check rows as in «Что сохранить», then the optional own text. Saves with an item or some text. */
-@Composable
-private fun TelegramReportEditDialog(
-    initialFields: Set<ReportField>,
-    initialText: String,
-    tgBotConnected: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (Set<ReportField>, String) -> Unit
-) {
-    val colors = BydTheme.colors
-    var selected by remember { mutableStateOf(initialFields) }
-    var textValue by rememberSaveable { mutableStateOf(initialText) }
-    val canSave = selected.isNotEmpty() || textValue.isNotBlank()
-
-    AppAlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.cardSurface,
-        title = {
-            Text(stringResource(R.string.automation_action_tg_report_add), color = colors.textPrimary, fontSize = 16.sp)
-        },
-        text = {
-            // Only the items scroll, so the buttons stay reachable at the largest text size; the own text
-            // sits outside the scroller, which otherwise jumps to the cursor on every key (#344).
-            Column {
-                Column(
-                    modifier = Modifier.weight(1f, fill = false).heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    ReportField.entries.forEach { field ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable { selected = if (field in selected) selected - field else selected + field }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(
-                                checked = field in selected,
-                                onCheckedChange = null,
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = colors.accentGreen,
-                                    uncheckedColor = colors.cardBorder,
-                                    checkmarkColor = colors.onAccent,
-                                ),
-                            )
-                            Column(modifier = Modifier.padding(start = 10.dp)) {
-                                Text(
-                                    stringResource(field.labelRes),
-                                    color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                                )
-                                Text(
-                                    stringResource(field.descRes),
-                                    color = colors.textSecondary, fontSize = 14.sp, lineHeight = 16.sp,
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                OutlinedTextField(
-                    value = textValue,
-                    onValueChange = { if (it.length <= TG_REPORT_TEXT_MAX) textValue = it },
-                    label = { Text(stringResource(R.string.automation_tg_report_text_label)) },
-                    minLines = 2,
-                    maxLines = 4,
-                    shape = RoundedCornerShape(8.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = colors.textPrimary,
-                        unfocusedTextColor = colors.textPrimary,
-                        focusedBorderColor = colors.accentGreen,
-                        unfocusedBorderColor = colors.cardBorder,
-                        focusedLabelColor = colors.accentGreen,
-                        unfocusedLabelColor = colors.textSecondary,
-                        cursorColor = colors.accentGreen
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    stringResource(R.string.automation_tg_report_text_hint),
-                    color = colors.textSecondary, fontSize = 14.sp, lineHeight = 16.sp,
-                    modifier = Modifier.padding(start = 16.dp),
-                )
-                if (!tgBotConnected) {
-                    Text(
-                        stringResource(R.string.automation_tg_report_no_bot),
-                        color = colors.accentOrange, fontSize = 16.sp, lineHeight = 18.sp,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(selected, textValue.trim()) },
-                enabled = canSave,
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) {
-                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.accentGreen else colors.textMuted)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.automation_cancel_button), color = colors.textSecondary)
-            }
-        }
-    )
-}
-
-/** Own text in a report: a short note, not a letter. */
-private const val TG_REPORT_TEXT_MAX = 500
 
 // --- App Launch Action Controls ---
 
@@ -478,8 +298,8 @@ internal fun AppLaunchActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -536,8 +356,8 @@ internal fun AppCloseActionControls(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.cardSurface, RoundedCornerShape(6.dp))
-                .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+                .background(colors.cardSurface, RoundedCornerShape(8.dp))
+                .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
                 .clickable { editing = true }
                 .heightIn(min = FIELD_HEIGHT)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -589,8 +409,8 @@ internal fun MediaKeyActionControls(payload: String?, modifier: Modifier = Modif
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.cardSurface, RoundedCornerShape(6.dp))
-                .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+                .background(colors.cardSurface, RoundedCornerShape(8.dp))
+                .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
                 .heightIn(min = FIELD_HEIGHT)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -633,8 +453,8 @@ internal fun UrlActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -685,11 +505,11 @@ private fun UrlEditDialog(
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = colors.textPrimary,
         unfocusedTextColor = colors.textPrimary,
-        focusedBorderColor = colors.accentGreen,
+        focusedBorderColor = colors.brand,
         unfocusedBorderColor = colors.cardBorder,
-        focusedLabelColor = colors.accentGreen,
+        focusedLabelColor = colors.brand,
         unfocusedLabelColor = colors.textSecondary,
-        cursorColor = colors.accentGreen,
+        cursorColor = colors.brand,
         errorBorderColor = colors.socRed,
         errorLabelColor = colors.socRed
     )
@@ -706,7 +526,7 @@ private fun UrlEditDialog(
                     label = { Text(stringResource(R.string.automation_url_field_label)) },
                     singleLine = true,
                     isError = urlText.isNotBlank() && !urlValid,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth()
@@ -724,9 +544,9 @@ private fun UrlEditDialog(
                         checked = minimize,
                         onCheckedChange = { minimize = it },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = colors.accentGreen,
+                            checkedColor = colors.brandStrong,
                             uncheckedColor = colors.cardBorder,
-                            checkmarkColor = colors.onAccent
+                            checkmarkColor = colors.onBrand
                         )
                     )
                     Text(
@@ -743,7 +563,7 @@ private fun UrlEditDialog(
                 enabled = canSave,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.accentGreen else colors.textMuted)
+                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.brand else colors.textMuted)
             }
         },
         dismissButton = {

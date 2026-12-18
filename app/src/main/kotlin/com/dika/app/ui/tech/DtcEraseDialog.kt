@@ -40,7 +40,7 @@ internal fun DtcEraseProgress(erase: DtcEraseState) {
     if (erase.total > 0) {
         LinearProgressIndicator(
             progress = { (erase.done.toFloat() / erase.total).coerceIn(0f, 1f) },
-            color = colors.accentGreen,
+            color = colors.brand,
             trackColor = colors.cardBorder,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         )

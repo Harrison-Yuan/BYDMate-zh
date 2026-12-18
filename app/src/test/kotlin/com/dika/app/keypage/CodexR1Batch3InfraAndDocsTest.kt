@@ -2,18 +2,13 @@ package com.dika.app.keypage
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.dika.app.agent.LlmConnectionCheck
-import com.dika.app.agent.LlmConnectionResolver
 import com.dika.app.data.autoservice.AdbVerdictMonitor
 import com.dika.app.data.car.DashboardBackgroundStore
 import com.dika.app.data.docs.ChangelogBadgePolicy
 import com.dika.app.data.headunit.HeadUnitMonitorRepository
 import com.dika.app.data.local.LocalePreferences
-import com.dika.app.data.local.dao.FakeSettingsDao
 import com.dika.app.data.local.dao.RuleDao
 import com.dika.app.data.nativestack.VehicleKindMonitor
-import com.dika.app.data.remote.OpenRouterClient
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.setup.SetupField
 import com.dika.app.data.setup.SetupPresetCodec
 import com.dika.app.data.setup.SetupPresetParseResult
@@ -74,7 +69,6 @@ import java.util.concurrent.atomic.AtomicInteger
  * R1-18 (LogDownloadServer concurrent 410 without killing 1st stream & aborted read preserves slot),
  * R1-19 (StatusMonitorViewModel stopLogDownload cannot be resurrected by in-flight startLogDownload),
  * R1-20 (KeyPageServer concurrent POST 409 & cross-site Origin 403),
- * R1-21 (KeyIntake TELEGRAM_BOT clears stale chat binding on token change),
  * R1-23 & R1-37 (StatusMonitorViewModel repairTick & LogDownloadQrDialog BydModalHeader),
  * R1-24 (ChangelogBadgePolicy isUpgrade & ChangelogScreen mark-seen after Ready),
  * R1-04 & R1-26 (prepare-release.sh atomic dual-changelog & build.gradle.kts versionName guard),
@@ -447,38 +441,6 @@ class CodexR1Batch3InfraAndDocsTest {
         } finally {
             server.stop()
         }
-    }
-
-    // ── R1-21: KeyIntake TELEGRAM_BOT clears stale chat binding ──────────────
-
-    @Test
-    fun `R1-21 KeyIntake TELEGRAM_BOT clears stale chat binding on token change and keeps on same`() = runBlocking<Unit> {
-        val dao = FakeSettingsDao()
-        val settings = SettingsRepository(dao, mockk<LocalePreferences>(relaxed = true))
-        val check = LlmConnectionCheck(LlmConnectionResolver(settings), mockk<OpenRouterClient>(), settings) { 1000L }
-        val intake = KeyIntake(settings, check)
-
-        dao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "111:OLD"
-        dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "999"
-        dao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "old_bot"
-        dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Old Chat"
-
-        val changed = intake.submit(KeySlot.TELEGRAM_BOT, KeySubmission(key = "222:NEW_TOKEN_VALID_1234567890"))
-        assertEquals(KeyOutcome.Saved, changed)
-        assertEquals("222:NEW_TOKEN_VALID_1234567890", dao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertTrue(dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID].isNullOrBlank())
-        assertTrue(dao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME].isNullOrBlank())
-        assertTrue(dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME].isNullOrBlank())
-
-        dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "888"
-        dao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "new_bot"
-        dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "New Chat"
-
-        val same = intake.submit(KeySlot.TELEGRAM_BOT, KeySubmission(key = "222:NEW_TOKEN_VALID_1234567890"))
-        assertEquals(KeyOutcome.Saved, same)
-        assertEquals("888", dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID])
-        assertEquals("new_bot", dao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME])
-        assertEquals("New Chat", dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME])
     }
 
     // ── R1-23 & R1-37: repairTick & LogDownloadQrDialog BydModalHeader ───────

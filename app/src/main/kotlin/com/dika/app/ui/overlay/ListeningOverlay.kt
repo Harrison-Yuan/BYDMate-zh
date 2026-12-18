@@ -367,7 +367,7 @@ object ListeningOverlay {
                     ) { _, drag -> onDrag(drag.x.toInt(), drag.y.toInt()) }
                 },
         ) {
-            Icon(imageVector = Icons.Outlined.Mic, contentDescription = null, tint = colors.accentGreen)
+            Icon(imageVector = Icons.Outlined.Mic, contentDescription = null, tint = colors.brand)
             Spacer(Modifier.width(8.dp))
             Text(text = text, fontSize = 14.sp, color = colors.textPrimary)
         }
@@ -388,12 +388,12 @@ object ListeningOverlay {
                 modifier = Modifier
                     .widthIn(max = 480.dp)
                     .heightIn(max = maxHeight)
-                    .background(colors.cardSurface.copy(alpha = 0.92f), RoundedCornerShape(10.dp))
-                    .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
+                    .background(colors.cardSurface.copy(alpha = 0.92f), RoundedCornerShape(14.dp))
+                    .border(1.dp, colors.cardBorder, RoundedCornerShape(14.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 heard?.let { DialogRow(label = youLabel, labelColor = colors.textMuted, text = it) }
-                answer?.let { DialogRow(label = agentLabel, labelColor = colors.accentGreen, text = it) }
+                answer?.let { DialogRow(label = agentLabel, labelColor = colors.brand, text = it) }
             }
         }
     }

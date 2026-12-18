@@ -4,9 +4,6 @@ import android.util.Log
 import com.dika.app.agent.LlmConnection
 import com.dika.app.agent.LlmConnectionCheck
 import com.dika.app.agent.LlmConnectionResolver
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TelegramError
-import com.dika.app.data.backup.TelegramSinkException
 import com.dika.app.data.remote.LlmHttpException
 import com.dika.app.data.repository.SettingsRepository
 import kotlinx.coroutines.CancellationException
@@ -23,67 +20,20 @@ class KeyIntake @Inject constructor(
     private val settings: SettingsRepository,
     private val check: LlmConnectionCheck,
 ) {
-    private var telegramBackupSink: TelegramBackupSink? = null
 
-    /** Called by Hilt after construction; call manually in unit tests to enable Telegram getMe probing. */
-    @Inject
-    fun injectTelegramBackupSink(sink: TelegramBackupSink) {
-        telegramBackupSink = sink
-    }
-
-    /** Probes (for LLM and Telegram slots) and stores [submission] into [slot] according to the shared intake rule. */
+    /** Probes (for LLM slots) and stores [submission] into [slot] according to the shared intake rule. */
     suspend fun submit(slot: KeySlot, submission: KeySubmission): KeyOutcome = when (slot) {
         KeySlot.MINIMAX -> saveDirect(slot, SettingsRepository.KEY_MINIMAX_TTS_KEY, submission.key)
-        KeySlot.TELEGRAM_BOT -> submitTelegramBot(submission)
         KeySlot.WEBHOOK_URL -> saveDirect(slot, SettingsRepository.KEY_WEBHOOK_URL, submission.key)
         KeySlot.OPENROUTER, KeySlot.CUSTOM -> submitLlm(slot, submission)
-    }
-
-    private suspend fun submitTelegramBot(submission: KeySubmission): KeyOutcome {
-        val sink = telegramBackupSink ?: return saveDirect(
-            slot = KeySlot.TELEGRAM_BOT,
-            settingKey = SettingsRepository.KEY_TG_BACKUP_TOKEN,
-            value = submission.key,
-            clearTgBindingOnChange = true,
-        )
-        val probeResult = sink.getMe(submission.key)
-        if (probeResult.isSuccess) {
-            saveTelegramToken(settings, submission.key)
-            Log.i(TAG, "submit slot=${KeySlot.TELEGRAM_BOT} outcome=Working")
-            return KeyOutcome.Working
-        }
-        val cause = probeResult.exceptionOrNull() ?: IllegalStateException("Telegram probe failed")
-        if (cause is CancellationException) throw cause
-
-        val classified = KeyIntakeFailureClassifier.classifyTelegram(cause)
-        if (classified.store) {
-            saveTelegramToken(settings, submission.key)
-            Log.i(
-                TAG,
-                "submit slot=${KeySlot.TELEGRAM_BOT} outcome=SavedUnchecked " +
-                    "reason=${classified.reason} http=${classified.httpCode}",
-            )
-            return KeyOutcome.SavedUnchecked(cause, classified.reason, classified.httpCode)
-        }
-        Log.i(
-            TAG,
-            "submit slot=${KeySlot.TELEGRAM_BOT} outcome=Rejected " +
-                "reason=${classified.reason} http=${classified.httpCode}",
-        )
-        return KeyOutcome.Rejected(cause, classified.reason, classified.httpCode)
     }
 
     private suspend fun saveDirect(
         slot: KeySlot,
         settingKey: String,
         value: String,
-        clearTgBindingOnChange: Boolean = false,
     ): KeyOutcome {
-        if (clearTgBindingOnChange) {
-            saveTelegramToken(settings, value)
-        } else {
-            settings.setString(settingKey, value)
-        }
+        settings.setString(settingKey, value)
         Log.i(TAG, "submit slot=$slot outcome=Saved")
         return KeyOutcome.Saved
     }
@@ -151,7 +101,6 @@ class KeyIntake @Inject constructor(
             conn to values
         }
         KeySlot.MINIMAX,
-        KeySlot.TELEGRAM_BOT,
         KeySlot.WEBHOOK_URL,
         -> error("Non-LLM slot $slot")
     }
@@ -198,26 +147,6 @@ private object KeyIntakeFailureClassifier {
         }
     }
 
-    fun classifyTelegram(cause: Throwable): FailureClassification {
-        val tg = cause as? TelegramSinkException
-            ?: return FailureClassification(store = true, reason = KeyFailReason.NO_CONNECTION, httpCode = null)
-        return when {
-            tg.error == TelegramError.BAD_TOKEN ||
-                tg.httpCode == HTTP_UNAUTHORIZED ||
-                tg.httpCode == HTTP_FORBIDDEN ||
-                tg.httpCode == HTTP_NOT_FOUND ->
-                FailureClassification(store = false, reason = KeyFailReason.KEY_INVALID, httpCode = tg.httpCode)
-            tg.error == TelegramError.NO_NETWORK ->
-                FailureClassification(store = true, reason = KeyFailReason.NO_CONNECTION, httpCode = tg.httpCode)
-            tg.httpCode == HTTP_TOO_MANY_REQUESTS ->
-                FailureClassification(store = true, reason = KeyFailReason.SERVER_BUSY, httpCode = tg.httpCode)
-            tg.transient ->
-                FailureClassification(store = true, reason = KeyFailReason.SERVER_ERROR, httpCode = tg.httpCode)
-            else ->
-                FailureClassification(store = false, reason = KeyFailReason.HTTP_OTHER, httpCode = tg.httpCode)
-        }
-    }
-
     private fun classifyOpenRouter4xx(code: Int): FailureClassification = when (code) {
         HTTP_UNAUTHORIZED, HTTP_FORBIDDEN ->
             FailureClassification(store = false, reason = KeyFailReason.KEY_INVALID, httpCode = code)
@@ -248,13 +177,5 @@ private object KeyIntakeFailureClassifier {
             cur = cur.cause
         }
         return null
-    }
-}
-
-private suspend fun saveTelegramToken(settings: SettingsRepository, value: String) {
-    if (settings.getString(SettingsRepository.KEY_TG_BACKUP_TOKEN, "") != value) {
-        settings.saveTgBackup(token = value, botName = "", chatId = null, chatName = "")
-    } else {
-        settings.setString(SettingsRepository.KEY_TG_BACKUP_TOKEN, value)
     }
 }

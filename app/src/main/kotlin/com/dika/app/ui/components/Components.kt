@@ -128,8 +128,8 @@ fun formatDurationCompact(startTs: Long, endTs: Long): String {
 fun bydSwitchColors(): SwitchColors {
     val colors = BydTheme.colors
     return SwitchDefaults.colors(
-        checkedThumbColor = colors.onAccent,
-        checkedTrackColor = colors.accentGreen,
+        checkedThumbColor = colors.onBrand,
+        checkedTrackColor = colors.brandStrong,
         checkedBorderColor = Color.Transparent,
         uncheckedThumbColor = colors.cardSurface,
         uncheckedTrackColor = colors.cardBorder,

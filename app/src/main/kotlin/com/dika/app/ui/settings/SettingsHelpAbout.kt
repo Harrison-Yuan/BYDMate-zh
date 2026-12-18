@@ -60,7 +60,7 @@ internal fun HelpAboutSection(
 
     SectionHeader(text = stringResource(R.string.settings_update_dialog_title))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -87,7 +87,7 @@ internal fun HelpAboutSection(
 
     SectionHeader(text = stringResource(R.string.settings_help_guides_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -127,7 +127,7 @@ internal fun HelpAboutSection(
 
     SectionHeader(text = stringResource(R.string.settings_about_header))
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -198,11 +198,11 @@ private fun HelpDocsActionRow(
     onClick: () -> Unit,
 ) {
     val colors = BydTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     Surface(
         shape = shape,
         color = colors.cardSurface,
-        border = BorderStroke(1.dp, if (badge != null) colors.accentGreenBorder else colors.cardBorder),
+        border = BorderStroke(1.dp, if (badge != null) colors.brandBorder else colors.cardBorder),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
@@ -218,7 +218,7 @@ private fun HelpDocsActionRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colors.accentGreen,
+                tint = colors.brand,
                 modifier = Modifier.size(22.dp),
             )
             Column(
@@ -244,13 +244,13 @@ private fun HelpDocsActionRow(
             }
             if (!badge.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(99.dp),
-                    color = colors.accentGreenBg,
-                    border = BorderStroke(1.dp, colors.accentGreenBorder),
+                    shape = RoundedCornerShape(999.dp),
+                    color = colors.brandBg,
+                    border = BorderStroke(1.dp, colors.brandBorder),
                 ) {
                     Text(
                         text = badge,
-                        color = colors.accentGreen,
+                        color = colors.brand,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),

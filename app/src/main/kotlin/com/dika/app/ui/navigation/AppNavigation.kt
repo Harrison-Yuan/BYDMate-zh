@@ -27,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -295,39 +296,43 @@ fun AppNavigation(
             containerColor = colors.navyDark,
             bottomBar = {
                 if (!hideBottomBar) {
-                    NavigationBar(
-                        modifier = Modifier.height(navBarHeight),
-                        containerColor = colors.navBarBackground
-                    ) {
-                        NavTabs.forEach { screen ->
-                            NavigationBarItem(
-                                icon = {
-                                    NavTabIconBox(
-                                        icon = screen.icon,
-                                        contentDescription = stringResource(screen.labelRes),
-                                        showDot = showUpdateBadge && screen == Screen.Settings,
+                    Column {
+                        // 官网 header 的细描边分隔线，让底栏像毛玻璃导航一样浮在内容之上
+                        HorizontalDivider(color = colors.divider)
+                        NavigationBar(
+                            modifier = Modifier.height(navBarHeight),
+                            containerColor = colors.navBarBackground
+                        ) {
+                            NavTabs.forEach { screen ->
+                                NavigationBarItem(
+                                    icon = {
+                                        NavTabIconBox(
+                                            icon = screen.icon,
+                                            contentDescription = stringResource(screen.labelRes),
+                                            showDot = showUpdateBadge && screen == Screen.Settings,
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            stringResource(screen.labelRes),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                                    onClick = {
+                                        Trace.event(TraceArea.USER, "tab", "to" to screen.route)
+                                        switchTab(screen.route)
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = colors.brand,
+                                        selectedTextColor = colors.brand,
+                                        unselectedIconColor = colors.navInactive,
+                                        unselectedTextColor = colors.navInactive,
+                                        indicatorColor = colors.navIndicator
                                     )
-                                },
-                                label = {
-                                    Text(
-                                        stringResource(screen.labelRes),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                                onClick = {
-                                    Trace.event(TraceArea.USER, "tab", "to" to screen.route)
-                                    switchTab(screen.route)
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = colors.accentGreen,
-                                    selectedTextColor = colors.accentGreen,
-                                    unselectedIconColor = colors.navInactive,
-                                    unselectedTextColor = colors.navInactive,
-                                    indicatorColor = colors.navIndicator
                                 )
-                            )
+                            }
                         }
                     }
                 }
@@ -358,11 +363,11 @@ private fun AppNavigationRail(
     val colors = BydTheme.colors
     val renderRailItem: @Composable (Screen, Modifier) -> Unit = { screen, itemModifier ->
         val isSelected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
-        val contentColor = if (isSelected) colors.accentGreen else colors.navInactive
+        val contentColor = if (isSelected) colors.brand else colors.navInactive
         Column(
             modifier = itemModifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .semantics { selected = isSelected }
                 .clickable(role = Role.Tab, onClick = { onSelect(screen) }),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -371,7 +376,7 @@ private fun AppNavigationRail(
             Box(
                 modifier = Modifier
                     .size(width = 52.dp, height = 32.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(if (isSelected) colors.navIndicator else Color.Transparent),
                 contentAlignment = Alignment.Center,
             ) {
@@ -469,7 +474,7 @@ private fun NavTabIconBox(
                     .align(Alignment.TopEnd)
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(colors.accentGreen),
+                    .background(colors.brand),
             )
         }
     }
@@ -603,7 +608,7 @@ private fun PostInstallReminderDialog(version: String, onDismiss: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                     modifier = Modifier
                         .fillMaxWidth(0.55f)
@@ -633,15 +638,15 @@ private fun PostInstallReminderDialog(version: String, onDismiss: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.accentGreen,
-                                contentColor = colors.onAccent,
+                                containerColor = colors.brandStrong,
+                                contentColor = colors.onBrand,
                             ),
                         ) {
                             Text(
                                 stringResource(R.string.nav_autostart_dialog_button),
-                                color = colors.onAccent,
+                                color = colors.onBrand,
                                 fontWeight = FontWeight.Bold,
                             )
                         }

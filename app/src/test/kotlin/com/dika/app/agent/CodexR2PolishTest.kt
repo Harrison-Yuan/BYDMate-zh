@@ -9,16 +9,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.dika.app.cluster.SteeringWheelKeyService
 import com.dika.app.data.automation.ActionDispatcher
 import com.dika.app.data.automation.AutomationEngine
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TelegramError
-import com.dika.app.data.backup.TelegramSinkException
 import com.dika.app.data.car.CarPresetId
 import com.dika.app.data.car.CustomPhotoDownscaler
 import com.dika.app.data.car.DashboardBackgroundStore
 import com.dika.app.data.car.DashboardBgMode
 import com.dika.app.data.local.LocalePreferences
 import com.dika.app.data.local.dao.ChargeDao
-import com.dika.app.data.local.dao.FakeSettingsDao
 import com.dika.app.data.local.dao.RuleDao
 import com.dika.app.data.local.dao.TariffPeriodDao
 import com.dika.app.data.local.dao.TripDao
@@ -27,7 +23,6 @@ import com.dika.app.data.local.entity.RuleEntity
 import com.dika.app.data.local.entity.TariffPeriodEntity
 import com.dika.app.data.nativestack.VehicleKind
 import com.dika.app.data.nativestack.VehicleKindMonitor
-import com.dika.app.data.remote.OpenRouterClient
 import com.dika.app.data.repository.PlaceRepository
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.setup.SetupField
@@ -38,14 +33,10 @@ import com.dika.app.data.vehicle.HelperClient
 import com.dika.app.diagnostics.DumpDiagnostics
 import com.dika.app.keypage.CarLanAddressSource
 import com.dika.app.keypage.KeyDecision
-import com.dika.app.keypage.KeyFormValidator
-import com.dika.app.keypage.KeyIntake
-import com.dika.app.keypage.KeyOutcome
 import com.dika.app.keypage.KeyPageServer
 import com.dika.app.keypage.KeyPageSession
 import com.dika.app.keypage.KeyPageSessions
 import com.dika.app.keypage.KeySlot
-import com.dika.app.keypage.KeySubmission
 import com.dika.app.media.MediaSessionListenerService
 import com.dika.app.ui.setup.KeyEntryState
 import com.dika.app.ui.setup.KeyEntryViewModel
@@ -506,60 +497,7 @@ class CodexR2PolishTest {
         }
     }
 
-    // ── 7. R1-21 & Read 2 #7: Telegram token validation, getMe probe, fallback
-
-    @Test
-    fun `R1-21 Read2-7 KeyFormValidator validates Telegram bot token format`() {
-        val invalid = KeyFormValidator.validate(KeySlot.TELEGRAM_BOT, mapOf("key" to "not-a-bot-token"))
-        assertTrue("Non-BotFather token must fail validation, got $invalid", invalid.isFailure)
-
-        val valid = KeyFormValidator.validate(
-            KeySlot.TELEGRAM_BOT,
-            mapOf("key" to "123456789:AAH_valid_bot_token_1234567890"),
-        )
-        assertTrue("Valid BotFather token must pass validation, got $valid", valid.isSuccess)
-    }
-
-    @Test
-    fun `R1-21 Read2-7 KeyIntake probes Telegram getMe before saving and rejects invalid token`() = runBlocking<Unit> {
-        val dao = FakeSettingsDao()
-        val settings = SettingsRepository(dao, mockk<LocalePreferences>(relaxed = true))
-        val check = LlmConnectionCheck(LlmConnectionResolver(settings), mockk<OpenRouterClient>(), settings) { 1000L }
-        val intake = KeyIntake(settings, check)
-
-        val injectMethod = KeyIntake::class.java.declaredMethods.firstOrNull { m ->
-            m.name == "injectTelegramBackupSink" &&
-                m.parameterTypes.contentEquals(arrayOf(TelegramBackupSink::class.java))
-        }
-        assertNotNull("KeyIntake must expose injectTelegramBackupSink(TelegramBackupSink)", injectMethod)
-        injectMethod!!.isAccessible = true
-
-        val sink = mockk<TelegramBackupSink>()
-        val badToken = "123456789:BAD_TOKEN_12345678901234567890"
-        val goodToken = "123456789:AAH_valid_bot_token_1234567890"
-        coEvery { sink.getMe(badToken) } returns Result.failure(TelegramSinkException(TelegramError.BAD_TOKEN, 401))
-        coEvery { sink.getMe(goodToken) } returns Result.success("my_bot")
-        injectMethod.invoke(intake, sink)
-
-        dao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN] = "111:KEEP_OLD_TOKEN_1234567890"
-        dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID] = "999"
-        dao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME] = "old_bot"
-        dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME] = "Old Chat"
-
-        val rejected = intake.submit(KeySlot.TELEGRAM_BOT, KeySubmission(key = badToken))
-        assertTrue("HTTP 401 getMe must return KeyOutcome.Rejected, got $rejected", rejected is KeyOutcome.Rejected)
-        assertEquals("111:KEEP_OLD_TOKEN_1234567890", dao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-
-        val accepted = intake.submit(KeySlot.TELEGRAM_BOT, KeySubmission(key = goodToken))
-        assertTrue(
-            "Valid getMe must return Working or Saved, got $accepted",
-            accepted is KeyOutcome.Working || accepted is KeyOutcome.Saved,
-        )
-        assertEquals(goodToken, dao.map[SettingsRepository.KEY_TG_BACKUP_TOKEN])
-        assertTrue(dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_ID].isNullOrBlank())
-        assertTrue(dao.map[SettingsRepository.KEY_TG_BACKUP_BOT_NAME].isNullOrBlank())
-        assertTrue(dao.map[SettingsRepository.KEY_TG_BACKUP_CHAT_NAME].isNullOrBlank())
-    }
+    // ── 7. R1-21 & Read 2 #7: manual fallback entry
 
     @Test
     fun `R1-21 Read2-7 KeyEntryPanel exposes showManualFallback and QrSlotToggleBlock passes false`() {

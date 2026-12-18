@@ -2,14 +2,9 @@ package com.dika.app.data.dtc
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.dika.app.data.backup.TelegramBackupSink
-import com.dika.app.data.backup.TelegramError
-import com.dika.app.data.backup.TelegramSinkException
-import com.dika.app.data.backup.TgBackupConfig
 import com.dika.app.data.loop.TimedSnapshot
 import com.dika.app.data.nativestack.FidAddresses
 import com.dika.app.data.remote.diParsData
-import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.vehicle.HelperClient
 import com.dika.app.helper.dtc.DtcFixtures.hex
 import com.dika.app.helper.dtc.DtcWire
@@ -44,8 +39,6 @@ class EcuFirmwareRepositoryTest {
     private val prefs = context.getSharedPreferences("ecu_firmware", Context.MODE_PRIVATE)
 
     private val helper = mockk<HelperClient>()
-    private val settings = mockk<SettingsRepository>(relaxed = true)
-    private val sink = mockk<TelegramBackupSink>()
 
     private var startReply: Int? = 0
     private var statuses = ArrayDeque<FirmwareStatus?>()
@@ -66,8 +59,6 @@ class EcuFirmwareRepositoryTest {
         coEvery { helper.firmwareStatus() } answers {
             statuses.removeFirstOrNull() ?: FirmwareStatus(DtcWire.STATE_RUNNING, 5, 38, "", emptyList())
         }
-        coEvery { sink.sendMessage(any(), any(), any(), any(), any()) } returns Result.success(Unit)
-        coEvery { settings.getTgBackupConfig() } returns TgBackupConfig("tok", 5L, "bot", "chat")
     }
 
     private fun done(f720Fw: ByteArray?) = FirmwareStatus(
@@ -81,8 +72,6 @@ class EcuFirmwareRepositoryTest {
     private fun repo(scope: TestScope) = EcuFirmwareRepository(
         helper = helper,
         prefs = prefs,
-        settings = settings,
-        sink = sink,
         scope = scope.backgroundScope,
         liveSample = { gear?.let { TimedSnapshot(diParsData().copy(gear = it), 100_000L - sampleAgeMs) } },
         serviceRunning = { true },
@@ -219,48 +208,6 @@ class EcuFirmwareRepositoryTest {
         r.refreshHuState()
         runCurrent()
         assertFalse(r.state.value.huChanged)
-    }
-
-    // Telegram
-
-    @Test fun `sending without a check fails without touching the network`() = runTest {
-        val r = repo(this)
-        assertEquals(DtcSendOutcome.FAILED, r.sendLast().outcome)
-        coVerify(exactly = 0) { sink.sendMessage(any(), any(), any(), any(), any()) }
-    }
-
-    @Test fun `without a bot nothing goes out`() = runTest {
-        coEvery { settings.getTgBackupConfig() } returns TgBackupConfig("", null, "", "")
-        val r = repo(this)
-        finishCheck(r)
-        assertEquals(DtcSendOutcome.NO_BOT, r.sendLast().outcome)
-        coVerify(exactly = 0) { sink.sendMessage(any(), any(), any(), any(), any()) }
-    }
-
-    @Test fun `a failed send is one attempt`() = runTest {
-        coEvery { sink.sendMessage(any(), any(), any(), any(), any()) } returns
-            Result.failure(TelegramSinkException(TelegramError.NO_NETWORK))
-        val r = repo(this)
-        finishCheck(r)
-        assertEquals(DtcSendResult(DtcSendOutcome.FAILED, TelegramError.NO_NETWORK), r.sendLast())
-        coVerify(exactly = 1) { sink.sendMessage(any(), any(), any(), any(), any()) }
-    }
-
-    @Test fun `the send is one message with the updated block as was to became and an unknown block as its address`() = runTest {
-        val r = repo(this)
-        finishCheck(r, done(old720))
-        wall += 60_000
-        finishCheck(r, done(new720))
-        val text = slot<String>()
-        coEvery { sink.sendMessage("tok", 5L, capture(text), null, any()) } returns Result.success(Unit)
-        assertEquals(DtcSendResult(DtcSendOutcome.SENT), r.sendLast())
-        coVerify(exactly = 1) { sink.sendMessage(any(), any(), any(), any(), any()) }
-        val msg = text.captured
-        assertTrue("len=${msg.length}", msg.length <= 4096)
-        assertTrue(msg, Regex("4\\.00\\.10.*→.*4\\.00\\.12").containsMatchIn(msg))
-        assertTrue(msg, msg.contains("754"))
-        assertFalse(msg, msg.contains("unknown", ignoreCase = true))
-        assertFalse(msg, msg.contains("не найден", ignoreCase = true))
     }
 
     // C13: a run that read no firmware at all is not a check

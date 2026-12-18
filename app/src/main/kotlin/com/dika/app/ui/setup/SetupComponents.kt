@@ -68,8 +68,8 @@ fun SetupBadge(
     modifier: Modifier = Modifier,
 ) {
     val colors = BydTheme.colors
-    val borderColor = if (highlighted) colors.accentGreen.copy(alpha = 0.5f) else colors.cardBorder
-    val textColor = if (highlighted) colors.accentGreen else colors.textSecondary
+    val borderColor = if (highlighted) colors.brand.copy(alpha = 0.5f) else colors.cardBorder
+    val textColor = if (highlighted) colors.brand else colors.textSecondary
     Text(
         text = text,
         color = textColor,
@@ -77,7 +77,7 @@ fun SetupBadge(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .border(1.dp, borderColor, RoundedCornerShape(99.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(999.dp))
             .padding(horizontal = 10.dp, vertical = 3.dp),
     )
 }
@@ -100,8 +100,8 @@ fun SetupOptionCard(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = BydTheme.colors
-    val borderColor = if (selected) colors.accentGreen else colors.cardBorder
-    val bgColor = if (selected) colors.accentGreenBg else colors.navyMid
+    val borderColor = if (selected) colors.brand else colors.cardBorder
+    val bgColor = if (selected) colors.brandBg else colors.navyMid
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = bgColor,
@@ -189,7 +189,7 @@ private fun SetupRadioDot(
             .size(22.dp)
             .border(
                 width = if (selected) 7.dp else 2.dp,
-                color = if (selected) colors.accentGreen else colors.textMuted,
+                color = if (selected) colors.brand else colors.textMuted,
                 shape = CircleShape,
             ),
     )
@@ -209,7 +209,7 @@ fun SetupStatusBanner(
 ) {
     val colors = BydTheme.colors
     val (border, bg, tint) = when (tone) {
-        SetupBannerTone.Positive -> Triple(colors.accentGreen, colors.accentGreenBg, colors.accentGreen)
+        SetupBannerTone.Positive -> Triple(colors.brand, colors.brandBg, colors.brand)
         SetupBannerTone.Neutral -> Triple(colors.cardBorder, colors.navyMid, colors.textSecondary)
         SetupBannerTone.Warning -> Triple(colors.socYellowBorder, colors.socYellowBg, colors.socYellow)
         SetupBannerTone.Error -> Triple(colors.socRedBorder, colors.socRedBg, colors.socRed)
@@ -270,12 +270,12 @@ fun SetupPrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.accentGreen,
-            contentColor = colors.onAccent,
-            disabledContainerColor = colors.accentGreen.copy(alpha = 0.3f),
-            disabledContentColor = colors.onAccent.copy(alpha = 0.6f),
+            containerColor = colors.brandStrong,
+            contentColor = colors.onBrand,
+            disabledContainerColor = colors.brand.copy(alpha = 0.3f),
+            disabledContentColor = colors.onBrand.copy(alpha = 0.6f),
         ),
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
         modifier = modifier.heightIn(min = 52.dp),
@@ -302,7 +302,7 @@ fun SetupSecondaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.cardSurfaceElevated,
             contentColor = colors.textPrimary,
@@ -341,7 +341,7 @@ fun SetupGhostButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, colors.cardBorder),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = colors.textSecondary,

@@ -183,7 +183,6 @@ fun KeyEntryPanel(
                 val useSavedTest = isConfigured && keyInput.isBlank() && !hasCustomEdits && onTestSaved != null
                 val placeholderRes = when (slot) {
                     KeySlot.WEBHOOK_URL -> R.string.setup_key_url_placeholder
-                    KeySlot.TELEGRAM_BOT -> R.string.setup_key_token_placeholder
                     else -> R.string.setup_key_input_placeholder
                 }
 
@@ -230,7 +229,7 @@ fun KeyEntryPanel(
                                 }
                             }
                         } else null,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = keyFieldColors(),
                         modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                     )
@@ -298,7 +297,7 @@ private fun KeyQrColumn(
         when {
             keyState.startFailed -> {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = colors.navyMid,
                     border = BorderStroke(1.dp, colors.cardBorder),
                     modifier = Modifier.fillMaxWidth(),
@@ -331,7 +330,7 @@ private fun KeyQrColumn(
             }
             keyState.noWifi -> {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = colors.navyMid,
                     border = BorderStroke(1.dp, colors.cardBorder),
                     modifier = Modifier.fillMaxWidth(),
@@ -379,9 +378,9 @@ private fun KeyQrColumn(
             }
             keyState.ended == EndReason.ACCEPTED -> {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.accentGreenBg,
-                    border = BorderStroke(1.dp, colors.accentGreen),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.brandBg,
+                    border = BorderStroke(1.dp, colors.brand),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -392,7 +391,7 @@ private fun KeyQrColumn(
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = colors.accentGreen,
+                            tint = colors.brand,
                             modifier = Modifier.size(24.dp),
                         )
                         SetupSecondaryButton(
@@ -409,7 +408,7 @@ private fun KeyQrColumn(
                     else -> stringResource(R.string.setup_key_session_expired)
                 }
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = colors.navyMid,
                     border = BorderStroke(1.dp, colors.cardBorder),
                     modifier = Modifier.fillMaxWidth(),
@@ -458,7 +457,7 @@ private fun KeyStatusBlock(
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
-                    color = colors.accentGreen,
+                    color = colors.brand,
                 )
                 Text(
                     text = stringResource(R.string.setup_key_checking),
@@ -546,7 +545,7 @@ private fun KeyPanelTextField(
         placeholder = placeholder?.let { p -> { Text(p, color = colors.textMuted) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = keyFieldColors(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
     )
@@ -557,11 +556,11 @@ private fun keyFieldColors() = BydTheme.colors.let { colors ->
     OutlinedTextFieldDefaults.colors(
         focusedTextColor = colors.textPrimary,
         unfocusedTextColor = colors.textPrimary,
-        focusedBorderColor = colors.accentGreen,
+        focusedBorderColor = colors.brand,
         unfocusedBorderColor = colors.cardBorder,
-        focusedLabelColor = colors.accentGreen,
+        focusedLabelColor = colors.brand,
         unfocusedLabelColor = colors.textSecondary,
-        cursorColor = colors.accentGreen,
+        cursorColor = colors.brand,
         focusedContainerColor = colors.navyMid,
         unfocusedContainerColor = colors.navyMid,
     )

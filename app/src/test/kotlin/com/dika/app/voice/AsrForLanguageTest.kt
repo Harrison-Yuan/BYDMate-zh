@@ -26,7 +26,8 @@ class AsrForLanguageTest {
 
         assertFalse(recognitionReadyFor(VoiceLanguage.EN, models))
         assertTrue(recognitionReadyFor(VoiceLanguage.EN, models))
-        verify(exactly = 0) { sense.isReady() }
+        // The upgrade archive is probed first (once per check), but the download still targets the default.
+        verify(exactly = 2) { sense.isReady() }
         verify(exactly = 0) { sense.isVadReady() }
 
         val result = downloadRecognitionFor(VoiceLanguage.EN, models) { _: GigaAmModelManager.Phase, _: Int -> }

@@ -74,8 +74,8 @@ internal fun CallActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -130,11 +130,11 @@ internal fun CallEditDialog(
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = colors.textPrimary,
         unfocusedTextColor = colors.textPrimary,
-        focusedBorderColor = colors.accentGreen,
+        focusedBorderColor = colors.brand,
         unfocusedBorderColor = colors.cardBorder,
-        focusedLabelColor = colors.accentGreen,
+        focusedLabelColor = colors.brand,
         unfocusedLabelColor = colors.textSecondary,
-        cursorColor = colors.accentGreen
+        cursorColor = colors.brand
     )
 
     AppAlertDialog(
@@ -148,7 +148,7 @@ internal fun CallEditDialog(
                     onValueChange = { nameText = it },
                     label = { Text(stringResource(R.string.automation_call_name_label)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -159,7 +159,7 @@ internal fun CallEditDialog(
                     label = { Text(stringResource(R.string.automation_call_phone_label)) },
                     singleLine = true,
                     isError = phoneText.isNotBlank() && !canSave,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth()
@@ -176,9 +176,9 @@ internal fun CallEditDialog(
                         checked = autoDial,
                         onCheckedChange = { autoDial = it },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = colors.accentGreen,
+                            checkedColor = colors.brandStrong,
                             uncheckedColor = colors.textMuted,
-                            checkmarkColor = colors.onAccent
+                            checkmarkColor = colors.onBrand
                         )
                     )
                     Spacer(Modifier.width(4.dp))
@@ -199,7 +199,7 @@ internal fun CallEditDialog(
                 enabled = canSave,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.accentGreen else colors.textMuted)
+                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.brand else colors.textMuted)
             }
         },
         dismissButton = {
@@ -226,8 +226,8 @@ internal fun NavigateActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -305,8 +305,8 @@ private fun NavigateEditDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .background(colors.cardSurfaceElevated, RoundedCornerShape(8.dp))
-                                .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
+                                .background(colors.cardSurfaceElevated, RoundedCornerShape(12.dp))
+                                .border(1.dp, colors.cardBorder, RoundedCornerShape(12.dp))
                                 .clickable { placeExpanded = true }
                                 .padding(horizontal = 12.dp, vertical = 12.dp),
                             maxLines = 1
@@ -341,7 +341,7 @@ private fun NavigateEditDialog(
                 enabled = canSave,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.accentGreen else colors.textMuted)
+                Text(stringResource(R.string.automation_save_button), color = if (canSave) colors.brand else colors.textMuted)
             }
         },
         dismissButton = {
@@ -373,8 +373,8 @@ internal fun YandexMusicActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -433,13 +433,13 @@ private fun YandexMusicEditDialog(
                     Text(
                         label,
                         fontSize = 14.sp,
-                        color = colors.accentGreen,
+                        color = colors.brand,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .background(colors.cardSurfaceElevated, RoundedCornerShape(6.dp))
-                            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+                            .background(colors.cardSurfaceElevated, RoundedCornerShape(8.dp))
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
                             .clickable { dropdownExpanded = true }
                             .padding(horizontal = 12.dp, vertical = 14.dp)
                     )
@@ -474,9 +474,9 @@ private fun YandexMusicEditDialog(
                         checked = minimize,
                         onCheckedChange = { minimize = it },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = colors.accentGreen,
+                            checkedColor = colors.brandStrong,
                             uncheckedColor = colors.cardBorder,
-                            checkmarkColor = colors.onAccent
+                            checkmarkColor = colors.onBrand
                         )
                     )
                     Text(
@@ -489,7 +489,7 @@ private fun YandexMusicEditDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(selectedMode, minimize) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.automation_save_button), color = colors.accentGreen)
+                Text(stringResource(R.string.automation_save_button), color = colors.brand)
             }
         },
         dismissButton = {

@@ -60,8 +60,8 @@ internal fun SplitScreenActionControls(
 
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .clickable { editing = true }
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -108,8 +108,8 @@ internal fun SplitScreenStateActionControls(kind: String, modifier: Modifier = M
     val colors = BydTheme.colors
     Row(
         modifier = modifier
-            .background(colors.cardSurface, RoundedCornerShape(6.dp))
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+            .background(colors.cardSurface, RoundedCornerShape(8.dp))
+            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
             .heightIn(min = FIELD_HEIGHT)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -185,8 +185,8 @@ private fun SplitScreenEditDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .background(colors.cardSurfaceElevated, RoundedCornerShape(6.dp))
-                            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+                            .background(colors.cardSurfaceElevated, RoundedCornerShape(8.dp))
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
                             .clickable { openPicker = "narrow" }
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                         maxLines = 1,
@@ -207,8 +207,8 @@ private fun SplitScreenEditDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .background(colors.cardSurfaceElevated, RoundedCornerShape(6.dp))
-                            .border(1.dp, colors.cardBorder, RoundedCornerShape(6.dp))
+                            .background(colors.cardSurfaceElevated, RoundedCornerShape(8.dp))
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
                             .clickable { openPicker = "wide" }
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                         maxLines = 1,
@@ -238,7 +238,7 @@ private fun SplitScreenEditDialog(
             ) {
                 Text(
                     stringResource(R.string.automation_save_button),
-                    color = if (canSave) colors.accentGreen else colors.textMuted,
+                    color = if (canSave) colors.brand else colors.textMuted,
                 )
             }
         },

@@ -27,7 +27,6 @@ data class YearInReviewLoaded(
     val visual: ResolvedDashboardBg,
     val defaultModelName: String,
     val detectedAutoType: Int?,
-    val telegramConfigured: Boolean,
 )
 
 /** Loads Room, settings, and vehicle metadata for the 2026 Year-in-Review calculation. */
@@ -90,14 +89,12 @@ class YearInReviewRepository @Inject @Suppress("LongParameterList") constructor(
             zone = zone,
         )
         val summary = YearInReviewCalculator.calculate(input)
-        val telegramConfigured = settingsRepository.getTgBackupConfig().configured
 
         return YearInReviewLoaded(
             summary = summary,
             visual = visual,
             defaultModelName = defaultModelName,
             detectedAutoType = bgState.detectedAutoType,
-            telegramConfigured = telegramConfigured,
         )
     }
 

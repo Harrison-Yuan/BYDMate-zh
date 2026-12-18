@@ -135,11 +135,11 @@ fun PlaceEditDialog(
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = colors.textPrimary,
         unfocusedTextColor = colors.textPrimary,
-        focusedBorderColor = colors.accentGreen,
+        focusedBorderColor = colors.brand,
         unfocusedBorderColor = colors.cardBorder,
-        focusedLabelColor = colors.accentGreen,
+        focusedLabelColor = colors.brand,
         unfocusedLabelColor = colors.textSecondary,
-        cursorColor = colors.accentGreen
+        cursorColor = colors.brand
     )
 
     Dialog(
@@ -148,7 +148,7 @@ fun PlaceEditDialog(
     ) {
         ScaledDialogContent {
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                 modifier = Modifier.fillMaxWidth(0.9f),
             ) {
@@ -176,7 +176,7 @@ fun PlaceEditDialog(
                             label = { Text(stringResource(R.string.place_edit_name_label)) },
                             singleLine = true,
                             isError = nameText.isNotEmpty() && !nameValid,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = fieldColors
                         )
 
@@ -192,7 +192,7 @@ fun PlaceEditDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(200.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(12.dp))
                         )
 
                         // Lat / Lon fields side by side
@@ -204,7 +204,7 @@ fun PlaceEditDialog(
                                 singleLine = true,
                                 isError = latText.isNotEmpty() && !latValid,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = fieldColors,
                                 modifier = Modifier.weight(1f)
                             )
@@ -215,7 +215,7 @@ fun PlaceEditDialog(
                                 singleLine = true,
                                 isError = lonText.isNotEmpty() && !lonValid,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = fieldColors,
                                 modifier = Modifier.weight(1f)
                             )
@@ -229,7 +229,7 @@ fun PlaceEditDialog(
                             singleLine = true,
                             isError = radiusText.isNotEmpty() && !radiusValid,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = fieldColors
                         )
                     }
@@ -261,7 +261,7 @@ fun PlaceEditDialog(
                         ) {
                             Text(
                                 stringResource(R.string.charges_edit_save_button),
-                                color = if (canSave) colors.accentGreen else colors.textMuted,
+                                color = if (canSave) colors.brand else colors.textMuted,
                             )
                         }
                     }
@@ -280,8 +280,8 @@ private fun PlacePickerMap(
     modifier: Modifier = Modifier
 ) {
     val colors = BydTheme.colors
-    val geofenceFillArgb = colors.accentGreen.copy(alpha = 0.24f).toArgb()
-    val geofenceOutlineArgb = colors.accentGreen.copy(alpha = 0.72f).toArgb()
+    val geofenceFillArgb = colors.brand.copy(alpha = 0.24f).toArgb()
+    val geofenceOutlineArgb = colors.brand.copy(alpha = 0.72f).toArgb()
     val context = LocalContext.current
 
     // The tiles are always AMap's, so the stored WGS-84 point must be shifted to GCJ-02 to line up.

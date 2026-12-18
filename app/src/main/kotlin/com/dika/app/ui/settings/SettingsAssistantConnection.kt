@@ -9,13 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -37,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,7 +57,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 
-private enum class ConnectionPanel { NONE, OPENROUTER_KEY, CUSTOM_FORM }
+private enum class ConnectionForm { OPENROUTER_KEY, CUSTOM_FORM }
 
 @Composable
 internal fun AssistantConnectionPage(
@@ -72,22 +66,52 @@ internal fun AssistantConnectionPage(
     onBack: () -> Unit,
     keyEntryVm: KeyEntryViewModel = hiltViewModel(),
 ) {
-    val colors = BydTheme.colors
-    var openPanel by remember { mutableStateOf(ConnectionPanel.NONE) }
+    var chosenProvider by remember { mutableStateOf<String?>(null) }
+    var openForm by remember { mutableStateOf<ConnectionForm?>(null) }
     var promoteOnStore by remember { mutableStateOf<String?>(null) }
 
-    fun togglePanel(target: ConnectionPanel) {
-        val next = if (openPanel == target) ConnectionPanel.NONE else target
-        Trace.event(TraceArea.USER, "settings_conn_panel", "panel" to target.name, "open" to (next != ConnectionPanel.NONE))
-        openPanel = next
-        if (next == ConnectionPanel.NONE) promoteOnStore = null
+    val providerId = chosenProvider ?: defaultProvider(state)
+    val activePreset = CUSTOM_PRESETS.firstOrNull { it.name == state.customName }
+
+    fun formFor(id: String): ConnectionForm =
+        if (id == LlmConnectionResolver.ID_OPENROUTER) ConnectionForm.OPENROUTER_KEY else ConnectionForm.CUSTOM_FORM
+
+    fun closeForm() {
+        openForm = null
+        promoteOnStore = null
     }
 
-    fun openPanelForCardTap(connId: String, target: ConnectionPanel) {
-        promoteOnStore = connId
-        if (openPanel != target) {
-            Trace.event(TraceArea.USER, "settings_conn_panel", "panel" to target.name, "open" to true)
-            openPanel = target
+    fun openFormFor(id: String) {
+        val form = formFor(id)
+        Trace.event(TraceArea.USER, "settings_conn_panel", "panel" to form.name, "open" to true)
+        chosenProvider = id
+        promoteOnStore = id
+        openForm = form
+    }
+
+    fun toggleForm(id: String) {
+        val form = formFor(id)
+        val next = if (openForm == form) null else form
+        Trace.event(TraceArea.USER, "settings_conn_panel", "panel" to form.name, "open" to (next != null))
+        chosenProvider = id
+        openForm = next
+        if (next == null) promoteOnStore = null
+    }
+
+    fun selectProvider(id: String, preset: CustomPreset? = null) {
+        Trace.event(TraceArea.USER, "settings_conn_provider", "id" to id, "preset" to (preset?.name ?: ""))
+        chosenProvider = id
+        if (preset != null) {
+            viewModel.applyCustomPreset(preset.name, preset.baseUrl, preset.model)
+            openForm = ConnectionForm.CUSTOM_FORM
+            promoteOnStore = id
+            return
+        }
+        val configured = if (id == LlmConnectionResolver.ID_OPENROUTER) state.openRouterConfigured else state.customConfigured
+        if (configured) {
+            closeForm()
+        } else {
+            openFormFor(id)
         }
     }
 
@@ -102,34 +126,98 @@ internal fun AssistantConnectionPage(
     AssistantBackRow(onBack = onBack)
     SectionHeader(text = stringResource(R.string.setup_step_connection))
 
-    ConnectionSlotCards(
-        state = state,
-        onSelectPrimary = { id ->
-            Trace.event(TraceArea.USER, "settings_conn_primary", "id" to id)
-            viewModel.selectPrimaryConn(id)
-        },
-        onTapUnconfiguredCard = ::openPanelForCardTap,
-        onOpenPanel = ::togglePanel,
-        onTest = { id ->
-            Trace.event(TraceArea.USER, "settings_conn_test", "id" to id)
-            viewModel.testConnection(id)
-        },
-        onDeleteKey = { id ->
-            Trace.event(TraceArea.USER, "settings_conn_delete_key", "slot" to id)
-            val panelForSlot = when (id) {
-                LlmConnectionResolver.ID_OPENROUTER -> ConnectionPanel.OPENROUTER_KEY
-                else -> null
-            }
-            if (openPanel == panelForSlot) {
-                openPanel = ConnectionPanel.NONE
-                promoteOnStore = null
-            }
-            viewModel.deleteConnKey(id)
-        },
+    ConnectionProviderChips(
+        providerId = providerId,
+        activePreset = activePreset,
+        onSelectProvider = { selectProvider(it) },
+        onSelectPreset = { selectProvider(LlmConnectionResolver.ID_CUSTOM, it) },
     )
 
-    when (openPanel) {
-        ConnectionPanel.OPENROUTER_KEY -> ExpandableKeyPanelCard(
+    val primaryId = state.primaryConn.ifBlank { LlmConnectionResolver.ID_OPENROUTER }
+
+    if (providerId == LlmConnectionResolver.ID_OPENROUTER) {
+        val hasKey = state.openRouterApiKey.isNotBlank()
+        val (checkText, checkColor) = connCheckSummary(state.connChecks[LlmConnectionResolver.ID_OPENROUTER])
+        ConnectionSlotCard(
+            title = "OpenRouter",
+            statusText = if (hasKey) {
+                "${maskApiKey(state.openRouterApiKey)} · $checkText"
+            } else {
+                stringResource(R.string.settings_conn_key_not_set)
+            },
+            statusColor = if (hasKey) checkColor else BydTheme.colors.textMuted,
+            warningText = null,
+            testResult = state.connTestResults[LlmConnectionResolver.ID_OPENROUTER],
+            selected = primaryId == LlmConnectionResolver.ID_OPENROUTER,
+            onSelect = {
+                if (state.openRouterConfigured) {
+                    Trace.event(TraceArea.USER, "settings_conn_primary", "id" to LlmConnectionResolver.ID_OPENROUTER)
+                    viewModel.selectPrimaryConn(LlmConnectionResolver.ID_OPENROUTER)
+                } else {
+                    openFormFor(LlmConnectionResolver.ID_OPENROUTER)
+                }
+            },
+            primaryButtonLabel = stringResource(
+                if (hasKey) R.string.settings_conn_from_phone else R.string.settings_conn_enter_key,
+            ),
+            primaryButtonIcon = Icons.Outlined.QrCode2,
+            onPrimaryAction = { toggleForm(LlmConnectionResolver.ID_OPENROUTER) },
+            showCheckButton = state.openRouterConfigured,
+            checking = state.connTestRunning == LlmConnectionResolver.ID_OPENROUTER,
+            checkEnabled = state.connTestRunning == null,
+            onCheck = {
+                Trace.event(TraceArea.USER, "settings_conn_test", "id" to LlmConnectionResolver.ID_OPENROUTER)
+                viewModel.testConnection(LlmConnectionResolver.ID_OPENROUTER)
+            },
+            onDeleteKey = if (hasKey) {
+                {
+                    Trace.event(TraceArea.USER, "settings_conn_delete_key", "slot" to LlmConnectionResolver.ID_OPENROUTER)
+                    if (openForm == ConnectionForm.OPENROUTER_KEY) closeForm()
+                    viewModel.deleteConnKey(LlmConnectionResolver.ID_OPENROUTER)
+                }
+            } else null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SettingHint(stringResource(R.string.settings_conn_openrouter_hint))
+    } else {
+        val configured = state.customConfigured
+        val (checkText, checkColor) = connCheckSummary(state.connChecks[LlmConnectionResolver.ID_CUSTOM])
+        ConnectionSlotCard(
+            title = state.customName.ifBlank { stringResource(R.string.settings_conn_custom_title) },
+            statusText = if (configured) {
+                "${maskApiKey(state.customApiKey)} · $checkText"
+            } else {
+                stringResource(R.string.settings_conn_custom_empty)
+            },
+            statusColor = if (configured) checkColor else BydTheme.colors.textMuted,
+            warningText = null,
+            testResult = state.connTestResults[LlmConnectionResolver.ID_CUSTOM],
+            selected = primaryId == LlmConnectionResolver.ID_CUSTOM,
+            onSelect = {
+                if (configured) {
+                    Trace.event(TraceArea.USER, "settings_conn_primary", "id" to LlmConnectionResolver.ID_CUSTOM)
+                    viewModel.selectPrimaryConn(LlmConnectionResolver.ID_CUSTOM)
+                } else {
+                    openFormFor(LlmConnectionResolver.ID_CUSTOM)
+                }
+            },
+            primaryButtonLabel = stringResource(R.string.settings_conn_configure),
+            primaryButtonIcon = null,
+            onPrimaryAction = { toggleForm(LlmConnectionResolver.ID_CUSTOM) },
+            showCheckButton = configured,
+            checking = state.connTestRunning == LlmConnectionResolver.ID_CUSTOM,
+            checkEnabled = state.connTestRunning == null,
+            onCheck = {
+                Trace.event(TraceArea.USER, "settings_conn_test", "id" to LlmConnectionResolver.ID_CUSTOM)
+                viewModel.testConnection(LlmConnectionResolver.ID_CUSTOM)
+            },
+            onDeleteKey = null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    when (openForm) {
+        ConnectionForm.OPENROUTER_KEY -> ExpandableKeyPanelCard(
             title = stringResource(R.string.setup_key_q_openrouter),
             slot = KeySlot.OPENROUTER,
             keyEntryVm = keyEntryVm,
@@ -150,20 +238,15 @@ internal fun AssistantConnectionPage(
                     viewModel.reloadConnections()
                 }
             },
-            onClose = {
-                openPanel = ConnectionPanel.NONE
-                promoteOnStore = null
-            },
+            onClose = { closeForm() },
         )
-        ConnectionPanel.CUSTOM_FORM -> CustomConnectionFormCard(
+        ConnectionForm.CUSTOM_FORM -> CustomConnectionFormCard(
             state = state,
             viewModel = viewModel,
-            onClose = {
-                openPanel = ConnectionPanel.NONE
-                promoteOnStore = null
-            },
+            hintRes = activePreset?.hintRes ?: R.string.settings_custom_hint,
+            onClose = { closeForm() },
         )
-        ConnectionPanel.NONE -> Unit
+        null -> Unit
     }
 
     SectionHeader(text = stringResource(R.string.settings_conn_model_section))
@@ -196,104 +279,42 @@ internal fun AssistantConnectionPage(
     }
 }
 
+/** Opens on whichever connection the driver is already using; OpenRouter wins ties. */
+private fun defaultProvider(state: SettingsUiState): String = when {
+    state.primaryConn == LlmConnectionResolver.ID_CUSTOM && state.customConfigured -> LlmConnectionResolver.ID_CUSTOM
+    !state.openRouterConfigured && state.customConfigured -> LlmConnectionResolver.ID_CUSTOM
+    else -> LlmConnectionResolver.ID_OPENROUTER
+}
+
+/** One row of provider choices; presets fill the custom slot instead of competing for their own card. */
 @Composable
-private fun ConnectionSlotCards(
-    state: SettingsUiState,
-    onSelectPrimary: (String) -> Unit,
-    onTapUnconfiguredCard: (String, ConnectionPanel) -> Unit,
-    onOpenPanel: (ConnectionPanel) -> Unit,
-    onTest: (String) -> Unit,
-    onDeleteKey: (String) -> Unit,
+private fun ConnectionProviderChips(
+    providerId: String,
+    activePreset: CustomPreset?,
+    onSelectProvider: (String) -> Unit,
+    onSelectPreset: (CustomPreset) -> Unit,
 ) {
-    val colors = BydTheme.colors
-    val primaryId = state.primaryConn.ifBlank { LlmConnectionResolver.ID_OPENROUTER }
-    val wrap = LocalDensity.current.fontScale >= 1.25f
-
-    val openRouterCard: @Composable (Modifier) -> Unit = { mod ->
-        val hasKey = state.openRouterApiKey.isNotBlank()
-        val (checkText, checkColor) = connCheckSummary(state.connChecks[LlmConnectionResolver.ID_OPENROUTER])
-        val statusText = if (hasKey) {
-            "${maskApiKey(state.openRouterApiKey)} · $checkText"
-        } else {
-            stringResource(R.string.settings_conn_key_not_set)
-        }
-        ConnectionSlotCard(
-            title = "OpenRouter",
-            statusText = statusText,
-            statusColor = if (hasKey) checkColor else colors.textMuted,
-            warningText = null,
-            testResult = state.connTestResults[LlmConnectionResolver.ID_OPENROUTER],
-            selected = primaryId == LlmConnectionResolver.ID_OPENROUTER,
-            onSelect = {
-                if (state.openRouterConfigured) {
-                    onSelectPrimary(LlmConnectionResolver.ID_OPENROUTER)
-                } else {
-                    onTapUnconfiguredCard(LlmConnectionResolver.ID_OPENROUTER, ConnectionPanel.OPENROUTER_KEY)
-                }
-            },
-            primaryButtonLabel = stringResource(
-                if (hasKey) R.string.settings_conn_from_phone else R.string.settings_conn_enter_key,
-            ),
-            primaryButtonIcon = Icons.Outlined.QrCode2,
-            onPrimaryAction = { onOpenPanel(ConnectionPanel.OPENROUTER_KEY) },
-            showCheckButton = state.openRouterConfigured,
-            checking = state.connTestRunning == LlmConnectionResolver.ID_OPENROUTER,
-            checkEnabled = state.connTestRunning == null,
-            onCheck = { onTest(LlmConnectionResolver.ID_OPENROUTER) },
-            onDeleteKey = if (hasKey) {
-                { onDeleteKey(LlmConnectionResolver.ID_OPENROUTER) }
-            } else null,
-            modifier = mod,
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        UnitChip(
+            label = "OpenRouter",
+            selected = providerId == LlmConnectionResolver.ID_OPENROUTER,
+            onClick = { onSelectProvider(LlmConnectionResolver.ID_OPENROUTER) },
         )
-    }
-
-    val customCard: @Composable (Modifier) -> Unit = { mod ->
-        val configured = state.customConfigured
-        val (checkText, checkColor) = connCheckSummary(state.connChecks[LlmConnectionResolver.ID_CUSTOM])
-        val statusText = if (configured) {
-            "${maskApiKey(state.customApiKey)} · $checkText"
-        } else {
-            stringResource(R.string.settings_conn_custom_empty)
+        CUSTOM_PRESETS.forEach { preset ->
+            UnitChip(
+                label = preset.name,
+                selected = providerId == LlmConnectionResolver.ID_CUSTOM && activePreset?.name == preset.name,
+                onClick = { onSelectPreset(preset) },
+            )
         }
-        ConnectionSlotCard(
-            title = state.customName.ifBlank { stringResource(R.string.settings_conn_custom_title) },
-            statusText = statusText,
-            statusColor = if (configured) checkColor else colors.textMuted,
-            warningText = null,
-            testResult = state.connTestResults[LlmConnectionResolver.ID_CUSTOM],
-            selected = primaryId == LlmConnectionResolver.ID_CUSTOM,
-            onSelect = {
-                if (configured) {
-                    onSelectPrimary(LlmConnectionResolver.ID_CUSTOM)
-                } else {
-                    onTapUnconfiguredCard(LlmConnectionResolver.ID_CUSTOM, ConnectionPanel.CUSTOM_FORM)
-                }
-            },
-            primaryButtonLabel = stringResource(R.string.settings_conn_configure),
-            primaryButtonIcon = null,
-            onPrimaryAction = { onOpenPanel(ConnectionPanel.CUSTOM_FORM) },
-            showCheckButton = configured,
-            checking = state.connTestRunning == LlmConnectionResolver.ID_CUSTOM,
-            checkEnabled = state.connTestRunning == null,
-            onCheck = { onTest(LlmConnectionResolver.ID_CUSTOM) },
-            onDeleteKey = null,
-            modifier = mod,
+        UnitChip(
+            label = stringResource(R.string.settings_conn_custom_title),
+            selected = providerId == LlmConnectionResolver.ID_CUSTOM && activePreset == null,
+            onClick = { onSelectProvider(LlmConnectionResolver.ID_CUSTOM) },
         )
-    }
-
-    if (!wrap) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            openRouterCard(Modifier.weight(1f).fillMaxHeight())
-            customCard(Modifier.weight(1f).fillMaxHeight())
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            openRouterCard(Modifier.fillMaxWidth())
-            customCard(Modifier.fillMaxWidth())
-        }
     }
 }
 
@@ -330,8 +351,8 @@ private fun ConnectionSlotCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = BydTheme.colors
-    val borderColor = if (selected) colors.accentGreen else colors.cardBorder
-    val bgColor = if (selected) colors.accentGreen.copy(alpha = 0.07f) else colors.navyMid
+    val borderColor = if (selected) colors.brand else colors.cardBorder
+    val bgColor = if (selected) colors.brand.copy(alpha = 0.07f) else colors.navyMid
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = bgColor,
@@ -353,7 +374,7 @@ private fun ConnectionSlotCard(
                         .size(20.dp)
                         .border(
                             width = if (selected) 6.dp else 2.dp,
-                            color = if (selected) colors.accentGreen else colors.textMuted,
+                            color = if (selected) colors.brand else colors.textMuted,
                             shape = CircleShape,
                         ),
                 )
@@ -387,7 +408,6 @@ private fun ConnectionSlotCard(
                     lineHeight = 16.sp,
                 )
             }
-            Spacer(modifier = Modifier.weight(1f, fill = true))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -499,6 +519,7 @@ internal fun ExpandableKeyPanelCard(
 private fun CustomConnectionFormCard(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
+    hintRes: Int,
     onClose: () -> Unit,
 ) {
     val colors = BydTheme.colors
@@ -535,23 +556,7 @@ private fun CustomConnectionFormCard(
                     )
                 }
             }
-            var presetHint by remember { mutableStateOf<Int?>(null) }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-            ) {
-                CUSTOM_PRESETS.forEach { preset ->
-                    UnitChip(
-                        label = preset.name,
-                        selected = state.customName == preset.name,
-                        onClick = {
-                            viewModel.applyCustomPreset(preset.name, preset.baseUrl, preset.model)
-                            presetHint = preset.hintRes
-                        },
-                    )
-                }
-            }
-            SettingHint(stringResource(presetHint ?: R.string.settings_custom_hint))
+            SettingHint(stringResource(hintRes))
             SettingsTextField(
                 label = stringResource(R.string.settings_conn_name_label),
                 value = state.customName,
