@@ -437,6 +437,21 @@ interface HelperClient {
     suspend fun setAppHidden(packageName: String, hidden: Boolean): Boolean
 
     /**
+     * Force-stops the running stock-assistant family so its wake engine gives up the microphone and
+     * the steering-wheel route in THIS boot instead of at the next reboot. The package list is
+     * hardcoded daemon-side; this names nothing. False when the daemon is old or did not answer.
+     */
+    suspend fun killNativeAssistant(): Boolean = false
+
+    /**
+     * Arms ([armed]=true) or disarms the daemon-side guard that brings the stock assistant back when
+     * our process dies, so a crash or a swipe-away can never leave the car voiceless. The flag is
+     * daemon memory: a daemon restart clears it and the caller re-arms it with the takeover.
+     * False when the daemon is old or did not answer.
+     */
+    suspend fun setAssistantGuard(armed: Boolean): Boolean = false
+
+    /**
      * Enables our MediaSessionListenerService stub via the daemon (force re-bind of our entry in
      * Settings.Secure enabled_notification_listeners, never clobbering other apps' listeners).
      * Grants MediaSessionManager.getActiveSessions() access, needed for real Yandex Music playback
@@ -1355,6 +1370,16 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
         statusOk(HelperBinderProtocol.TX_SET_APP_HIDDEN) {
             it.writeString(packageName); it.writeInt(if (hidden) 1 else 0)
         }
+
+    // FORCE_TIMEOUT_MS, not the default 2s: the daemon force-stops four packages through
+    // IActivityManager here, and a force-stop on a cold head unit is the slow part of the sequence.
+    override suspend fun killNativeAssistant(): Boolean =
+        transactParsed(HelperBinderProtocol.TX_KILL_NATIVE_ASSISTANT, { }, timeoutMs = FORCE_TIMEOUT_MS) { reply ->
+            if (reply.dataAvail() >= 4) reply.readInt() == 0 else false
+        } ?: false
+
+    override suspend fun setAssistantGuard(armed: Boolean): Boolean =
+        statusOk(HelperBinderProtocol.TX_ASSISTANT_GUARD) { it.writeInt(if (armed) 1 else 0) }
 
     // FORCE_TIMEOUT_MS, not the default 2s: mirrors enableAccessibilityService (200ms re-bind
     // pause plus several `settings` process spawns). status 0 = ok.

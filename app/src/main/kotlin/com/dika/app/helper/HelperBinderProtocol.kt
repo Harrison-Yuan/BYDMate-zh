@@ -749,6 +749,35 @@ object HelperBinderProtocol {
      */
     val TX_READ_TOP_PROCS: Int = IBinder.FIRST_CALL_TRANSACTION + 77  // 78
 
+    /**
+     * Force-stops the native BYD assistant family (`com.byd.autovoice` + `.engine` + `.tts`, and
+     * `com.byd.vrassistant` where it exists) via IActivityManager.forceStopPackage. The package names
+     * are hardcoded daemon-side; the caller names nothing.
+     *
+     * Why a verb of its own: `pm disable-user` decides what happens on the NEXT start, while the
+     * already-running wake engine keeps holding the microphone and the steering-wheel route until it
+     * actually dies. Killing it is what turns "the stock assistant goes away at the next reboot" into a
+     * takeover the driver feels in this boot.
+     *
+     * Request: (no args)
+     * Reply:   [int status (0 = launcher and engine stopped, -1 = not), int 0]
+     * An old daemon without this handler makes transact return false → client returns false.
+     */
+    val TX_KILL_NATIVE_ASSISTANT: Int = IBinder.FIRST_CALL_TRANSACTION + 78  // 79
+
+    /**
+     * Arms (1) or disarms (0) the assistant guard: while it is armed, the death of the registered
+     * client binder makes the DAEMON re-enable the native assistant family by itself. DiKa keeps the
+     * stock voice down only while it runs, so a crash, a swipe-away or a force-stop must never leave
+     * the car without its assistant — and an app-side onDestroy covers none of those.
+     *
+     * Request:  [int armed]
+     * Reply:    [int status (0 = accepted, -1 = failed), int 0]
+     * The flag is daemon memory only: a daemon restart clears it, and the app re-arms it together with
+     * the rest of the wake reconciliation once the binder is back.
+     */
+    val TX_ASSISTANT_GUARD: Int = IBinder.FIRST_CALL_TRANSACTION + 79        // 80
+
     const val COVER_OP_CLEAR = 0
     const val COVER_OP_SET = 1
     const val COVER_OP_REASSERT = 2

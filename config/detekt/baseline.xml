@@ -111,6 +111,7 @@
     <ID>EmptyFunctionBlock:HelperBinderHolderTest.kt$HelperBinderHolderTest.FakeIBinder${}</ID>
     <ID>EmptyFunctionBlock:HelperBootstrapTest.kt$HelperBootstrapTest.FakeDaemonBinder${}</ID>
     <ID>EmptyFunctionBlock:HelperClientAppHiddenTest.kt$HelperClientAppHiddenTest.FakeIBinder${}</ID>
+    <ID>EmptyFunctionBlock:HelperClientAssistantTakeoverTest.kt$HelperClientAssistantTakeoverTest.FakeIBinder${}</ID>
     <ID>EmptyFunctionBlock:HelperClientBatchTest.kt$HelperClientBatchTest.FakeIBinder${}</ID>
     <ID>EmptyFunctionBlock:HelperClientBinderTest.kt$HelperClientBinderTest.FakeIBinder${}</ID>
     <ID>EmptyFunctionBlock:HelperClientClusterModeTest.kt$HelperClientClusterModeTest.FakeIBinder${}</ID>

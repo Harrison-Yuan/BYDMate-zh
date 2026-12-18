@@ -606,6 +606,11 @@ fun main(args: Array<String>) {
                     true
                 }.getOrElse { reply?.writeInt(-1); reply?.writeInt(0); true }
 
+                // The wake takeover pair. Both bodies live outside the dispatcher: the verbs add no
+                // branch logic worth growing this class for, and the kill takes no caller input at all.
+                HelperBinderProtocol.TX_KILL_NATIVE_ASSISTANT -> replyAssistant(reply, killAssistantFamily())
+                HelperBinderProtocol.TX_ASSISTANT_GUARD -> replyAssistant(reply, armAssistantGuard(data.readInt() != 0))
+
                 HelperBinderProtocol.TX_SET_CLUSTER_MODE -> {
                     val on = data.readInt() != 0
                     // Cluster compositor power (validated on Leopard 3, 2026-07-06): cmd 16 turns the
@@ -1089,6 +1094,21 @@ private fun publishBinderByBroadcast(
 @Volatile private var resumeReannounce: (() -> Unit)? = null
 
 /**
+ * TX_ASSISTANT_GUARD. While armed, the client's death re-enables the stock assistant family from this
+ * process, because the app that held it down is gone and can no longer undo its own takeover. Daemon
+ * memory only on purpose: a daemon restart means DiKa notices the dead binder and re-asserts the whole
+ * wake state, takeover included.
+ */
+@Volatile private var assistantGuardArmed = false
+
+/** TX_ASSISTANT_GUARD body. Always true: the flag is daemon memory, so the write itself cannot fail. */
+private fun armAssistantGuard(armed: Boolean): Boolean {
+    assistantGuardArmed = armed
+    android.util.Log.i("dika_helper", "assistant guard armed=$armed")
+    return true
+}
+
+/**
  * Whether the binder still has to be announced. Only the broadcast transport needs it at all —
  * on firmwares where addService worked the app re-looks the daemon up by name after any restart.
  */
@@ -1136,6 +1156,12 @@ private fun registerHelperClient(client: IBinder?) {
             helperClientBinder = null
             println("CLIENT died")
             System.out.flush()
+            // Disarm before restoring: a restore that itself fails must not run again on a later
+            // death, and a client that re-registers between these lines owns the flag from now on.
+            if (assistantGuardArmed) {
+                assistantGuardArmed = false
+                restoreGuardedAssistant()
+            }
             resumeReannounce?.invoke()
         }, 0)
     }.onFailure {
