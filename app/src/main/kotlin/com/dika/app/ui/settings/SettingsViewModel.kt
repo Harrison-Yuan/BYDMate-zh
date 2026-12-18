@@ -94,6 +94,8 @@ import com.dika.app.voice.ContinuousAsr
 import com.dika.app.voice.VoiceLanguage
 import com.dika.app.voice.VoiceModelDownloads
 import com.dika.app.voice.VoiceSamples
+import com.dika.app.voice.KwsAssets
+import com.dika.app.voice.WakeWords
 import com.dika.app.voice.online.OnlineVoiceCatalog
 import com.dika.app.voice.online.TtsRouter
 import java.io.File
@@ -241,6 +243,16 @@ data class SettingsUiState(
     val showDisableNativeAssistantDialog: Boolean = false,
     /** Set when the helper daemon did not apply the choice in [disableNativeAssistant]; null when it did. */
     val nativeAssistantError: String? = null,
+    /** The wake word listens while DiKa runs; on until the owner turns it off. */
+    val wakeWordEnabled: Boolean = SettingsRepository.DEFAULT_WAKE_WORD_ENABLED,
+    /** [com.dika.app.voice.WakeWords] id, "" meaning the default phrase. */
+    val wakeWordId: String = "",
+    /** Wakes reported on this car, so "is it misfiring?" has an answer. */
+    val wakeWordHits: Int = 0,
+    /** True when the KWS model is in the build; without it the switch has nothing to run. */
+    val wakeWordModelReady: Boolean = false,
+    /** The warning shown before [wakeWordEnabled] is switched on: it holds the stock assistant down. */
+    val showWakeWordDialog: Boolean = false,
     // Voice agent (Phase 1, hidden)
     val modelTestResult: String? = null,
     val modelTestRunning: Boolean = false,
@@ -525,6 +537,10 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 .getBoolean("close_after_command", false)
 
             val ttsEnabled = settingsRepository.isTtsEnabled()
+            val wakeWordEnabled = settingsRepository.isWakeWordEnabled()
+            val wakeWordId = settingsRepository.getWakeWordId()
+            val wakeWordHits = settingsRepository.getWakeWordHits()
+            val wakeWordModelReady = runCatching { KwsAssets.isPresent(appContext.assets) }.getOrDefault(false)
             val voicePrefsForTts = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
             val voiceLanguage = VoiceLanguage.fromCode(
                 voicePrefsForTts.getString(VoiceLanguage.PREF_KEY, null),
@@ -586,6 +602,10 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     webhookSecret = webhookSecret,
                     webhookSendLocation = webhookSendLocation,
                     disableNativeAssistant = disableNativeAssistant,
+                    wakeWordEnabled = wakeWordEnabled,
+                    wakeWordId = wakeWordId,
+                    wakeWordHits = wakeWordHits,
+                    wakeWordModelReady = wakeWordModelReady,
                     voiceEnabled = voiceEnabled,
                     voiceKeycode = voiceKeycode,
                     closeAfterCommand = closeAfterCommand,
@@ -745,6 +765,49 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
 
     fun dismissDisableNativeAssistantDialog() {
         _uiState.update { it.copy(showDisableNativeAssistantDialog = false) }
+    }
+
+    /**
+     * The wake word switch. On is the change the driver must see coming: while DiKa listens it holds the
+     * stock assistant down, so one wake word gets one answer. Off applies at once and needs no warning —
+     * it gives the assistant back.
+     */
+    fun toggleWakeWord(enabled: Boolean) {
+        if (enabled) _uiState.update { it.copy(showWakeWordDialog = true) } else setWakeWordEnabled(false)
+    }
+
+    fun confirmWakeWord() {
+        _uiState.update { it.copy(showWakeWordDialog = false) }
+        setWakeWordEnabled(true)
+    }
+
+    fun dismissWakeWordDialog() {
+        _uiState.update { it.copy(showWakeWordDialog = false) }
+    }
+
+    /**
+     * Writes Room and the [com.dika.app.voice.VoiceGate] mirror together. The mirror is what matters for
+     * timing: the wake loop re-reads it for every audio frame, so a switch flipped here ends the current
+     * stream within ~100 ms instead of whenever that stream happens to end.
+     */
+    fun setWakeWordEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(wakeWordEnabled = enabled) }
+        viewModelScope.launch {
+            settingsRepository.setWakeWordEnabled(enabled)
+            appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
+                .edit().putBoolean(SettingsRepository.KEY_WAKE_WORD_ENABLED, enabled).apply()
+        }
+    }
+
+    /** The phrase itself. An unknown id lands on the default, so the mirror can never hold a dead word. */
+    fun setWakeWord(id: String) {
+        val word = WakeWords.byId(id)
+        _uiState.update { it.copy(wakeWordId = word.id) }
+        viewModelScope.launch {
+            settingsRepository.setWakeWordId(word.id)
+            appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
+                .edit().putString(SettingsRepository.KEY_WAKE_WORD_ID, word.id).apply()
+        }
     }
 
     /** Save battery capacity setting. */

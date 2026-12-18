@@ -163,6 +163,15 @@
     <string name="settings_voice_disable_native_confirm_button">关闭</string>
     <string name="settings_voice_native_assistant_reboot_note">重启车机后生效。</string>
     <string name="settings_voice_disable_native_failed">车机助手没有响应，这次改动尚未生效。助手通道恢复后 DiKa 会自动重试。</string>
+    <string name="settings_voice_wake_word_header">DiKa 唤醒词</string>
+    <string name="settings_voice_wake_word_label">用唤醒词叫醒 DiKa</string>
+    <string name="settings_voice_wake_word_description">DiKa 运行时一直听着麦克风，喊一声就开始下命令，不用按键。为了不让两个助手同时抢话，这段时间原车语音助手是关闭的；关掉此开关或退出 DiKa，它就回来。</string>
+    <string name="settings_voice_wake_word_model_missing">本机型还未安装唤醒词模型，暂时只能用按键。</string>
+    <string name="settings_voice_wake_word_hits">已响应 %1$d 次唤醒。误唤醒明显偏多时，请改一个更长的词。</string>
+    <string name="settings_voice_wake_word_phrase_title">唤醒词</string>
+    <string name="settings_voice_wake_word_confirm_title">用唤醒词叫醒 DiKa？</string>
+    <string name="settings_voice_wake_word_confirm_body">DiKa 会在运行期间一直听麦克风，并在这段时间内关闭原车语音助手，避免两个助手同时回答。退出 DiKa 后原车语音助手自动恢复。诊断日志会记录唤醒次数，不记录语音内容。</string>
+    <string name="settings_voice_wake_word_confirm_button">开启</string>
     <string name="settings_widget_opacity_label">不透明度</string>
     <string name="settings_widget_scale_label">大小</string>
     <string name="settings_widget_tap_section_header">点击小组件</string>

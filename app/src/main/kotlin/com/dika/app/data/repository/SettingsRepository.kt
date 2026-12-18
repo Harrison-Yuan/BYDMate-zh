@@ -157,6 +157,17 @@ open class SettingsRepository @Inject constructor(
         const val KEY_VOICE_COMPANIONS = "voice_keycode_companions"
         /** Offline TTS for agent replies; also mirrored into SharedPreferences("voice") for VoiceGate. */
         const val KEY_TTS_ENABLED = "tts_enabled"
+        /**
+         * The wake word listens while the service runs. On by default, like the assistant itself: a
+         * driver who installed a voice replacement should hear it work without hunting for a switch.
+         * Mirrored into SharedPreferences("voice") because the wake loop re-reads it per audio frame.
+         */
+        const val KEY_WAKE_WORD_ENABLED = "wake_word_enabled"
+        const val DEFAULT_WAKE_WORD_ENABLED = true
+        /** One of [com.dika.app.voice.WakeWords].id; absent means the default phrase. */
+        const val KEY_WAKE_WORD_ID = "wake_word_id"
+        /** Hits the spotter reported since install — the driver's own evidence about false wakes. */
+        const val KEY_WAKE_WORD_HITS = "wake_word_hits"
         // Wave N: online TTS backends (provider selection is wired in a later task)
         const val KEY_MINIMAX_TTS_KEY = "minimax_tts_key"
 
@@ -577,6 +588,29 @@ open class SettingsRepository @Inject constructor(
 
     suspend fun setTtsEnabled(enabled: Boolean) =
         setString(KEY_TTS_ENABLED, enabled.toString())
+
+    /**
+     * The wake word is on until the owner turns it off, and its phrase is one of
+     * [com.dika.app.voice.WakeWords] — an unknown or absent id means the default, never "no phrase".
+     */
+    suspend fun isWakeWordEnabled(): Boolean =
+        getString(KEY_WAKE_WORD_ENABLED, DEFAULT_WAKE_WORD_ENABLED.toString()) == "true"
+
+    suspend fun setWakeWordEnabled(enabled: Boolean) =
+        setString(KEY_WAKE_WORD_ENABLED, enabled.toString())
+
+    suspend fun getWakeWordId(): String =
+        getString(KEY_WAKE_WORD_ID, "")
+
+    suspend fun setWakeWordId(id: String) =
+        setString(KEY_WAKE_WORD_ID, id)
+
+    /** Total wakes since install; the settings row shows it, support asks about it. */
+    suspend fun getWakeWordHits(): Int =
+        getString(KEY_WAKE_WORD_HITS, "0").toIntOrNull() ?: 0
+
+    suspend fun setWakeWordHits(hits: Int) =
+        setString(KEY_WAKE_WORD_HITS, hits.coerceAtLeast(0).toString())
 
 
     /**

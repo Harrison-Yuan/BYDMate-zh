@@ -495,6 +495,8 @@ class LogRecorder internal constructor(
             "SteeringWheelKeySvc:*",
             // v3.6: voice/audio diagnostics (issue #78 + Song volume reports)
             "AudioCapture:*", "SherpaTtsEngine:*", "VoiceController:*",
+            // The wake word: spotter start/hit lines, the loop's refusals and the assistant takeover.
+            "WakeWord:*",
             // HUD wave: SOME/IP output + cluster projection diagnostics
             "HudController:*", "HudSomeIpBridge:*", "HudPushLoop:*",
             // HUD navigation status (app and daemon share the tag) and the HUD check's hudprobe lines.

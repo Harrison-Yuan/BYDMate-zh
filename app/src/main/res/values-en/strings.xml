@@ -237,6 +237,15 @@
     <string name="settings_voice_disable_native_confirm_button">Disable</string>
     <string name="settings_voice_native_assistant_reboot_note">Takes effect after restarting the head unit.</string>
     <string name="settings_voice_disable_native_failed">The head-unit helper did not answer, so nothing changed yet. DiKa retries on its own once the helper channel is back.</string>
+    <string name="settings_voice_wake_word_header">DiKa wake word</string>
+    <string name="settings_voice_wake_word_label">Wake DiKa with a wake word</string>
+    <string name="settings_voice_wake_word_description">While DiKa runs it keeps listening to the microphone, so one spoken word starts a command and no key is needed. To keep two assistants from answering at once, the built-in one is switched off during that time; turning this toggle off or quitting DiKa brings it back.</string>
+    <string name="settings_voice_wake_word_model_missing">The wake-word model is not in this build yet, so only the key works.</string>
+    <string name="settings_voice_wake_word_hits">Answered %1$d wakes. If it misfires often, pick a longer phrase.</string>
+    <string name="settings_voice_wake_word_phrase_title">Wake word</string>
+    <string name="settings_voice_wake_word_confirm_title">Wake DiKa with a word?</string>
+    <string name="settings_voice_wake_word_confirm_body">While it runs, DiKa listens to the microphone and keeps the built-in assistant switched off, so that only one of them answers. Quitting DiKa gives the built-in assistant back. The diagnostic log counts wakes; it never stores what was said.</string>
+    <string name="settings_voice_wake_word_confirm_button">Turn on</string>
     <string name="settings_widget_opacity_label">Opacity</string>
     <string name="settings_widget_scale_label">Size</string>
     <string name="settings_widget_tap_section_header">Widget tap</string>

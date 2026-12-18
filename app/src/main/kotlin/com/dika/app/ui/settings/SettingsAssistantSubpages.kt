@@ -58,6 +58,7 @@ import com.dika.app.ui.theme.BydTheme
 import com.dika.app.voice.AsrModelSpec
 import com.dika.app.voice.GigaAmModelManager
 import com.dika.app.voice.VoiceLanguage
+import com.dika.app.voice.WakeWords
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -801,6 +802,98 @@ internal fun NativeAssistantPage(state: SettingsUiState, viewModel: SettingsView
     AssistantBackRow(onBack = onBack)
     SectionHeader(text = stringResource(R.string.settings_voice_native_assistant_header))
     NativeAssistantCard(state = state, viewModel = viewModel)
+    SectionHeader(text = stringResource(R.string.settings_voice_wake_word_header))
+    WakeWordCard(state = state, viewModel = viewModel)
+}
+
+/**
+ * The driver's own wake word, on the page that decides who answers the voice key: the two are one
+ * choice, not two. Listening while DiKa runs is what holds the stock assistant down, so the switch
+ * warns on the way in — same shape as [NativeAssistantCard], and the same reason (a change to the
+ * car's own software must not be a side effect the driver discovers later).
+ *
+ * With no model in the build the switch is useless rather than broken: the row says so, and the wake
+ * loop's own gate keeps it silent. Everything else about the assistant works as before.
+ */
+@Composable
+private fun WakeWordCard(state: SettingsUiState, viewModel: SettingsViewModel) {
+    val colors = BydTheme.colors
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.cardSurfaceElevated),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+            SettingToggleRow(
+                title = stringResource(R.string.settings_voice_wake_word_label),
+                traceId = "voice_wake_word",
+                description = stringResource(R.string.settings_voice_wake_word_description),
+                checked = state.wakeWordEnabled,
+                onCheckedChange = { viewModel.toggleWakeWord(it) },
+            )
+            if (!state.wakeWordModelReady) {
+                SettingHint(stringResource(R.string.settings_voice_wake_word_model_missing))
+            } else {
+                SettingHint(
+                    stringResource(
+                        R.string.settings_voice_wake_word_hits,
+                        state.wakeWordHits,
+                    )
+                )
+            }
+            if (state.wakeWordEnabled && state.wakeWordModelReady) {
+                Text(
+                    stringResource(R.string.settings_voice_wake_word_phrase_title),
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WakeWords.ALL.forEach { word ->
+                        val selected = word.id == (state.wakeWordId.ifEmpty { WakeWords.DEFAULT.id })
+                        TextButton(onClick = { viewModel.setWakeWord(word.id) }) {
+                            Text(
+                                word.display,
+                                color = if (selected) colors.brand else colors.textSecondary,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (state.showWakeWordDialog) {
+        AppAlertDialog(
+            onDismissRequest = { viewModel.dismissWakeWordDialog() },
+            containerColor = colors.cardSurface,
+            title = {
+                Text(stringResource(R.string.settings_voice_wake_word_confirm_title), color = colors.textPrimary)
+            },
+            text = {
+                Text(
+                    stringResource(R.string.settings_voice_wake_word_confirm_body),
+                    color = colors.textSecondary,
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.confirmWakeWord() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.settings_voice_wake_word_confirm_button), color = colors.brand)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.dismissWakeWordDialog() },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.settings_cancel_button), color = colors.textSecondary)
+                }
+            },
+        )
+    }
 }
 
 @Composable

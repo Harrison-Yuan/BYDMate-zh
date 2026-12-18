@@ -137,6 +137,8 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var counterSnapshotWriter: com.dika.app.data.trips.CounterSnapshotWriter
     @Inject lateinit var lastStateDao: com.dika.app.data.local.dao.LastStateDao
     @Inject lateinit var dashboardBackgroundStore: com.dika.app.data.car.DashboardBackgroundStore
+    /** The always-on wake word: owns the mic stream, the spotter and the stock-assistant takeover. */
+    @Inject lateinit var wakeWord: com.dika.app.voice.WakeWordRuntime
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollingJob: Job? = null
@@ -619,6 +621,9 @@ class TrackingService : Service(), LocationListener {
             // The daemon arrived after the startup reconcile (or after a reboot re-enabled the
             // stock assistant): assert the stored native-assistant choice now that we can talk.
             serviceScope.launch { runCatching { reconcileNativeAssistant() } }
+            // A fresh daemon carries no assistant guard: its death callback is what brings the stock
+            // voice back if DiKa dies mid-listen, and that flag lives in daemon memory only.
+            wakeWord.rearm()
             // Refresh the ADB verdict immediately on late broadcast binder arrival (DiLink 3.0 /
             // trinket after DAEMON_SILENT) instead of waiting for the 30-tick watchdog.
             serviceScope.launch { runCatching { adbVerdictMonitor.recompute() } }
@@ -927,6 +932,9 @@ class TrackingService : Service(), LocationListener {
         blindSpotController.start(serviceScope)
         // Cluster music card: mirrors Yandex music the stock controller leaves blank.
         clusterMusicBridge.start(serviceScope) { reason -> notificationListenerGrant.ensure(reason) }
+        // The wake word listens for the service's whole life, holding the stock assistant down while it
+        // does; its own gates (switch, model, ignition, takeover) decide whether that is actually on.
+        wakeWord.start(serviceScope)
         // #325: an approved listener the framework never bound after a car start. Healthy starts
         // bind within ~10 s, so this one check does nothing on them.
         serviceScope.launch {
@@ -1388,6 +1396,8 @@ class TrackingService : Service(), LocationListener {
 
         blindSpotController.stop()
         clusterMusicBridge.stop()
+        // Before the scope below dies: the wake loop hands the stock assistant back on its own way out.
+        wakeWord.stop()
         cameraStateMonitor.stop()
         _cameraActive.value = false
         _youtubeForeground.value = false

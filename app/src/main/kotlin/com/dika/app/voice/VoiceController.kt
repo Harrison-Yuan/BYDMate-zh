@@ -32,7 +32,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -326,6 +328,41 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         }
     }
 
+    /**
+     * What the wake loop buffered before it was sure, handed to the session this wake opens. Read and
+     * cleared by the first collection of that session's frame flow, so it can never reach a later one.
+     */
+    @Volatile private var wakePreRoll: ShortArray? = null
+
+    /**
+     * The wake word was heard (the always-on path): open the same continuous session a key press would,
+     * with the audio from before the hit in front of it. The spotter only reports some hundreds of
+     * milliseconds after the phrase, so a driver who said "嗨迪卡 打开车窗" as one breath has already
+     * started the command by the time we are sure — without the pre-roll its first syllable is gone.
+     *
+     * Nothing is announced on the way in: the wake word IS the driver's intent to talk, and the overlay
+     * the session shows is the answer. A hit that cannot become a session (voice off, a session already
+     * listening, no recogniser) is traced and dropped, because the loop already suppressed its own echo
+     * and a refusal spoken here would be the agent talking to itself.
+     */
+    fun onWakeWord(preRoll: ShortArray) {
+        val wake = Trace.event(TraceArea.USER, "wake", "pre_roll_ms" to preRoll.size * 1000 / 16000)
+        if (!gate.isEnabled() || _listening.value || warmupJob?.isActive == true) {
+            Trace.event(TraceArea.VOICE, "wake-ignored", "reason" to "busy", by = wake)
+            return
+        }
+        if (!continuousAsr.isReady()) {
+            Trace.event(TraceArea.VOICE, "wake-ignored", "reason" to "asr", by = wake)
+            return
+        }
+        wakePreRoll = preRoll
+        if (continuousAsr.requiresWarmBeforeListening() && !continuousAsr.isWarm()) {
+            startContinuousSessionWhenWarm(wake)
+        } else {
+            startContinuousSession(wake)
+        }
+    }
+
     /** Android 10 head units (see [ContinuousAsr.requiresWarmBeforeListening]): the start cue and
      *  the mic wait until the recognizer and the VAD are built, or the driver's first words go
      *  to a mic that is not open yet. The pill answers the press at once in its "Думаю" look.
@@ -427,7 +464,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 // The mark runs on the capture thread when the frame is read, not when it is
                 // processed: frames pile up in the capture channel while GigaAM decodes, and a
                 // frame the agent's voice was captured in must stay gated however late it comes.
-                val pcm = audioCapture.captureSession(maxMs = Long.MAX_VALUE) { samples ->
+                val mic = audioCapture.captureSession(maxMs = Long.MAX_VALUE) { samples ->
                     // Read the real, physical playback signal each frame (see
                     // lastSpeakingSeenMs above for why not a collect()-based watcher):
                     // audible(), not the logical speaking flag, which is deliberately held
@@ -470,6 +507,14 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                         lastForwardedCapturedAtMs = frame.mark.capturedAtMs
                         frame.pcm
                     }
+                // The wake path hands over what it recorded before the hit; the VAD sees that audio
+                // first, so a phrase said in one breath survives. Consumed once, at collection, which
+                // is also what keeps a stale pre-roll out of the next push-to-talk session.
+                val pcm = flow {
+                    wakePreRoll?.let { if (it.isNotEmpty()) emit(it) }
+                    wakePreRoll = null
+                    emitAll(mic)
+                }
                 continuousAsr.transcribe(pcm).collect { ev ->
                     when (ev) {
                         is ContinuousAsrEvent.SpeechStart -> {
