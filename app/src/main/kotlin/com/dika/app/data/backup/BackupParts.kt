@@ -130,6 +130,9 @@ object BackupParts {
         // dead. Listed here so an archive from a build that offered OpenStreetMap cannot carry a
         // selection nothing reads any more.
         "map_tile_source",
+        // The wake-word counter: one car's own history. Restoring it onto another unit would show a
+        // driver wakes that never happened there, and the loop recounts from zero anyway.
+        SettingsRepository.KEY_WAKE_WORD_HITS,
     )
 
     fun tablesOf(part: BackupPart): List<String> = when (part) {

@@ -766,17 +766,29 @@ object HelperBinderProtocol {
     val TX_KILL_NATIVE_ASSISTANT: Int = IBinder.FIRST_CALL_TRANSACTION + 78  // 79
 
     /**
-     * Arms (1) or disarms (0) the assistant guard: while it is armed, the death of the registered
-     * client binder makes the DAEMON re-enable the native assistant family by itself. DiKa keeps the
-     * stock voice down only while it runs, so a crash, a swipe-away or a force-stop must never leave
-     * the car without its assistant — and an app-side onDestroy covers none of those.
+     * The assistant guard: DiKa keeps the stock voice down only while it runs, so a crash, a swipe-away
+     * or a force-stop must never leave the car without its assistant — and an app-side onDestroy covers
+     * none of those. The guard lives in the daemon, which does.
      *
-     * Request:  [int armed]
+     * Modes, the one int this verb carries:
+     * - [GUARD_DISARM] — forget the client, change nothing on the car.
+     * - [GUARD_ARM] — this client holds the assistant down; restore it if that client dies.
+     * - [GUARD_RELEASE] — the client is leaving on purpose and wants the assistant back now. The flag is
+     *   cleared and the daemon runs the restore on its own thread, answering before it finishes: an app
+     *   being swiped away cannot own an `pm` sequence, and this is the one call that has to outlive it.
+     *
+     * Request:  [int mode]
      * Reply:    [int status (0 = accepted, -1 = failed), int 0]
      * The flag is daemon memory only: a daemon restart clears it, and the app re-arms it together with
-     * the rest of the wake reconciliation once the binder is back.
+     * the rest of the wake reconciliation once the binder is back. A daemon from before the modes existed
+     * reads any non-zero int as arm — which is harmless here, because its death handler restores the
+     * family, and GUARD_RELEASE is exactly the request that the app is about to die.
      */
     val TX_ASSISTANT_GUARD: Int = IBinder.FIRST_CALL_TRANSACTION + 79        // 80
+
+    const val GUARD_DISARM = 0
+    const val GUARD_ARM = 1
+    const val GUARD_RELEASE = 2
 
     const val COVER_OP_CLEAR = 0
     const val COVER_OP_SET = 1

@@ -95,6 +95,12 @@ class AudioCapture(
     // Set while a wakeSession() holds an AudioRecord, so captureSession can wait for the handover.
     private val wakeActive = AtomicBoolean(false)
 
+    // Serialises "a window claimed the mic" with "the wake stream claimed the mic". Without it the two
+    // checks below can each read the other's flag as free — captureSession increments before it ever
+    // looks at wakeActive, and wakeSession reads micWindows before it sets its own flag — and both
+    // streams open an AudioRecord on one input, which on DiLink means one of them silently gets zeros.
+    private val micLock = Any()
+
     // No caller-side endpointing: end-of-speech is decided by the recognizer's VAD (GigaAmAsrEngine), not
     // an energy/silence heuristic here. The old RMS gate closed the window ~800 ms in if the user
     // hadn't started talking loudly yet, cutting them off mid-phrase. [maxMs] is only a safety
@@ -106,8 +112,7 @@ class AudioCapture(
         // Claim the mic before touching the volume: the wake stream polls this count and lets the
         // record go, and two AudioRecords on the same input would either fail to init or fight over
         // the samples. Counted, because a follow-up listen window can open before the last closes.
-        micWindows.incrementAndGet()
-        awaitWakeHandover()
+        synchronized(micLock) { micWindows.incrementAndGet() }
         val minBuf = AudioRecord.getMinBufferSize(
             SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(SAMPLE_RATE) // ~0.5s
@@ -127,6 +132,11 @@ class AudioCapture(
 
         // If the mic cannot open, restore the volume we just ducked before bailing — otherwise
         // media would stay stuck at the duck level with no listen window to justify it.
+        // Only NOW wait for the wake stream to release its record. The handover used to sit above the
+        // duck, which put up to 400 ms between the key press and the volume drop — and the duck is the
+        // first thing the driver feels. openRecord() is still the last thing before the record exists,
+        // so the two streams never hold the input at the same time.
+        awaitWakeHandover()
         val record = openRecord(minBuf) ?: run {
             restoreDuck()
             close(IllegalStateException("mic unavailable"))
@@ -200,7 +210,12 @@ class AudioCapture(
      * opening a competing AudioRecord.
      */
     fun wakeSession(): Flow<ShortArray> = callbackFlow {
-        if (micWindows.get() > 0 || !wakeActive.compareAndSet(false, true)) {
+        // Both halves of the claim under one lock, atomically: a window that lands between "is the mic
+        // free" and "I own the wake stream" would otherwise be missed by both sides at once.
+        val owns = synchronized(micLock) {
+            micWindows.get() == 0 && wakeActive.compareAndSet(false, true)
+        }
+        if (!owns) {
             close()
             return@callbackFlow
         }

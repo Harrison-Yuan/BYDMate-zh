@@ -736,6 +736,11 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         _uiState.update { it.copy(disableNativeAssistant = disabled, nativeAssistantError = null) }
         viewModelScope.launch {
             settingsRepository.setString(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, disabled.toString())
+            // Mirrored for [com.dika.app.voice.WakeWordRuntime]: when its service is being torn down it has
+            // to answer "did the driver ask for this, or did we?" synchronously — the wake word hands the
+            // assistant back on exit, and it must not undo a choice made here on purpose.
+            appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
+                .edit().putBoolean(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, disabled).apply()
             // HelperClient only resolves an existing binder, so without the bootstrap the call below
             // silently no-ops — the same trap setVoiceEnabled steps around.
             val applied = helperBootstrap.ensureRunning() &&

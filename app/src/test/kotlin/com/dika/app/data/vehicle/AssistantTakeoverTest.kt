@@ -1,6 +1,7 @@
 package com.dika.app.data.vehicle
 
 import android.content.pm.PackageManager
+import com.dika.app.helper.HelperBinderProtocol
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -43,7 +44,7 @@ class AssistantTakeoverTest {
         coVerifyOrder {
             helper.setAppHidden(NativeAssistant.AUTOVOICE, true)
             helper.killNativeAssistant()
-            helper.setAssistantGuard(true)
+            helper.setAssistantGuard(HelperBinderProtocol.GUARD_ARM)
         }
     }
 
@@ -90,14 +91,14 @@ class AssistantTakeoverTest {
         assertTrue(AssistantTakeover.release(helper, pm, userDisabled = false))
 
         coVerifyOrder {
-            helper.setAssistantGuard(false)
+            helper.setAssistantGuard(HelperBinderProtocol.GUARD_DISARM)
             helper.setAppHidden(NativeAssistant.AUTOVOICE, false)
         }
     }
 
     @Test fun `release of a takeover keeps the assistant disabled for a driver who opted out`() = runTest {
         coEvery { helper.setAppHidden(NativeAssistant.AUTOVOICE, true) } returns true
-        coEvery { helper.setAssistantGuard(false) } returns true
+        coEvery { helper.setAssistantGuard(HelperBinderProtocol.GUARD_DISARM) } returns true
 
         assertTrue(AssistantTakeover.release(helper, pm, userDisabled = true))
 
@@ -107,10 +108,33 @@ class AssistantTakeoverTest {
 
     @Test fun `a guard left armed by an earlier choice is always disarmed`() = runTest {
         coEvery { helper.setAppHidden(NativeAssistant.AUTOVOICE, true) } returns true
-        coEvery { helper.setAssistantGuard(false) } returns true
+        coEvery { helper.setAssistantGuard(any()) } returns true
 
         AssistantTakeover.release(helper, pm, userDisabled = true)
 
-        coVerify(exactly = 1) { helper.setAssistantGuard(false) }
+        coVerify(exactly = 1) { helper.setAssistantGuard(HelperBinderProtocol.GUARD_DISARM) }
+    }
+
+    // --- The exit path: one call, the daemon owns the spawns, the dying app owns nothing. ---
+
+    @Test fun `exit handback asks the daemon to restore and touches no package state`() = runTest {
+        assistantAnswers()
+
+        assertTrue(AssistantTakeover.exitHandback(helper, restoreAssistant = true))
+
+        coVerify(exactly = 1) { helper.setAssistantGuard(HelperBinderProtocol.GUARD_RELEASE) }
+        // The whole point: no pm sequence for an app that may not survive one, and no Room read.
+        coVerify(exactly = 0) { helper.setAppHidden(any(), any()) }
+        coVerify(exactly = 0) { helper.killNativeAssistant() }
+    }
+
+    @Test fun `exit handback for a driver who disabled the assistant on purpose only disarms`() = runTest {
+        assistantAnswers()
+
+        assertTrue(AssistantTakeover.exitHandback(helper, restoreAssistant = false))
+
+        coVerify(exactly = 1) { helper.setAssistantGuard(HelperBinderProtocol.GUARD_DISARM) }
+        coVerify(exactly = 0) { helper.setAssistantGuard(HelperBinderProtocol.GUARD_RELEASE) }
+        coVerify(exactly = 0) { helper.setAppHidden(any(), any()) }
     }
 }

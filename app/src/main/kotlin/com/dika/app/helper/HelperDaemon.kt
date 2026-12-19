@@ -609,7 +609,7 @@ fun main(args: Array<String>) {
                 // The wake takeover pair. Both bodies live outside the dispatcher: the verbs add no
                 // branch logic worth growing this class for, and the kill takes no caller input at all.
                 HelperBinderProtocol.TX_KILL_NATIVE_ASSISTANT -> replyAssistant(reply, killAssistantFamily())
-                HelperBinderProtocol.TX_ASSISTANT_GUARD -> replyAssistant(reply, armAssistantGuard(data.readInt() != 0))
+                HelperBinderProtocol.TX_ASSISTANT_GUARD -> replyAssistant(reply, armAssistantGuard(data.readInt()))
 
                 HelperBinderProtocol.TX_SET_CLUSTER_MODE -> {
                     val on = data.readInt() != 0
@@ -1101,10 +1101,15 @@ private fun publishBinderByBroadcast(
  */
 @Volatile private var assistantGuardArmed = false
 
-/** TX_ASSISTANT_GUARD body. Always true: the flag is daemon memory, so the write itself cannot fail. */
-private fun armAssistantGuard(armed: Boolean): Boolean {
-    assistantGuardArmed = armed
-    android.util.Log.i("dika_helper", "assistant guard armed=$armed")
+/** TX_ASSISTANT_GUARD body. Any mode the daemon does not know disarms: an unknown int never arms. */
+private fun armAssistantGuard(mode: Int): Boolean {
+    assistantGuardArmed = mode == HelperBinderProtocol.GUARD_ARM
+    if (mode == HelperBinderProtocol.GUARD_RELEASE) {
+        // The app asked to be handed back and may not outlive the sequence, so the daemon owns the
+        // spawns and answers now. restoreGuardedAssistant contains everything it throws.
+        Thread({ restoreGuardedAssistant() }, "dika-assistant-restore").apply { isDaemon = true; start() }
+    }
+    android.util.Log.i("dika_helper", "assistant guard mode=$mode armed=$assistantGuardArmed")
     return true
 }
 

@@ -74,10 +74,10 @@ class HelperClientAssistantTakeoverTest {
         val client = object : HelperClientImpl() { override fun resolveBinder(): IBinder = fake }
 
         assertFalse(client.killNativeAssistant())
-        assertFalse(client.setAssistantGuard(armed = true))
+        assertFalse(client.setAssistantGuard(HelperBinderProtocol.GUARD_ARM))
     }
 
-    @Test fun `setAssistantGuard marshals the flag both ways`() = runBlocking {
+    @Test fun `setAssistantGuard marshals every guard mode`() = runBlocking {
         val codes = mutableListOf<Int>()
         val seen = mutableListOf<Int>()
         val fake = object : FakeIBinder() {
@@ -92,9 +92,12 @@ class HelperClientAssistantTakeoverTest {
         }
         val client = object : HelperClientImpl() { override fun resolveBinder(): IBinder = fake }
 
-        assertTrue(client.setAssistantGuard(armed = true))
-        assertTrue(client.setAssistantGuard(armed = false))
-        assertEquals(listOf(HelperBinderProtocol.TX_ASSISTANT_GUARD, HelperBinderProtocol.TX_ASSISTANT_GUARD), codes)
-        assertEquals(listOf(1, 0), seen)
+        assertTrue(client.setAssistantGuard(HelperBinderProtocol.GUARD_ARM))
+        assertTrue(client.setAssistantGuard(HelperBinderProtocol.GUARD_DISARM))
+        assertTrue(client.setAssistantGuard(HelperBinderProtocol.GUARD_RELEASE))
+        assertEquals(List(3) { HelperBinderProtocol.TX_ASSISTANT_GUARD }, codes)
+        // The daemon branches on these three numbers; a mode sent as a boolean would silently drop the
+        // release request, leaving an app that is being swiped away without a handback.
+        assertEquals(listOf(1, 0, 2), seen)
     }
 }

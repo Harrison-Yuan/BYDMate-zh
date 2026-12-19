@@ -58,8 +58,17 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
     private var detectorWordId: String? = null
 
     @Volatile private var streamOpen = false
-    @Volatile private var regate = false
+    /** We asked the car to hold the stock assistant down. An intent, not a daemon's state — see
+     *  [guardArmed], which is the part that lives in another process and can be lost. */
     @Volatile private var takeoverHeld = false
+    /**
+     * Whether the handback guard is believed to be armed in the daemon currently serving us. The flag is
+     * daemon memory, so a daemon restart loses it while our [takeoverHeld] survives — and an unwatched
+     * takeover is the one outcome this feature must not leave behind: DiKa would be holding the car's own
+     * voice down with nothing to restore it when DiKa dies. [rearm] clears it, and clearing it forces a
+     * fresh engage on the next pass.
+     */
+    @Volatile private var guardArmed = false
     @Volatile private var reason = REASON_IDLE
     // Opening four model files on every gate pass buys nothing: an APK's assets cannot change at runtime.
     @Volatile private var assetsSeen: Boolean? = null
@@ -95,10 +104,13 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
     }
 
     /**
-     * The service is going away: stop listening and give the car its assistant back. The handback runs on
-     * a scope of its own because [android.app.Service.onDestroy] is on the main thread and the release is
-     * three `pm` spawns through the daemon. A process killed outright never gets here, which is what the
-     * daemon-side guard is for.
+     * The service is going away: stop listening and hand the car its assistant back.
+     *
+     * The handback is one binder call that asks the DAEMON to run the `pm` sequence, and it is fired on a
+     * scope of its own, because [android.app.Service.onDestroy] is on the main thread and the process may
+     * be gone before a three-spawn sequence finishes. Waiting here would not make it more reliable — an
+     * awaited app-side release is precisely what a swiped-away app loses. A process killed outright never
+     * gets here at all, which is what the daemon-side death guard is for.
      */
     fun stop() {
         val running = loopJob ?: return
@@ -107,23 +119,31 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
         streamOpen = false
         val held = takeoverHeld
         takeoverHeld = false
+        guardArmed = false
         reason = REASON_STOPPED
         // The spotter is deliberately left alone: only the stream coroutine may release a native
         // spotter, and cancelling that coroutine does not mean it already finished feeding. Keeping it
         // alive costs one model instance, and the next start re-uses it instead of building a second.
         if (held) {
-            CoroutineScope(Dispatchers.IO).launch { releaseAssistant("stop") }
+            // No Room on this path: read the driver's own choice from the mirror, the one store a dying
+            // service can still answer from. Absent means never chosen, which means restore.
+            val restore = !nativeOffChosenNow()
+            CoroutineScope(Dispatchers.IO).launch {
+                runCatching { AssistantTakeover.exitHandback(helperClient, restore) }
+                    .onSuccess { Log.i(TAG, "wake: handback sent restore=$restore confirmed=$it") }
+                    .onFailure { Log.w(TAG, "wake: handback failed: ${it.javaClass.simpleName}") }
+            }
         }
         Log.i(TAG, "wake: runtime stopped, assistant handback=$held")
     }
 
     /**
-     * The assistant channel came back. Its guard died with the old daemon, so end the current stream: the
-     * loop re-evaluates and re-arms. Nothing else may touch the spotter — its only owner is the stream
-     * thread, which rebuilds it as it ends.
+     * The assistant channel came back. Its guard died with the old daemon, so end the current stream and
+     * let the loop re-assert the takeover — the wake word itself is unaffected, only the safety net under
+     * it is missing. Nothing else may touch the spotter: its only owner is the stream thread.
      */
     fun rearm() {
-        regate = true
+        guardArmed = false
         streamOpen = false
     }
 
@@ -142,15 +162,15 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
             if (takeoverHeld) {
                 // Wake off means the driver wants the stock voice back, in his own words.
                 takeoverHeld = false
+                guardArmed = false
                 releaseAssistant(blocked)
             }
-            regate = false
             return false
         }
-        if (regate) {
-            regate = false
-            retireDetector()
-        }
+        // A takeover whose guard was lost with the daemon is not a held takeover: re-engage, which is
+        // idempotent on the car (disable-user of a disabled package, force-stop of a stopped one) and the
+        // only way the death guard ends up armed in the process that is actually serving us.
+        if (!guardArmed) takeoverHeld = false
         if (detectorWordId != word.id) retireDetector()
         if (!takeoverHeld && !takeOverAssistant()) return false
         val det = detector ?: startDetector(word) ?: run {
@@ -162,13 +182,9 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
         try {
             stream(det, word)
         } finally {
+            // [rearm] ends a live stream through this flag; the next pass then re-reads every gate,
+            // including whether the guard still exists in the daemon that is answering today.
             streamOpen = false
-            if (regate) {
-                regate = false
-                // The guard was lost with the daemon: the next pass re-takes over from the top.
-                takeoverHeld = false
-                retireDetector()
-            }
         }
         return true
     }
@@ -212,8 +228,12 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
             reason = REASON_HELPER
             return false
         }
-        val ok = AssistantTakeover.engage(helperClient, context.packageManager, userChoseNativeOff())
+        val userOff = userChoseNativeOff()
+        val ok = AssistantTakeover.engage(helperClient, context.packageManager, userOff)
         takeoverHeld = ok
+        // engage arms the guard itself unless the driver had already disabled the assistant on purpose,
+        // in which case there is nothing to hand back and arming would undo his choice on our death.
+        guardArmed = ok
         reason = if (ok) REASON_LISTENING else REASON_TAKEOVER
         if (!ok) Log.w(TAG, "wake: the stock assistant is still awake, staying silent")
         return ok
@@ -225,8 +245,29 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
             .onFailure { Log.w(TAG, "wake: assistant release failed ($cause): ${it.javaClass.simpleName}") }
     }
 
-    private suspend fun userChoseNativeOff(): Boolean =
-        settings.getString(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, "") == "true"
+    /**
+     * The driver's own "disable built-in voice assistant" choice, from Room — the source of truth — and
+     * mirrored into the synchronous preferences on the way out, which is what [nativeOffChosenNow] reads.
+     */
+    private suspend fun userChoseNativeOff(): Boolean {
+        val stored = settings.getString(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, "")
+        if (stored.isNotEmpty()) mirrorNativeOff(stored == "true")
+        return stored == "true"
+    }
+
+    /**
+     * The exit path's answer, without a database in front of it: a service being torn down cannot count on
+     * Room answering, while this file is already open in this process. Absent means never chosen, which
+     * means hand the assistant back.
+     */
+    private fun nativeOffChosenNow(): Boolean =
+        voicePrefs.getBoolean(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, false)
+
+    private fun mirrorNativeOff(chosen: Boolean) {
+        if (voicePrefs.getBoolean(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, false) != chosen) {
+            voicePrefs.edit().putBoolean(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, chosen).apply()
+        }
+    }
 
     private fun startDetector(word: WakeWord): WakeWordDetector? {
         val keywords = runCatching { KwsAssets.writeKeywords(File(context.filesDir, KwsAssets.DIR), word) }
@@ -255,7 +296,8 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
 
     /** One line for the diagnostic dump: what the wake loop is doing, and if not, why. */
     internal fun debugLine(): String =
-        "wake_word: listening=$streamOpen takeover=$takeoverHeld wakes=$wakes blocked=${detector?.blockedCount ?: 0} reason=$reason"
+        "wake_word: listening=$streamOpen takeover=$takeoverHeld guard=$guardArmed wakes=$wakes " +
+            "blocked=${detector?.blockedCount ?: 0} reason=$reason"
 
     companion object {
         private const val TAG = "WakeWord"

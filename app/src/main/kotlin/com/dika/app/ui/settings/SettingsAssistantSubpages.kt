@@ -598,6 +598,12 @@ internal fun AssistantMoreContent(
     val colors = BydTheme.colors
     SectionHeader(text = stringResource(R.string.settings_voice_native_assistant_header))
     NativeAssistantCard(state = state, viewModel = viewModel)
+    // The wake word sits under the assistant it displaces, in the block that is always reachable. The
+    // readiness tile for the stock assistant is deliberately inert once the assistant reads disabled —
+    // and holding it down is exactly what an active wake word does, so a wake-word page behind that tile
+    // would lock itself shut the first time it worked: the driver could turn it on and never off again.
+    SectionHeader(text = stringResource(R.string.settings_voice_wake_word_header))
+    WakeWordCard(state = state, viewModel = viewModel)
 
     val asrSpec = AsrModelSpec.runnableForLanguage(VoiceLanguage.fromCode(state.voiceLanguage)) {
         it.id in state.asrReady
@@ -802,18 +808,17 @@ internal fun NativeAssistantPage(state: SettingsUiState, viewModel: SettingsView
     AssistantBackRow(onBack = onBack)
     SectionHeader(text = stringResource(R.string.settings_voice_native_assistant_header))
     NativeAssistantCard(state = state, viewModel = viewModel)
-    SectionHeader(text = stringResource(R.string.settings_voice_wake_word_header))
-    WakeWordCard(state = state, viewModel = viewModel)
 }
 
 /**
- * The driver's own wake word, on the page that decides who answers the voice key: the two are one
- * choice, not two. Listening while DiKa runs is what holds the stock assistant down, so the switch
- * warns on the way in — same shape as [NativeAssistantCard], and the same reason (a change to the
- * car's own software must not be a side effect the driver discovers later).
+ * The driver's own wake word, under the assistant it displaces: the two are one choice, not two.
+ * Listening while DiKa runs is what holds the stock assistant down, so the switch warns on the way in —
+ * same shape as [NativeAssistantCard], and the same reason (a change to the car's own software must not
+ * be a side effect the driver discovers later).
  *
  * With no model in the build the switch is useless rather than broken: the row says so, and the wake
- * loop's own gate keeps it silent. Everything else about the assistant works as before.
+ * loop's own gate keeps it silent — and keeps the car's assistant untouched, because a gate that will not
+ * listen has no business disabling anything to get there.
  */
 @Composable
 private fun WakeWordCard(state: SettingsUiState, viewModel: SettingsViewModel) {

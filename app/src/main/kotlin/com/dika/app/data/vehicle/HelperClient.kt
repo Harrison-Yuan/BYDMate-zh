@@ -444,12 +444,13 @@ interface HelperClient {
     suspend fun killNativeAssistant(): Boolean = false
 
     /**
-     * Arms ([armed]=true) or disarms the daemon-side guard that brings the stock assistant back when
-     * our process dies, so a crash or a swipe-away can never leave the car voiceless. The flag is
-     * daemon memory: a daemon restart clears it and the caller re-arms it with the takeover.
-     * False when the daemon is old or did not answer.
+     * The daemon-side assistant guard. [HelperBinderProtocol.GUARD_ARM] makes the daemon restore the
+     * stock assistant when our process dies, GUARD_DISARM forgets that, and GUARD_RELEASE additionally
+     * asks it to hand the assistant back NOW on its own thread — the exit path, where an app that is
+     * being swiped away must not be the one owning an `pm` sequence. False when the daemon is old or
+     * did not answer.
      */
-    suspend fun setAssistantGuard(armed: Boolean): Boolean = false
+    suspend fun setAssistantGuard(mode: Int): Boolean = false
 
     /**
      * Enables our MediaSessionListenerService stub via the daemon (force re-bind of our entry in
@@ -1378,8 +1379,8 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
             if (reply.dataAvail() >= 4) reply.readInt() == 0 else false
         } ?: false
 
-    override suspend fun setAssistantGuard(armed: Boolean): Boolean =
-        statusOk(HelperBinderProtocol.TX_ASSISTANT_GUARD) { it.writeInt(if (armed) 1 else 0) }
+    override suspend fun setAssistantGuard(mode: Int): Boolean =
+        statusOk(HelperBinderProtocol.TX_ASSISTANT_GUARD) { it.writeInt(mode) }
 
     // FORCE_TIMEOUT_MS, not the default 2s: mirrors enableAccessibilityService (200ms re-bind
     // pause plus several `settings` process spawns). status 0 = ok.
