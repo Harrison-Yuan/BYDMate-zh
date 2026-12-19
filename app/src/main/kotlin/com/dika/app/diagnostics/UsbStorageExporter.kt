@@ -57,14 +57,26 @@ class UsbStorageExporter(
         for (volume in volumes) {
             val target = resolveTarget(volume) ?: continue
             anyWritableTarget = true
-            val dest = File(target, source.name)
-            val outcome = runCatching { source.copyTo(dest, overwrite = true) }
-            if (outcome.isSuccess && dest.isFile && dest.length() == source.length()) {
-                paths += dest.absolutePath
-            } else {
-                lastError = outcome.exceptionOrNull()?.javaClass?.simpleName ?: "incomplete write to $dest"
-            }
+            val error = copyToVolume(source, target)
+            if (error == null) paths += File(target, source.name).absolutePath else lastError = error
         }
+        return exportResult(volumes, paths, anyWritableTarget, lastError)
+    }
+
+    /** Copies [source] into [target] and returns null on a verified copy, else a short failure label. */
+    private fun copyToVolume(source: File, target: File): String? {
+        val dest = File(target, source.name)
+        val outcome = runCatching { source.copyTo(dest, overwrite = true) }
+        if (outcome.isSuccess && dest.isFile && dest.length() == source.length()) return null
+        return outcome.exceptionOrNull()?.javaClass?.simpleName ?: "incomplete write to $dest"
+    }
+
+    private fun exportResult(
+        volumes: List<File>,
+        paths: List<String>,
+        anyWritableTarget: Boolean,
+        lastError: String?,
+    ): Result {
         val names = volumes.map { it.name }
         return when {
             paths.isNotEmpty() -> Result(Status.Copied, paths = paths, volumeNames = names)

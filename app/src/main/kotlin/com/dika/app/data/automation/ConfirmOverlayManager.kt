@@ -126,6 +126,7 @@ object ConfirmOverlayManager {
     }
 
     /** Adds the overlay and arms the timeout. True only once [WindowManager.addView] actually took. */
+    @Suppress("LongMethod") // one overlay builder: window setup, Compose tree and timeout stay together
     private fun render(
         context: Context,
         ruleName: String,

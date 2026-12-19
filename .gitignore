@@ -67,4 +67,7 @@ docs/superpowers/**/handoff-*
 PHILOSOPHY.md
 CONTEXT.md
 
+# Local image build/push script with registry login (never committed).
+/debug-page/build-push.sh
+
 .kws-cache/

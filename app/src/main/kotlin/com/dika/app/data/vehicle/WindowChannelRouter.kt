@@ -38,6 +38,7 @@ data class RoutedWrite(val actionName: String, val value: Int)
  * A firmware that passes the read probe but refuses the percent write is moved to CTRL by
  * [fallBackToCtrl], on evidence the write path gathers (#417).
  */
+@Suppress("TooManyFunctions") // routing, probe and their small helpers form one cohesive state machine
 class WindowChannelRouter(
     private val helper: HelperClient,
     private val store: WindowChannelStore,

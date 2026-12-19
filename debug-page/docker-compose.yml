@@ -1,6 +1,6 @@
 services:
   dika-debug:
-    build: .
+    image: registry.cn-hangzhou.aliyuncs.com/harrison/dika-debug:latest
     container_name: dika-debug
     restart: unless-stopped
     ports:
