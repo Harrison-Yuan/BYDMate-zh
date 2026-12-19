@@ -289,6 +289,9 @@ class SettingsViewModelConnectionsTest {
             openRouterClient = openRouterClient,
             energyDataDeadDetector = energyDataDeadDetector,
             logRecorder = logRecorder,
+            logUploader = com.dika.app.diagnostics.LogUploader(
+                logRecorder, settingsRepo, httpClient, "http://localhost",
+            ),
             dumpWriter = dumpWriter,
             splitPreferences = splitPreferences,
             driverMemory = com.dika.app.agent.DriverMemory(

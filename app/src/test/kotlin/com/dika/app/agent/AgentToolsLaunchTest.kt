@@ -281,6 +281,30 @@ class AgentToolsLaunchTest {
         assertEquals("ru.yandex.yandexnavi", payload.getString("packageName"))
     }
 
+    // --- close_app ---
+
+    // (a) the music alias resolves through the same launcher list and dispatches app_close.
+    @Test fun close_app_alias_dispatches_app_close() = runTest {
+        val captured = slot<ActionDef>()
+        coEvery { dispatcher.dispatch(capture(captured), any()) } returns DispatchResult(true)
+        val apps = launcherFixture + listOf("网易云音乐" to "com.netease.cloudmusic")
+        val t = tools().apply { launcherAppsProvider = { apps } }
+        val out = JSONObject(t.execute(AgentToolCall("1", "close_app", """{"name":"网易云"}""")))
+        assertTrue(out.toString(), out.getBoolean("ok"))
+        assertEquals("app_close", captured.captured.kind)
+        assertEquals("com.netease.cloudmusic", JSONObject(captured.captured.payload!!).getString("packageName"))
+    }
+
+    // (b) a refused close (daemon down, self, …) surfaces the dispatcher reason as an error.
+    @Test fun close_app_dispatch_failure_reports_error() = runTest {
+        coEvery { dispatcher.dispatch(any(), any()) } returns DispatchResult(false, "демон перезапускается")
+        val apps = launcherFixture + listOf("网易云音乐" to "com.netease.cloudmusic")
+        val t = tools().apply { launcherAppsProvider = { apps } }
+        val out = JSONObject(t.execute(AgentToolCall("1", "close_app", """{"name":"网易云音乐"}""")))
+        assertFalse(out.has("ok"))
+        assertEquals("демон перезапускается", out.getString("error"))
+    }
+
     // --- «навигатор» follows the AMap family, BYD's own build first ---
 
     private val navigatorFixture = launcherFixture + listOf(

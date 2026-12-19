@@ -95,6 +95,8 @@ open class SettingsRepository @Inject constructor(
         const val KEY_WEBHOOK_SECRET = "webhook_secret"
         /** Отправлять GPS-координаты и курс на вебхук (opt-in, по умолчанию выкл). */
         const val KEY_WEBHOOK_SEND_LOCATION = "webhook_send_location"
+        /** Upload a finished log recording to debug.cosvast.com automatically (on by default). */
+        const val KEY_LOG_UPLOAD_AUTO = "log_upload_auto"
         // Automatic backup (#237). Period = AutoBackupPeriod.key; last_ts = 0 until the first export.
         const val KEY_AUTO_BACKUP_PERIOD = "auto_backup_period"
         const val KEY_AUTO_BACKUP_LAST_TS = "auto_backup_last_ts"
@@ -611,6 +613,13 @@ open class SettingsRepository @Inject constructor(
 
     suspend fun setWakeWordHits(hits: Int) =
         setString(KEY_WAKE_WORD_HITS, hits.coerceAtLeast(0).toString())
+
+    /** A finished log recording goes to debug.cosvast.com automatically unless the owner opts out. */
+    suspend fun isLogUploadAutoEnabled(): Boolean =
+        getString(KEY_LOG_UPLOAD_AUTO, "true") == "true"
+
+    suspend fun setLogUploadAutoEnabled(enabled: Boolean) =
+        setString(KEY_LOG_UPLOAD_AUTO, enabled.toString())
 
 
     /**

@@ -601,7 +601,9 @@ class LogRecorder internal constructor(
             "ActivityTaskManager:I", "BydSmartMultiIviController:D", "BydSmartMultiController:D",
             // Wave 1B diagnostics: notification-listener revocation/rebinding warnings and live
             // Day/Night theme transitions.
-            "NotificationManagerService:W", "ManagedServices:W", "ThemeMode:*"
+            "NotificationManagerService:W", "ManagedServices:W", "ThemeMode:*",
+            // Uploading the finished recording to debug.cosvast.com (sizes and verdicts only).
+            "LogUpload:*"
         )
     }
 }

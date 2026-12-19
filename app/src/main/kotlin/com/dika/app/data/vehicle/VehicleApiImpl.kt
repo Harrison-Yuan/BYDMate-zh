@@ -774,10 +774,10 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
     }
 
     /**
-     * Second chance for the dedicated open/close fids on a unit that has already been fixed
-     * on the PERCENT channel (#197, DiLink 3.0 trinket): there the open/close family answers
-     * status=1 and moves nothing, while the percent family on the same door works. Re-send the
-     * same door as a percent write (100 = open, 0 = close) and judge THAT write instead.
+     * Second chance for the dedicated open/close fids on a unit that is on the PERCENT channel
+     * (#197, DiLink 3.0 trinket): there the open/close family answers status=1 and moves nothing,
+     * while the percent family on the same door works. Re-send the same door as a percent write
+     * (100 = open, 0 = close) and judge THAT write instead.
      *
      * Needs a pane that was SEEN not to move: that observation is the evidence, and without it
      * nothing is re-sent — a percent-capable unit whose position reads happen to fail must keep
@@ -787,13 +787,18 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
      * with the same accepted-but-dead fid. Exactly one retry per command — the percent write
      * itself is never eligible for another.
      *
+     * The channel is probed when still UNKNOWN: a dedicated open/close command is never routed
+     * through WindowChannelRouter (only the percent actions are translated there), so on a car
+     * seen for the first time it stays undecided, and the #197 symptom would otherwise go
+     * uncorrected forever. We only pay for the probe once a pane is actually observed stuck.
+     *
      * Returns the panes that must still be reported as failures.
      */
     private suspend fun retryOnPercentChannel(
         stuck: List<PendingPane>,
         blind: List<WindowVerify>,
     ): List<PendingPane> {
-        if (stuck.isEmpty() || windowChannel.decidedChannel() != WindowChannel.PERCENT) return stuck
+        if (stuck.isEmpty() || windowChannel.channelOrProbe() != WindowChannel.PERCENT) return stuck
         val retried = mutableListOf<WindowVerify>()
         val notRetried = mutableListOf<PendingPane>()
         val stagger = WriteStagger()

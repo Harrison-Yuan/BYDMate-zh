@@ -1,0 +1,19 @@
+services:
+  dika-debug:
+    build: .
+    container_name: dika-debug
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      PORT: "8787"
+      HOST: "0.0.0.0"
+      DEBUG_LOG_DIR: "/app/data"
+      PUBLIC_BASE_URL: "https://debug.cosvast.com"
+      MAX_LOG_BYTES: "52428800"
+      RETENTION_DAYS: "90"
+    volumes:
+      - dika-debug-data:/app/data
+
+volumes:
+  dika-debug-data:

@@ -201,6 +201,17 @@
     <string name="settings_usb_export_no_volume">未检测到 U 盘。插好后再试；部分车机需先在系统中开启 USB 存储。</string>
     <string name="settings_usb_export_not_writable">U 盘已插入，但当前应用无法写入（只读或权限不足）。</string>
     <string name="settings_usb_export_failed">写入 U 盘失败。</string>
+    <string name="settings_log_upload_title">上传日志到 debug.cosvast.com</string>
+    <string name="settings_log_upload_desc">把最新录制的日志上传到我们自己的调试站，返回可分享给开发者的查看链接。</string>
+    <string name="settings_log_upload_button">上传</string>
+    <string name="settings_log_upload_help">先把上方录制的日志停止或等待自动停止，再点击上传。日志会上传到 debug.cosvast.com 并保存 90 天，仅用于排查问题；内容可能包含设备型号、应用版本、诊断转储和语音识别文本，请在知情后上传。</string>
+    <string name="settings_log_upload_working">正在上传…</string>
+    <string name="settings_log_uploaded">已上传：%1$s</string>
+    <string name="settings_log_upload_failed">上传失败：%1$s</string>
+    <string name="settings_log_upload_too_big">日志超过 %1$d MB，无法上传。</string>
+    <string name="settings_log_upload_missing">没有可上传的日志，请先录制。</string>
+    <string name="settings_log_upload_auto_title">录制结束后自动上传日志</string>
+    <string name="settings_log_upload_auto_desc">停止录制后自动上传到 debug.cosvast.com，便于开发者定位问题。</string>
     <string name="settings_about_header">关于</string>
     <string name="settings_copyright">© 2026 Harrison Yuan</string>
     <string name="settings_weather_attribution">天气数据来自 Open-Meteo.com</string>
@@ -733,7 +744,7 @@
     <string name="settings_config_restore_warning">当前数据将被替换。应用将重新启动。</string>
     <string name="settings_config_saved_title">已保存</string>
     <string name="settings_config_saved_file">%1$s，%2$s MB</string>
-    <string name="settings_log_recording_help">应用运行的详细日志。仅在开发者要求提供日志排查问题时需要。开启后重现问题，停止录制，然后发送 Download 文件夹中的文件。</string>
+    <string name="settings_log_recording_help">应用运行的详细日志。仅在开发者要求提供日志排查问题时需要。开启后重现问题，停止录制：日志会自动上传到 debug.cosvast.com（可在下方关闭自动上传），也可以手动上传、扫码下载或从 Download 文件夹取出文件。</string>
     <string name="settings_fid_recorder_help">将车辆传感器的所有变化写入 Download 中的文件。用于为新功能寻找信号：开启后在车上按下相应按钮，关闭，然后把文件发送给开发者。</string>
     <string name="settings_fid_dump_help">您车辆固件所知的信号列表，不含 VIN 和个人数据。开发者需要它来支持新车型或查找无法使用的功能。</string>
     <string name="settings_auto_backup_result_local_only">已保存在本地</string>

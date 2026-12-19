@@ -22,8 +22,9 @@ import org.junit.Assert.assertTrue
  *   window readback action=window_driver_pos ... before=0 after=10 verdict=moved
  *   window channel: PERCENT
  *
- * The retry must fire only where the percent channel is already the decided one, and must
- * leave percent-capable DiLink 5.0 cars (where the dedicated fids work) untouched.
+ * The retry fires only on a car that is on the PERCENT channel — decided or decided by the
+ * probe the retry runs once a pane is SEEN stuck — and must leave percent-capable DiLink 5.0
+ * cars (where the dedicated fids work, so nothing is ever seen stuck) untouched.
  */
 class VehicleApiWindowFallbackTest {
 
@@ -181,7 +182,23 @@ class VehicleApiWindowFallbackTest {
         coVerify(exactly = 0) { helper.write(DEV, DRIVER_POS_FID, any()) }
     }
 
-    @Test fun `an undecided car never gets the percent retry`() = runTest {
+    /** The #197 car of 2026-12-19: a dedicated open/close command is never routed through
+     *  WindowChannelRouter, so such a car stays UNKNOWN forever and the retry — gated on a
+     *  decided PERCENT — could never fire. Once a pane is SEEN stuck the retry probes the
+     *  channel: windowFL answers a real percent → PERCENT → the fallback re-sends the door. */
+    @Test fun `an undecided car is probed once a pane is seen stuck`() = runTest {
+        coEvery { helper.read(DEV, DRIVER_READ_FID, any()) } returns 0L
+        positions(0, 0, 0, 0, 60)
+
+        val result = api(WindowChannel.UNKNOWN).dispatch("主驾打开100")
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 1) { helper.write(DEV, DRIVER_POS_FID, 100) }
+    }
+
+    /** #79 fleet safety: the stuck-observed probe must not invent a channel — a car whose
+     *  probe cannot decide (daemon silent, sentinels) never gets an extra write. */
+    @Test fun `an undecided car with an inconclusive probe never gets the percent retry`() = runTest {
         positions(0)
 
         val result = api(WindowChannel.UNKNOWN).dispatch("主驾打开100")

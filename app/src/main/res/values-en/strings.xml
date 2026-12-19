@@ -273,6 +273,17 @@
     <string name="settings_usb_export_no_volume">No USB drive detected. Insert it and try again; some head units need USB storage enabled first.</string>
     <string name="settings_usb_export_not_writable">The USB drive is inserted but the app cannot write to it (read-only or permission denied).</string>
     <string name="settings_usb_export_failed">Failed to write to the USB drive.</string>
+    <string name="settings_log_upload_title">Upload log to debug.cosvast.com</string>
+    <string name="settings_log_upload_desc">Upload the newest recorded log to our own debug site and get a link you can share with the developers.</string>
+    <string name="settings_log_upload_button">Upload</string>
+    <string name="settings_log_upload_help">Stop the recording above first, then tap Upload. The log is sent to debug.cosvast.com and kept for 90 days for troubleshooting; it may contain the device model, app version, diagnostic dump and recognized speech text, so upload it knowingly.</string>
+    <string name="settings_log_upload_working">Uploading…</string>
+    <string name="settings_log_uploaded">Uploaded: %1$s</string>
+    <string name="settings_log_upload_failed">Upload failed: %1$s</string>
+    <string name="settings_log_upload_too_big">The log is larger than %1$d MB and cannot be uploaded.</string>
+    <string name="settings_log_upload_missing">Nothing to upload — record a log first.</string>
+    <string name="settings_log_upload_auto_title">Auto-upload logs after recording</string>
+    <string name="settings_log_upload_auto_desc">Upload to debug.cosvast.com when a recording stops so the developers can look into it.</string>
     <string name="settings_about_header">About</string>
     <string name="settings_copyright">© 2026 Harrison Yuan</string>
     <string name="settings_weather_attribution">Weather data by Open-Meteo.com</string>
@@ -673,7 +684,7 @@
     <string name="settings_config_restore_warning">Current data will be replaced. The app will restart.</string>
     <string name="settings_config_saved_title">Saved</string>
     <string name="settings_config_saved_file">%1$s, %2$s MB</string>
-    <string name="settings_log_recording_help">A detailed log of how the app works. Needed only when the developer asks for a log to look into a problem. Turn it on, repeat the problem, stop the recording and send the file from the Download folder.</string>
+    <string name="settings_log_recording_help">A detailed log of how the app works. Needed only when the developer asks for a log to look into a problem. Turn it on, repeat the problem and stop the recording: the log is uploaded to debug.cosvast.com automatically (auto-upload can be turned off below), or you can upload it manually, download it by QR, or take the file from the Download folder.</string>
     <string name="settings_fid_recorder_help">Writes every change of the car\'s sensors to a file in Download. Needed to find the signal for a new feature: turn it on, press the button in the car, turn it off and send the file to the developer.</string>
     <string name="settings_fid_dump_help">The list of signals your car\'s firmware knows, without the VIN or personal data. The developer needs it to support a new model or find a feature that does not work.</string>
     <string name="settings_auto_backup_result_local_only">saved locally</string>

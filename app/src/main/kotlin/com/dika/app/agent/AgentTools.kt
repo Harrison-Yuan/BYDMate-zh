@@ -503,6 +503,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
                 "play_music" -> playMusic(args)
                 "youtube" -> youtubeTool(args)
                 "launch_app" -> launchAppTool(args)
+                "close_app" -> closeAppTool(args)
                 "set_cluster_projection" -> setClusterProjection(args)
                 "set_sentry" -> setSentry(args)
                 "set_hotspot" -> setHotspot(args)
@@ -2130,6 +2131,20 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         else JSONObject().put("error", result.reason ?: "не получилось запустить $label").toString()
     }
 
+    private suspend fun closeAppTool(args: JSONObject): String {
+        val name = args.optString("name").trim()
+        if (name.isEmpty()) return """{"error":"не указано название приложения"}"""
+        val (label, pkg) = when (val r = resolveLauncherApp(name)) {
+            is Built.Error -> return JSONObject().put("error", r.message).toString()
+            is Built.Value -> r.value
+        }
+        val result = actionDispatcher.dispatch(
+            ActionDef(command = "", displayName = "Закрыть $label", kind = "app_close",
+                payload = JSONObject().put("packageName", pkg).put("appLabel", label).toString()), data = null)
+        return if (result.success) JSONObject().put("ok", true).put("app", label).toString()
+        else JSONObject().put("error", result.reason ?: "не получилось закрыть $label").toString()
+    }
+
     // --- cluster projection ---
 
     // Drive the projection through the SAME ActionDispatcher path as a "cluster_projection"
@@ -2951,6 +2966,11 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             "forbidden_command",
             "drive_mode_speed",
             "state_blocked",
+            // "The window did not move": every not_confirmed reason is a curated resource
+            // string (window_stuck_*, auto_err_not_done/_not_confirmed, drive_mode_not_changed).
+            // Dropping it in a CJK locale left the LLM with a bare "未执行", and it invented a
+            // nonexistent "confirm on screen" step (#17, car log 2026-12-19).
+            "not_confirmed",
         )
         private val CYRILLIC_VOICE_LANGUAGES = setOf(VoiceLanguage.RU, VoiceLanguage.UK, VoiceLanguage.KK)
         private val DANGEROUS_TOGGLE_KEYS = mapOf(

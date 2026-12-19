@@ -128,6 +128,7 @@ class TrackingService : Service(), LocationListener {
     @Inject lateinit var blindSpotController: com.dika.app.camera.BlindSpotController
     @Inject lateinit var clusterMusicBridge: com.dika.app.media.ClusterMusicBridge
     @Inject lateinit var logRecorder: com.dika.app.diagnostics.LogRecorder
+    @Inject lateinit var logUploader: com.dika.app.diagnostics.LogUploader
     @Inject lateinit var splitPreferences: com.dika.app.split.SplitPreferences
     @Inject lateinit var autoBackupScheduler: com.dika.app.data.backup.AutoBackupScheduler
     @Inject lateinit var postRestoreCheck: com.dika.app.data.backup.PostRestoreCheck
@@ -902,6 +903,8 @@ class TrackingService : Service(), LocationListener {
         // The power-off wiper raise: keeps the helper daemon armed while the car is on (it raises
         // the wipers itself at the power-off, when this process is already killed).
         serviceScope.launch { powerOffWiperArmer.run() }
+        // A log recording that ends for good goes to debug.cosvast.com when auto-upload is on.
+        serviceScope.launch { logUploader.run() }
         // Car type (EV / DM-i hybrid): cache first, then a read round; the poll tick continues it.
         serviceScope.launch { vehicleKindMonitor.onServiceStart(System.currentTimeMillis()) }
         // Car model code (AutoType): read once per process, logged for the DTC descriptions

@@ -70,6 +70,11 @@ class WindowChannelRouter(
      *  probing for one. UNKNOWN means "not decided", never "percent by default". */
     fun decidedChannel(): WindowChannel = decided() ?: WindowChannel.UNKNOWN
 
+    /** The channel, probing once when undecided. The readback retry calls this: a dedicated
+     *  open/close command never goes through [route], so without a probe here the #197 percent
+     *  second chance could never fire for exactly the commands that need it most. */
+    suspend fun channelOrProbe(): WindowChannel = channel()
+
     /**
      * Moves the car to CTRL after a percent window write on a firmware that reads window
      * positions but has no percent write (#417): the probe above sees the readable positions and fixes

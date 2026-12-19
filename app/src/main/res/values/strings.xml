@@ -288,6 +288,17 @@
     <string name="settings_usb_export_no_volume">USB-накопитель не найден. Вставьте его и повторите; на некоторых магнитолах нужно сначала включить хранилище USB.</string>
     <string name="settings_usb_export_not_writable">Флешка вставлена, но приложение не может на неё записать (только чтение или нет прав).</string>
     <string name="settings_usb_export_failed">Не удалось записать на USB.</string>
+    <string name="settings_log_upload_title">Загрузить лог на debug.cosvast.com</string>
+    <string name="settings_log_upload_desc">Загрузить самый свежий записанный лог на наш сайт отладки и получить ссылку для разработчиков.</string>
+    <string name="settings_log_upload_button">Загрузить</string>
+    <string name="settings_log_upload_help">Сначала остановите запись лога выше, затем нажмите «Загрузить». Лог отправится на debug.cosvast.com и будет храниться 90 дней для разбора проблемы; в нём могут быть модель устройства, версия приложения, диагностический дамп и распознанный текст речи — загружайте осознанно.</string>
+    <string name="settings_log_upload_working">Загрузка…</string>
+    <string name="settings_log_uploaded">Загружено: %1$s</string>
+    <string name="settings_log_upload_failed">Ошибка загрузки: %1$s</string>
+    <string name="settings_log_upload_too_big">Лог больше %1$d МБ, загрузить его нельзя.</string>
+    <string name="settings_log_upload_missing">Нечего загружать — сначала запишите лог.</string>
+    <string name="settings_log_upload_auto_title">Автозагрузка логов после записи</string>
+    <string name="settings_log_upload_auto_desc">При остановке записи автоматически загружать лог на debug.cosvast.com, чтобы разработчики могли разобраться.</string>
     <string name="settings_about_header">О приложении</string>
     <string name="settings_copyright">© 2026 Harrison Yuan</string>
     <string name="settings_weather_attribution">Данные о погоде: Open-Meteo.com</string>
@@ -816,7 +827,7 @@
     <string name="settings_config_restore_warning">Текущие данные будут заменены. Приложение перезапустится.</string>
     <string name="settings_config_saved_title">Сохранено</string>
     <string name="settings_config_saved_file">%1$s, %2$s МБ</string>
-    <string name="settings_log_recording_help">Подробный журнал работы приложения. Нужен, только когда разработчик просит лог для разбора проблемы. Включите, повторите проблему, остановите запись и отправьте файл из папки Download.</string>
+    <string name="settings_log_recording_help">Подробный журнал работы приложения. Нужен, только когда разработчик просит лог для разбора проблемы. Включите, повторите проблему и остановите запись: лог автоматически загрузится на debug.cosvast.com (автозагрузку можно выключить ниже); также можно загрузить его вручную, скачать по QR или взять файл из папки Download.</string>
     <string name="settings_fid_recorder_help">Записывает все изменения датчиков машины в файл в Download. Нужен, чтобы найти сигнал для новой функции: включите, нажмите нужную кнопку в машине, выключите и отправьте файл разработчику.</string>
     <string name="settings_fid_dump_help">Список сигналов, которые знает прошивка вашей машины, без VIN и личных данных. Нужен разработчику, чтобы поддержать новую модель или найти неработающую функцию.</string>
     <string name="settings_auto_backup_result_local_only">сохранено локально</string>

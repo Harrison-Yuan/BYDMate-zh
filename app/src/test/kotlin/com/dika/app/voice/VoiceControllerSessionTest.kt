@@ -675,6 +675,35 @@ class VoiceControllerSessionTest {
         assertTrue(fakeAsr.recordedFrames.single().contentEquals(shortArrayOf(4, 5, 6)))
     }
 
+    // #7 (field log 2026-12-19): the DiLink platform AEC only partly removes DiKa's own reply --
+    // it transcribed «请在屏幕上确认…» back to itself and answered itself. With AEC on, frames must
+    // STILL be dropped while TTS is physically audible; AEC only earns the gaps between sentences
+    // and the silent tool rounds, where barge-in stays open with no grace wait.
+    @Test fun `aec active still mutes audible frames but opens between sentences`() {
+        val fakeAsr = FakeContinuousAsr(ready = true)
+        val dispatcher = mockk<ActionDispatcher>(relaxed = true)
+        val ttsEngine = mockk<TtsEngine>(relaxed = true)
+        every { ttsEngine.speaking } returns MutableStateFlow(true)
+        every { ttsEngine.audible() } returnsMany listOf(true, false, true)
+        val rawFrames = MutableSharedFlow<ShortArray>(extraBufferCapacity = 8)
+        val audioCapture = mockk<AudioCapture>(relaxed = true)
+        every { audioCapture.aecActive } returns true
+        audioCapture.stubFrames(rawFrames)
+        val controller = makeController(fakeAsr, dispatcher, ttsEngine = ttsEngine, audioCapture = audioCapture)
+        controller.clock = frameClock(1_000L, 1_100L, 1_200L)
+
+        controller.onPttPressed()
+        awaitTrue { controller.listening.value }
+        awaitSubscribed(rawFrames)
+
+        rawFrames.tryEmit(shortArrayOf(0)) // audible: dropped although the AEC is on
+        rawFrames.tryEmit(shortArrayOf(1)) // between sentences: passes at once, no grace wait
+        rawFrames.tryEmit(shortArrayOf(2)) // audible again: dropped
+        awaitTrue { fakeAsr.recordedFrames.isNotEmpty() }
+        assertEquals(1, fakeAsr.recordedFrames.size)
+        assertTrue(fakeAsr.recordedFrames.single().contentEquals(shortArrayOf(1)))
+    }
+
     // --- Fix wave 2, finding 3: per-frame grace boundary (no collect()-based watcher) ---
 
     @Test fun `a frame just inside the post-speech grace window is dropped, one at its end passes`() {

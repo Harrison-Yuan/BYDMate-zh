@@ -702,6 +702,31 @@ internal fun DiagnosticsRows(
             text = state.logSaveStatus!!,
         )
     }
+    // Upload the newest log to our own debug site (debug.cosvast.com); auto-upload on stop is
+    // controlled by the toggle below.
+    SettingDivider()
+    SettingActionRow(
+        title = stringResource(R.string.settings_log_upload_title),
+        description = stringResource(R.string.settings_log_upload_desc),
+        buttonLabel = if (state.logUploading) {
+            stringResource(R.string.settings_log_upload_working)
+        } else {
+            stringResource(R.string.settings_log_upload_button)
+        },
+        onClick = { viewModel.uploadLog() },
+        enabled = !state.isRecordingLogs && !state.logUploading,
+        onHelp = { help = R.string.settings_log_upload_title to R.string.settings_log_upload_help },
+    )
+    if (state.logUploadStatus != null) {
+        SettingHint(text = state.logUploadStatus!!)
+    }
+    SettingToggleRow(
+        title = stringResource(R.string.settings_log_upload_auto_title),
+        traceId = "log_upload_auto",
+        description = stringResource(R.string.settings_log_upload_auto_desc),
+        checked = state.logAutoUpload,
+        onCheckedChange = { viewModel.setLogAutoUpload(it) },
+    )
     // USB export: copy the newest recorded log straight onto a flash drive, so the driver can carry
     // it off the head unit without a file manager. Best effort — a removable volume may be read-only.
     SettingDivider()

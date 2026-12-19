@@ -182,6 +182,9 @@ class SettingsViewModelPresetTest {
             openRouterClient = openRouterClient,
             energyDataDeadDetector = mockk(relaxed = true),
             logRecorder = logRecorder,
+            logUploader = com.dika.app.diagnostics.LogUploader(
+                logRecorder, settingsRepo, okhttp3.OkHttpClient(), "http://localhost",
+            ),
             dumpWriter = mockk(relaxed = true),
             splitPreferences = mockk(relaxed = true),
             driverMemory = com.dika.app.agent.DriverMemory(ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)),

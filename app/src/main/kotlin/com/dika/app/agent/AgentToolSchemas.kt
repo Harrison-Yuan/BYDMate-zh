@@ -131,6 +131,13 @@ private fun JSONArray.addMediaAndAppSchemas() {
     ))
     put(tool("launch_app", "Запустить приложение по названию (навигатор, музыка, камера, браузер, ютуб, настройки, файлы, АБРП, телефон).", JSONObject().put("name", prop("string")), listOf("name")))
     put(tool(
+        "close_app",
+        "Закрыть (выйти из) приложение по названию: «退出网易云», «закрой музыку». " +
+            "На «выйди/вернись» без названия приложения - headunit_control back.",
+        JSONObject().put("name", prop("string")),
+        listOf("name"),
+    ))
+    put(tool(
         "split_screen",
         "Сплит 1/3+2/3: start (narrow_app+wide_app или пусто=посл. пара), mirror, swap, change(side+app), exit.",
         JSONObject()

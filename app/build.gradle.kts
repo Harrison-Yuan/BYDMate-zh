@@ -1,6 +1,92 @@
 import com.dika.docs.GenerateInAppDocsTask
+import java.io.File
 import java.io.FileInputStream
+import java.net.URI
 import java.util.Properties
+
+// Fetches the wake-word (KWS) spotter files into the APK's assets at build time. Upstream ships them
+// only inside a tar.bz2, the encoder/joiner quantized to int8 but the decoder only in fp32; the four
+// names below are the exact ones KwsAssets (voice/WakeWordDetector.kt) opens. Files are cached under
+// the git-ignored `.kws-cache/` (outside the task's @OutputDirectory, which Gradle wipes each run), so
+// a warm build never touches the network; a cold build downloads from GitHub, and a developer may drop
+// the archive at `.kws-cache/kws.tar.bz2` (or a whole `.kws-cache/kws/` tree) to build fully offline.
+abstract class DownloadKwsTask : DefaultTask() {
+    @get:org.gradle.api.tasks.Input
+    abstract val archiveUrl: org.gradle.api.provider.Property<String>
+
+    @get:org.gradle.api.tasks.InputDirectory
+    @get:org.gradle.api.tasks.PathSensitive(org.gradle.api.tasks.PathSensitivity.NONE)
+    abstract val cacheDirProp: org.gradle.api.file.DirectoryProperty
+
+    @get:org.gradle.api.tasks.OutputDirectory
+    abstract val assetsOut: org.gradle.api.file.DirectoryProperty
+
+    private val wanted = setOf(
+        "encoder-epoch-13-avg-2-chunk-16-left-64.int8.onnx",
+        "decoder-epoch-13-avg-2-chunk-16-left-64.onnx",
+        "joiner-epoch-13-avg-2-chunk-16-left-64.int8.onnx",
+        "tokens.txt",
+    )
+
+    @org.gradle.api.tasks.TaskAction
+    fun run() {
+        val outKws = File(assetsOut.asFile.get(), "kws").apply { mkdirs() }
+        val cache = cacheDirProp.asFile.get()
+        val cacheKws = File(cache, "kws")
+        // Reuse an already-extracted cache tree if it is complete.
+        if (wanted.all { File(cacheKws, it).isFile }) {
+            copyToOut(cacheKws, outKws)
+            logger.lifecycle("KWS assets copied from cache $cacheKws")
+            return
+        }
+        // Otherwise obtain the archive (local override, then the network) and extract the four files.
+        val tar = File(cache, "kws.tar.bz2")
+        if (!tar.isFile) {
+            download(archiveUrl.get(), tar)
+        }
+        cache.mkdirs()
+        project.copy {
+            from(project.tarTree(tar))
+            into(cacheKws)
+            includeEmptyDirs = false
+            eachFile {
+                if (file.name in wanted) {
+                    relativePath = RelativePath(true, file.name)
+                } else {
+                    exclude()
+                }
+            }
+        }
+        check(wanted.all { File(cacheKws, it).isFile }) {
+            "KWS archive did not contain all of $wanted"
+        }
+        copyToOut(cacheKws, outKws)
+        logger.lifecycle("KWS assets ready in $outKws")
+    }
+
+    private fun copyToOut(from: File, to: File) {
+        wanted.forEach { f -> File(from, f).copyTo(File(to, f), overwrite = true) }
+    }
+
+    private fun download(url: String, dest: File) {
+        logger.lifecycle("downloading KWS archive from $url")
+        val conn = URI(url).toURL().openConnection() as java.net.HttpURLConnection
+        conn.instanceFollowRedirects = true
+        conn.connectTimeout = 20_000
+        conn.readTimeout = 60_000
+        try {
+            conn.inputStream.use { input -> dest.outputStream().use { input.copyTo(it) } }
+        } catch (e: Exception) {
+            dest.delete()
+            throw RuntimeException(
+                "could not download the KWS archive; pre-place it at $dest to build offline " +
+                    "(or set .kws-cache/kws/ with the four files)", e,
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+}
 
 plugins {
     id("com.android.application")
@@ -172,6 +258,20 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(
             taskProvider,
             GenerateInAppDocsTask::outputDir,
+        )
+        // Wake-word (KWS) spotter files, fetched at build time into assets/kws/ so the APK can wake
+        // offline (see DownloadKwsTask). Cached by output up-to-date; pre-place the files to skip it.
+        val kwsProvider = tasks.register<DownloadKwsTask>("download${variantSlug}KwsAssets") {
+            archiveUrl.set(
+                "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/" +
+                    "sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20.tar.bz2",
+            )
+            cacheDirProp.set(rootProject.layout.projectDirectory.dir(".kws-cache"))
+            assetsOut.set(layout.buildDirectory.dir("generated/assets/kws/${variant.name}"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            kwsProvider,
+            DownloadKwsTask::assetsOut,
         )
     }
 }

@@ -486,11 +486,17 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                     }
                     if (audible != wasAudible) Trace.event(TraceArea.VOICE, if (audible) "tts-start" else "tts-end")
                     wasAudible = audible
-                    // With the platform AEC active the capture chain already suppresses our own
-                    // playback, so keep feeding the recognizer during speech; otherwise fall back
-                    // to the conservative playback window (software echo filter still runs).
-                    val gated = inPlaybackWindow(now, lastSpeakingSeenMs + TTS_ECHO_GRACE_MS, audible) &&
-                        !audioCapture.aecActive
+                    // The platform AEC on DiLink only partly removes our own reply (field log: DiKa
+                    // transcribed its own «请在屏幕上确认…» back at itself and looped). So mute the mic
+                    // for the whole time the engine is PHYSICALLY audible even when AEC is on; AEC then
+                    // only earns its keep between sentences / during silent tool rounds (where audible is
+                    // false and the driver's barge-in should still be heard). Without AEC fall back to the
+                    // conservative playback window, and the software echo filter still runs on top.
+                    val gated = if (audioCapture.aecActive) {
+                        audible
+                    } else {
+                        inPlaybackWindow(now, lastSpeakingSeenMs + TTS_ECHO_GRACE_MS, audible)
+                    }
                     if (gated != micGated) {
                         micGated = gated
                         Log.i(TAG, if (gated) "mic gated: playback" else "mic open: playback ended +${now - lastSpeakingSeenMs}ms")

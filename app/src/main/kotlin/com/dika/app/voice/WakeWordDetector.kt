@@ -13,16 +13,20 @@ import java.io.File
 /**
  * The bundled keyword spotter: the always-on half of the wake path.
  *
- * The int8 archives ship in the APK (4.9 MB unpacked), so a fresh install wakes with no download
- * and works on a head unit that has no network at all — the reason to run our own wake word at all.
+ * The spotter files are fetched into the APK at build time (the `download<Variant>KwsAssets` task
+ * unpacks them from the `sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20` archive), so a fresh install
+ * wakes with no runtime download and works on a head unit that has no network — the reason to run our
+ * own wake word at all. Upstream ships the encoder and joiner quantized to int8 but the decoder only
+ * in fp32 ("the decoder does not benefit much from quantization"), so DECODER points at the fp32 file.
  */
 object KwsAssets {
     const val DIR = "kws"
-    private const val STEM = "epoch-13-avg-2-chunk-16-left-64.int8.onnx"
+    private const val STEM_INT8 = "epoch-13-avg-2-chunk-16-left-64.int8.onnx"
+    private const val STEM_FP32 = "epoch-13-avg-2-chunk-16-left-64.onnx"
 
-    val ENCODER: String = "$DIR/encoder-$STEM"
-    val DECODER: String = "$DIR/decoder-$STEM"
-    val JOINER: String = "$DIR/joiner-$STEM"
+    val ENCODER: String = "$DIR/encoder-$STEM_INT8"
+    val DECODER: String = "$DIR/decoder-$STEM_FP32"
+    val JOINER: String = "$DIR/joiner-$STEM_INT8"
     val TOKENS: String = "$DIR/tokens.txt"
 
     /** True when every file the spotter needs is actually in the APK. */

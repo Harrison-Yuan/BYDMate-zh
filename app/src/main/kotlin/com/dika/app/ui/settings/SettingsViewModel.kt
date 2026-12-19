@@ -33,6 +33,8 @@ import com.dika.app.data.setup.SetupPreview
 import com.dika.app.data.local.HistoryImporter
 import com.dika.app.data.local.LocalePreferences
 import com.dika.app.diagnostics.LogRecorder
+import com.dika.app.diagnostics.LogUploadResult
+import com.dika.app.diagnostics.LogUploader
 import com.dika.app.diagnostics.UsbStorageExporter
 import com.dika.app.BuildConfig
 import com.dika.app.Region
@@ -152,6 +154,14 @@ data class SettingsUiState(
     val usbExportBusy: Boolean = false,
     /** Outcome of the last "export to USB" press, shown as a hint under the row; null before it ran. */
     val usbExportStatus: String? = null,
+    /** A log upload to debug.cosvast.com is in flight. */
+    val logUploading: Boolean = false,
+    /** Status line of the last upload (working, uploaded URL, failure); null before it ran. */
+    val logUploadStatus: String? = null,
+    /** Page URL returned by the last successful upload. */
+    val logUploadUrl: String? = null,
+    /** Upload every finished recording automatically (on unless the owner turns it off). */
+    val logAutoUpload: Boolean = true,
     /** The fid recorder row is a diagnostic tool: shown on -test and local debug builds only. */
     val fidRecorderVisible: Boolean = fidRecorderEnabled(BuildConfig.VERSION_NAME, BuildConfig.DEBUG),
     val fidRecorderRunning: Boolean = false,
@@ -324,6 +334,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     private val openRouterClient: OpenRouterClient,
     private val energyDataDeadDetector: com.dika.app.data.local.EnergyDataDeadDetector,
     private val logRecorder: LogRecorder,
+    private val logUploader: LogUploader,
     private val dumpWriter: DiagnosticDumpWriter,
     private val splitPreferences: com.dika.app.split.SplitPreferences,
     private val driverMemory: com.dika.app.agent.DriverMemory,
@@ -410,6 +421,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         observeAutoBackup()
         loadTariffPeriods()
         observeLogRecorder()
+        observeLogUploader()
         refreshFidRecorder()
     }
 
@@ -524,6 +536,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val webhookUrl = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_URL, "")
             val webhookSecret = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_SECRET, "")
             val webhookSendLocation = settingsRepository.getString(SettingsRepository.KEY_WEBHOOK_SEND_LOCATION, "false") == "true"
+            val logAutoUpload = settingsRepository.isLogUploadAutoEnabled()
             // Never chosen here (a reinstall after an uninstall with the toggle on): show what the
             // system has, so switching the toggle off brings the assistant back. The service's
             // reconcile still leaves the packages alone until the driver chooses.
@@ -606,6 +619,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     webhookUrl = webhookUrl,
                     webhookSecret = webhookSecret,
                     webhookSendLocation = webhookSendLocation,
+                    logAutoUpload = logAutoUpload,
                     disableNativeAssistant = disableNativeAssistant,
                     wakeWordEnabled = wakeWordEnabled,
                     wakeWordId = wakeWordId,
@@ -1855,6 +1869,30 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
+    /** Mirrors the uploader's state and status lines (manual button and automatic path alike). */
+    private fun observeLogUploader() {
+        viewModelScope.launch {
+            logUploader.sending.collect { sending -> _uiState.update { it.copy(logUploading = sending) } }
+        }
+        viewModelScope.launch {
+            logUploader.results.collect { result ->
+                val (status, url) = when (result) {
+                    is LogUploadResult.Uploaded ->
+                        appStrings.get(R.string.settings_log_uploaded, result.url) to result.url
+                    is LogUploadResult.Failed ->
+                        appStrings.get(R.string.settings_log_upload_failed, result.reason) to null
+                    LogUploadResult.TooLarge ->
+                        appStrings.get(
+                            R.string.settings_log_upload_too_big,
+                            (LogUploader.MAX_UPLOAD_BYTES / (1024L * 1024L)).toInt(),
+                        ) to null
+                    LogUploadResult.Missing -> appStrings.get(R.string.settings_log_upload_missing) to null
+                }
+                _uiState.update { it.copy(logUploadStatus = status, logUploadUrl = url) }
+            }
+        }
+    }
+
     /** The saved-log button: the system share sheet (#380). */
     fun sendLog() {
         val path = _uiState.value.lastLogPath ?: return
@@ -1864,6 +1902,44 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             Log.w(TAG, "log share failed: ${e.javaClass.simpleName}")
             _uiState.update { it.copy(logSaveStatus = appStrings.get(R.string.settings_error_with_message, e.message ?: "?")) }
         }
+    }
+
+    /**
+     * Uploads the newest recorded log to debug.cosvast.com once per tap. Uses the in-session last
+     * stop when present, else the newest `dika_logs_*.txt` on disk (same fallback as USB export/QR).
+     */
+    fun uploadLog() {
+        if (_uiState.value.logUploading) return
+        _uiState.update {
+            it.copy(
+                logUploading = true,
+                logUploadStatus = appStrings.get(R.string.settings_log_upload_working),
+                logUploadUrl = null,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val file = _uiState.value.lastLogPath?.let(::File)
+                    ?: withContext(Dispatchers.IO) {
+                        LogRecorder.findLatestLogFile(LogRecorder.candidateDirs(appContext))
+                    }
+                if (file == null || !file.isFile || file.length() <= 0L) {
+                    _uiState.update {
+                        it.copy(logUploadStatus = appStrings.get(R.string.settings_log_upload_missing))
+                    }
+                    return@launch
+                }
+                logUploader.upload(file)
+            } finally {
+                _uiState.update { it.copy(logUploading = logUploader.sending.value) }
+            }
+        }
+    }
+
+    /** Persists the auto-upload switch and updates the row immediately. */
+    fun setLogAutoUpload(enabled: Boolean) {
+        _uiState.update { it.copy(logAutoUpload = enabled) }
+        viewModelScope.launch { settingsRepository.setLogUploadAutoEnabled(enabled) }
     }
 
     /**
