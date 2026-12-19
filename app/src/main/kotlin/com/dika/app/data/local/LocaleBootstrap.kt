@@ -6,12 +6,15 @@ import com.dika.app.util.APP_LANGUAGES
 private val APP_LANGUAGE_CODES: Set<String> = APP_LANGUAGES.map { it.first }.toSet()
 
 /**
- * The interface language of an install that never picked one.
+ * The interface language an install actually renders in: the stored tag when this build ships a
+ * translation for it, the region language otherwise — so an install that never chose one, and one
+ * left over from an upstream build or a restored backup (`ru`, `pl`, `be`, `es`, `pt`), both land
+ * on Chinese instead of on whatever the unqualified `values/` folder happens to hold.
  *
- * It no longer asks whether the first-run wizard finished — there is no wizard, so that flag said
- * nothing about language. A head unit whose system locale has a translation follows it; anything
- * else lands on the region language rather than on whatever the unqualified `values/` folder
- * happens to hold, because upstream left Russian there and this build must not show it by default.
+ * The head unit's own locale plays no part: Chinese DiLink units routinely report `en-US`, and
+ * following it would open a Chinese owner in English. Upstream left Russian in `values/`, so this
+ * must never be the fallback either. One rule, read by the app, the Settings picker and the setup
+ * snapshot together — keeping it in three places is how they drift apart.
  */
-fun decideLanguage(systemLanguage: String? = null): String =
-    systemLanguage?.takeIf { it in APP_LANGUAGE_CODES && it != Region.UI_LANGUAGE } ?: Region.UI_LANGUAGE
+fun resolveUiLanguage(stored: String?): String =
+    stored?.takeIf { it in APP_LANGUAGE_CODES } ?: Region.UI_LANGUAGE

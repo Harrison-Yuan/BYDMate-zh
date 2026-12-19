@@ -190,7 +190,7 @@ private fun resolveStartPosition(
 }
 
 private fun localizedContext(appCtx: Context): Context {
-    val lang = LocalePreferences(appCtx).getLanguage() ?: return appCtx
+    val lang = LocalePreferences(appCtx).uiLanguage()
     val config = Configuration(appCtx.resources.configuration).apply {
         setLocale(Locale.forLanguageTag(lang))
     }

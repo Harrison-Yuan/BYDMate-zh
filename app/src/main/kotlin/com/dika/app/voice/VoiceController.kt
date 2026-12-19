@@ -312,6 +312,13 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             } else {
                 R.string.voice_error_cloud_stt_missing
             }
+            // Medium gate: the driver just tried to use voice and the offline model is not there —
+            // start provisioning it now, so the next attempt works without hunting for the settings
+            // page. autoProvision no-ops without Wi-Fi and dedupes an already-running download, and it
+            // is left alone for online languages (which need a key, not a download).
+            if (identity.language.offline) {
+                voiceModelDownloads?.autoProvision(identity.language, wifiAvailable = true)
+            }
             val msg = appStrings.get(msgRes)
             // The message is in the UI language; only Russian speaks it verbatim, other voice
             // languages speak their own terse failed phrase.
@@ -655,7 +662,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 if (heardSpeech && noDecodedPhrase && stopReason?.startsWith("error") != true) {
                     record(VoiceJournalEntry(transcript = "", route = VoiceJournalEntry.Route.REFUSED, detail = "",
                         outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
-                        reason = "речь не выделена из шума", refusal = VoiceRefusal.NO_SEGMENT),
+                        reason = appStrings.get(R.string.voice_journal_reason_no_segment), refusal = VoiceRefusal.NO_SEGMENT),
                         "Continuous session heard speech but no phrase: stop=${stopReason ?: "cancel"}")
                 }
                 Trace.event(TraceArea.VOICE, "session-stop", "reason" to (stopReason ?: "cancel"), by = traceId)
@@ -750,7 +757,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             heard(decodeMs, "echo")
             record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
                 detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
-                reason = "Эхо своей речи", refusal = VoiceRefusal.ECHO, asrMs = decodeMs),
+                reason = appStrings.get(R.string.voice_journal_reason_echo), refusal = VoiceRefusal.ECHO, asrMs = decodeMs),
                 "Echo filtered: transcript=\"$transcript\"")
             return
         }
@@ -968,7 +975,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             _state.value = VoiceUiState.Blocked(reason)
             record(nluEntry(transcript, decodeMs, "ac_temp_step=$sign", VoiceJournalEntry.Outcome.BLOCKED)
                 .copy(
-                    reason = VoiceOverlayText.tempUnknown(VoiceLanguage.RU),
+                    reason = reason,
                     refusal = VoiceRefusal.gate("ac_temp_unknown"),
                 ), "NLU blocked (acTemp unknown): transcript=\"$transcript\"")
             announce(VoiceOverlayText.refused(lang, transcript, reason), "Не получилось")

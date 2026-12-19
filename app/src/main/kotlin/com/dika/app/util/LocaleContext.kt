@@ -2,8 +2,8 @@ package com.dika.app.util
 
 import android.content.Context
 import android.content.res.Configuration
-import com.dika.app.Region
 import com.dika.app.data.local.LocalePreferences
+import com.dika.app.data.local.resolveUiLanguage
 import java.util.Locale
 
 /**
@@ -20,9 +20,9 @@ import java.util.Locale
  */
 fun Context.appLocalizedContext(): Context = localizedContext(appLanguageTag())
 
-/** The app's chosen language tag; the region language when nothing is stored yet. */
+/** The app's chosen language, narrowed to what this build ships (never a retired upstream tag). */
 internal fun Context.appLanguageTag(): String =
-    LocalePreferences(this).getLanguage() ?: Region.UI_LANGUAGE
+    resolveUiLanguage(LocalePreferences(this).getLanguage())
 
 internal fun Context.localizedContext(lang: String): Context {
     val config = Configuration(resources.configuration).apply {

@@ -24,7 +24,7 @@ data class VoiceJournalEntry(
     val route: Route,              // NLU / AUTOMATION / AGENT / REFUSED
     val detail: String,            // resolved command id or agent answer summary (NO Chinese: use displayable text)
     val outcome: Outcome,          // OK / BLOCKED / NOT_UNDERSTOOD / ERROR
-    val reason: String? = null,    // block/error reason (Russian)
+    val reason: String? = null,    // block/error reason, in the app language
     // Agent turns only: which tools ran (in order, with their ok/error verdict) and the
     // spoken answer. Structured rather than baked into [detail] so the diagnostic dump can
     // print them apart — a "the agent said done but nothing happened" report is judged by

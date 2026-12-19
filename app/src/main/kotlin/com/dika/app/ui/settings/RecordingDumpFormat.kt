@@ -21,7 +21,8 @@ internal object RecordingDumpFormat {
     /** Label → package candidates, the first installed one wins. HUD and cluster bugs depend on
      *  the navigator's build, music and the card on the player's. */
     private val APPS: List<Pair<String, List<String>>> = listOf(
-        "music" to listOf("ru.yandex.music"),
+        // First installed player wins; a car with only NetEase / QQ Cloud no longer misreads as "absent".
+        "music" to listOf("ru.yandex.music", "com.netease.cloudmusic", "com.tencent.qqmusic"),
         "spotify" to listOf("com.spotify.music"),
         // First installed one wins, so BYD's build is listed ahead of the standalone AMap Auto.
         "amap" to NavPackages.AMAP_UI.toList(),

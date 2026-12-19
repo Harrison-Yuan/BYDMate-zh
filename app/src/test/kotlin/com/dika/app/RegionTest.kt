@@ -1,6 +1,6 @@
 package com.dika.app
 
-import com.dika.app.data.local.decideLanguage
+import com.dika.app.data.local.resolveUiLanguage
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.navdata.NavPackages
 import com.dika.app.ui.widget.WidgetPreferences
@@ -23,7 +23,7 @@ class RegionTest {
         assertEquals("zh", Region.UI_LANGUAGE)
         assertEquals("CNY", Region.CURRENCY)
         assertEquals("com.byd.automap", Region.PROJECTION_TARGET_PACKAGE)
-        assertEquals("zh", decideLanguage())
+        assertEquals("zh", resolveUiLanguage(null))
     }
 
     /** Tariffs are quoted in CNY per kWh; these are the bands the owner reported for home and DC. */

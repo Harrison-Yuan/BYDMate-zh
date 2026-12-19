@@ -210,7 +210,7 @@ class StatusMonitorViewModel @Inject constructor(
                     "notifications" to MediaSessionListenerService.isConnected,
                 ),
                 activeRulesCount = activeRules,
-                language = localePreferences.getLanguage() ?: "ru",
+                language = localePreferences.uiLanguage(),
                 fontScale = localePreferences.getFontScale(),
             )
             SupportSummaryBuilder.build(input)

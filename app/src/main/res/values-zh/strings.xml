@@ -191,6 +191,16 @@
     <string name="settings_charge_connector_desc">语音助手按此接口查找充电站</string>
     <string name="settings_log_recording_start_button">录制日志</string>
     <string name="settings_log_recording_stop_button">停止录制</string>
+    <string name="settings_usb_export_title">导出日志到 U 盘</string>
+    <string name="settings_usb_export_desc">把最新录制的日志复制到插入的 U 盘（优先 U 盘的 Download 目录，其次根目录）。</string>
+    <string name="settings_usb_export_button">导出到 U 盘</string>
+    <string name="settings_usb_export_help">先在上方录制日志，再插入 U 盘点击此按钮。日志会被复制到 U 盘，无需文件管理器或分享。部分车机把 U 盘挂成只读，App 便无法写入——这种情况请改用手机或文件管理器复制 Download 目录里的 dika_logs_*.txt。</string>
+    <string name="settings_usb_export_working">正在导出…</string>
+    <string name="settings_usb_export_saved">已导出：%1$s</string>
+    <string name="settings_usb_export_no_log">还没有可导出的日志，请先录制。</string>
+    <string name="settings_usb_export_no_volume">未检测到 U 盘。插好后再试；部分车机需先在系统中开启 USB 存储。</string>
+    <string name="settings_usb_export_not_writable">U 盘已插入，但当前应用无法写入（只读或权限不足）。</string>
+    <string name="settings_usb_export_failed">写入 U 盘失败。</string>
     <string name="settings_about_header">关于</string>
     <string name="settings_copyright">© 2026 Harrison Yuan</string>
     <string name="settings_weather_attribution">天气数据来自 Open-Meteo.com</string>
@@ -1135,6 +1145,8 @@
     <string name="voice_journal_route_refused">拒绝</string>
     <string name="voice_journal_timing">识别 %1$d 毫秒，执行 %2$d 毫秒</string>
     <string name="voice_journal_clear">清除</string>
+    <string name="voice_journal_reason_no_segment">未从噪声中分离出语音</string>
+    <string name="voice_journal_reason_echo">自己语音的回声</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
     <string name="settings_tts_toggle">朗读智能体回复</string>
@@ -1195,6 +1207,8 @@
     <!-- Voice agent (Phase 1) -->
     <string name="agent_model_shared_caption">密钥和模型在「助手」的「连接」页面中配置。</string>
     <string name="agent_chat_open">智能体聊天（调试）</string>
+    <string name="agent_chat_input_hint">输入问题或指令…</string>
+    <string name="agent_chat_send">发送</string>
     <string name="agent_test_model_button">测试模型</string>
     <string name="agent_test_model_running">正在测试模型...</string>
     <string name="agent_test_model_result">%1$s：%2$.1f 秒后回复 - \"%3$s\"</string>
@@ -2070,6 +2084,8 @@
     <string name="settings_lang_need_voice">需要下载语音</string>
     <string name="settings_lang_action_download">下载</string>
     <string name="settings_lang_ready">此语言已全部就绪</string>
+    <string name="settings_voice_models_all_title">语音模型（识别 + 播报）</string>
+    <string name="settings_voice_models_download_all">一键下载全部</string>
 
     <!-- Setup presets (dika_setup_*.json) -->
     <string name="settings_preset_header">设置预设</string>

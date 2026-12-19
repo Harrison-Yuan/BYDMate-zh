@@ -52,9 +52,8 @@ class VoiceJournalViewModel @Inject constructor(
     fun clear() = journal.clear()
 }
 
-/** Debug-only screen (RU hardcoded, like AgentChatScreen): the last MAX voice sessions from
- *  VoiceJournal (kept across restarts) — what ASR heard, how it routed, the command or the
- *  refusal code, and the outcome. */
+/** Debug-only screen: the last MAX voice sessions from VoiceJournal (kept across restarts) —
+ *  what ASR heard, how it routed, the command or the refusal code, and the outcome. */
 @Composable
 fun VoiceJournalScreen(
     onBack: () -> Unit,

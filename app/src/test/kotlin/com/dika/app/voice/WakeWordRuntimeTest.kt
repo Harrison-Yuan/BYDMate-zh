@@ -57,4 +57,30 @@ class WakeWordRuntimeTest {
             WakeWordRuntime.SUPPRESS_AFTER_WAKE_MS > WakeWordDetector.DEFAULT_COOLDOWN_MS,
         )
     }
+
+    @Test fun `an audible reply restamps the self-echo deadline forward`() {
+        val (echo, quietUntil) = WakeWordRuntime.selfEchoGate(
+            audible = true, nowMs = 1_000L, quietUntilMs = 0L, tailMs = WakeWordRuntime.WAKE_SELF_ECHO_TAIL_MS,
+        )
+        assertTrue(echo)
+        assertEquals(1_000L + WakeWordRuntime.WAKE_SELF_ECHO_TAIL_MS, quietUntil)
+    }
+
+    @Test fun `the reply tail keeps the loop deaf until the deadline, then it recovers`() {
+        val quietUntil = 1_000L + WakeWordRuntime.WAKE_SELF_ECHO_TAIL_MS
+        // Inside the tail: the engine says it stopped, but the reverberant tail is still at the mic.
+        assertTrue(WakeWordRuntime.selfEchoGate(false, quietUntil - 1, quietUntil, 450L).first)
+        // Past the tail: genuinely quiet, the next "嗨迪卡" is heard again.
+        assertFalse(WakeWordRuntime.selfEchoGate(false, quietUntil, quietUntil, 450L).first)
+        // A silent frame must not extend the deadline it was given.
+        assertEquals(quietUntil, WakeWordRuntime.selfEchoGate(false, quietUntil - 1, quietUntil, 450L).second)
+    }
+
+    @Test fun `with the engine never audible the loop is never gated`() {
+        val (echo, quietUntil) = WakeWordRuntime.selfEchoGate(
+            audible = false, nowMs = 5_000L, quietUntilMs = 0L, tailMs = 450L,
+        )
+        assertFalse(echo)
+        assertEquals(0L, quietUntil)
+    }
 }

@@ -48,10 +48,10 @@ class InsightsManagerTest {
     @Test
     fun `getDisplayInsight for a 30-day period queries the night-idle window at 30-60 days, not 7-14`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
-        // DiKaApp.onCreate() -> bootstrapLocale() auto-detects and persists a language on
-        // first run, so currentLanguage() would not fall back to its "ru" default here -- pin
-        // it explicitly so the cache key below is deterministic.
-        com.dika.app.data.local.LocalePreferences(ctx).setLanguage("ru")
+        // DiKaApp.onCreate() -> bootstrapLocale() persists a language on first run, so
+        // currentLanguage() would not be deterministic here. Pin a language this build ships: a
+        // retired tag such as "ru" is normalised to the region language by LocalePreferences.
+        com.dika.app.data.local.LocalePreferences(ctx).setLanguage("zh")
         val sinceCalls = mutableListOf<Long>()
 
         val idleDrainDao = mockk<IdleDrainDao>(relaxed = true)
@@ -74,7 +74,7 @@ class InsightsManagerTest {
         val today = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
         ctx.getSharedPreferences("insights_cache", Context.MODE_PRIVATE).edit()
             .putString(
-                InsightsManager.cacheKey(today, "ru", 30),
+                InsightsManager.cacheKey(today, "zh", 30),
                 """{"title":"t","summary":"s","tone":"good","dynamics":[],"insights":[]}""",
             )
             .putInt(InsightsManager.KEY_CACHE_VERSION, com.dika.app.BuildConfig.VERSION_CODE)

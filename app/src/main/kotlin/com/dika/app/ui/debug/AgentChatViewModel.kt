@@ -2,8 +2,10 @@ package com.dika.app.ui.debug
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dika.app.R
 import com.dika.app.agent.AgentOrchestrator
 import com.dika.app.agent.AgentResult
+import com.dika.app.util.AppStrings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +19,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AgentChatViewModel @Inject constructor(
     private val orchestrator: AgentOrchestrator,
+    private val appStrings: AppStrings,
 ) : ViewModel() {
 
     data class ChatLine(val fromUser: Boolean, val text: String)
@@ -35,8 +38,8 @@ class AgentChatViewModel @Inject constructor(
         viewModelScope.launch {
             val reply = when (val r = orchestrator.ask(trimmed)) {
                 is AgentResult.Answer -> r.text
-                AgentResult.Disabled -> "Агент не настроен: добавьте ключ (Настройки → Помощник)"
-                is AgentResult.Error -> "Ошибка: ${r.message}"
+                AgentResult.Disabled -> appStrings.get(R.string.agent_test_model_disabled)
+                is AgentResult.Error -> appStrings.get(R.string.settings_error_with_message, r.message)
             }
             _uiState.update { it.copy(lines = it.lines + ChatLine(false, reply), busy = false) }
         }

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.dika.app.data.local.LocalePreferences
+import com.dika.app.data.local.resolveUiLanguage
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.service.TrackingService
 import com.dika.app.service.UpdateChecker
@@ -51,15 +52,16 @@ class MainActivity : AppCompatActivity() {
         private const val TAG = "MainActivity"
         private const val PERMISSION_REQUEST_CODE = 1001
         private const val BACKGROUND_LOCATION_REQUEST_CODE = 1002
-        private const val DEFAULT_LANG = Region.UI_LANGUAGE
     }
 
     override fun attachBaseContext(newBase: Context) {
         // Cold-start: read stored language and wrap baseContext with a Configuration
         // that already has the right locale. Without this, initial layouts paint in
         // the system locale for one frame before AppCompat catches up.
-        val lang = newBase.getSharedPreferences(LocalePreferences.FILE, Context.MODE_PRIVATE)
-            .getString(LocalePreferences.KEY_LANG, null) ?: DEFAULT_LANG
+        val lang = resolveUiLanguage(
+            newBase.getSharedPreferences(LocalePreferences.FILE, Context.MODE_PRIVATE)
+                .getString(LocalePreferences.KEY_LANG, null)
+        )
         val locale = Locale.forLanguageTag(lang)
         Locale.setDefault(locale)
         val cfg = Configuration(newBase.resources.configuration).apply { setLocale(locale) }
@@ -83,27 +85,26 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Runtime locale switch: listen to LocalePreferences via SharedPreferences,
-        // mutate Activity resources in place (deprecated since API 24 but functional
-        // on Android 12), then bump `lang` state. The new LocalConfiguration value
-        // triggers recomposition of every stringResource consumer in the tree.
-        // LocalContext is left untouched so Hilt's `instanceof Activity` check passes.
+        // Runtime locale switch: listen to LocalePreferences via SharedPreferences, keep the
+        // Activity's own Resources in sync (applyAppLanguage already asked AppCompat for the new
+        // locale, but this Activity handles locale in configChanges so nothing rebuilds it) and
+        // bump `lang`, which re-provides LocalConfiguration below.
         val prefs = remember {
             applicationContext.getSharedPreferences(
                 LocalePreferences.FILE, Context.MODE_PRIVATE
             )
         }
         var lang by remember {
-            mutableStateOf(prefs.getString(LocalePreferences.KEY_LANG, null) ?: DEFAULT_LANG)
+            mutableStateOf(resolveUiLanguage(prefs.getString(LocalePreferences.KEY_LANG, null)))
         }
         var fontScale by remember { mutableStateOf(LocalePreferences.readFontScale(prefs)) }
         DisposableEffect(prefs) {
-            val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
-                if (key == LocalePreferences.KEY_FONT_SCALE) {
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, changedKey ->
+                if (changedKey == LocalePreferences.KEY_FONT_SCALE) {
                     fontScale = LocalePreferences.readFontScale(p)
                 }
-                if (key == LocalePreferences.KEY_LANG) {
-                    val newLang = p.getString(key, DEFAULT_LANG) ?: DEFAULT_LANG
+                if (changedKey == LocalePreferences.KEY_LANG) {
+                    val newLang = resolveUiLanguage(p.getString(changedKey, null))
                     if (newLang != lang) {
                         val locale = Locale.forLanguageTag(newLang)
                         Locale.setDefault(locale)
@@ -120,7 +121,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val baseConfig = LocalConfiguration.current
-        val localizedConfig = remember(lang, baseConfig.uiMode) {
+        val localizedConfig = remember(lang, baseConfig) {
             Configuration(baseConfig).apply {
                 setLocale(Locale.forLanguageTag(lang))
             }
@@ -128,6 +129,10 @@ class MainActivity : AppCompatActivity() {
         val isDark by themeModeController.isDark.collectAsState()
 
         DiKaTheme(darkTheme = isDark, fontScale = fontScale) {
+            // Hot switch, no rebuild: stringResource() consumes LocalConfiguration together with
+            // LocalContext, so a Configuration that differs only by locale invalidates every text
+            // node in place and they re-read the reconfigured Activity resources. Nothing is
+            // disposed here, so scroll position, open dialogs and field state survive the switch.
             CompositionLocalProvider(
                 LocalConfiguration provides localizedConfig,
                 LocalConsumptionThresholds provides thresholds,

@@ -161,6 +161,22 @@ class NativeAssistantTest {
         assertFalse(NativeAssistant.disabledInSystem(pm, legacyHeadUnit = false))
     }
 
+    // --- Adopting a leftover disabled assistant into the (absent) stored choice. ---
+
+    @Test fun `an empty choice plus a system-disabled assistant is adopted`() {
+        assertTrue(NativeAssistant.shouldAdopt(pref = "", disabledInSystem = true))
+    }
+
+    @Test fun `an empty choice over an enabled assistant is not adopted`() {
+        // A fresh install where the stock assistant is still on: the wake handback must stay transient.
+        assertFalse(NativeAssistant.shouldAdopt(pref = "", disabledInSystem = false))
+    }
+
+    @Test fun `an explicit choice is never overwritten by adoption`() {
+        assertFalse(NativeAssistant.shouldAdopt(pref = "true", disabledInSystem = true))
+        assertFalse(NativeAssistant.shouldAdopt(pref = "false", disabledInSystem = true))
+    }
+
     // --- Re-asserting the stored choice on daemon arrival: cheap state check first. ---
 
     @Test fun `matchesSystemState sees a fully disabled family as disabled`() {

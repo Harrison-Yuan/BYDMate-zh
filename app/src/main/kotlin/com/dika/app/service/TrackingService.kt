@@ -934,6 +934,8 @@ class TrackingService : Service(), LocationListener {
         clusterMusicBridge.start(serviceScope) { reason -> notificationListenerGrant.ensure(reason) }
         // The wake word listens for the service's whole life, holding the stock assistant down while it
         // does; its own gates (switch, model, ignition, takeover) decide whether that is actually on.
+        // Adopt a leftover system-disabled assistant first, so the loop's handback does not re-enable it.
+        serviceScope.launch { runCatching { adoptNativeAssistantIfDisabled() } }
         wakeWord.start(serviceScope)
         // #325: an approved listener the framework never bound after a car start. Healthy starts
         // bind within ~10 s, so this one check does nothing on them.
@@ -1100,6 +1102,33 @@ class TrackingService : Service(), LocationListener {
         Log.i(TAG, "native assistant: state drifted from the stored choice (disabled=$disabled), re-applying")
         Trace.event(TraceArea.APP, "native-assistant-reassert", "disabled" to disabled.toString())
         com.dika.app.data.vehicle.NativeAssistant.setDisabled(helperClient, packageManager, disabled)
+    }
+
+    /**
+     * Records the system's already-disabled stock assistant as the driver's stored choice, when DiKa
+     * has no recorded choice of its own. [com.dika.app.data.vehicle.NativeAssistant.shouldAdopt] keeps
+     * this to the leftover case (a `pm disable-user` from an earlier DiKa that outlived its
+     * preferences); an explicit choice is never touched.
+     *
+     * This runs before the wake word starts: without it the loop reads an empty choice, concludes the
+     * driver never asked for the assistant off, and hands it back on every exit — which is why the
+     * stock voice still woke after a reboot even though PackageManager showed it disabled. The mirror
+     * is written synchronously (the handback reads it in this process), the Room choice async, so the
+     * Settings toggle and [reconcileNativeAssistant] agree with what the screen already shows.
+     */
+    private suspend fun adoptNativeAssistantIfDisabled() {
+        val key = com.dika.app.data.repository.SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT
+        val pref = settingsRepository.getString(key, "")
+        if (!com.dika.app.data.vehicle.NativeAssistant.shouldAdopt(
+                pref, com.dika.app.data.vehicle.NativeAssistant.disabledInSystem(packageManager)
+            )
+        ) {
+            return
+        }
+        getSharedPreferences("voice", Context.MODE_PRIVATE).edit().putBoolean(key, true).apply()
+        settingsRepository.setString(key, "true")
+        Log.i(TAG, "native assistant: adopted the system DISABLED_USER state as the driver's choice")
+        Trace.event(TraceArea.APP, "native-assistant-adopted", "packages" to "com.byd.autovoice")
     }
 
     private fun resolveFidCatalog() {

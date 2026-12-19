@@ -320,7 +320,7 @@ class AndroidSetupPresetRuntime(
     // --- Snapshot readers ---
 
     private suspend fun readAppAndBatterySnapshot(out: MutableMap<SetupField, SetupValue>) {
-        out[SetupField.APP_LANGUAGE] = SetupValue.Str(localePreferences.getLanguage() ?: DEFAULT_APP_LANGUAGE)
+        out[SetupField.APP_LANGUAGE] = SetupValue.Str(localePreferences.uiLanguage())
         out[SetupField.APP_FONT_SCALE] = SetupValue.FloatVal(localePreferences.getFontScale())
         out[SetupField.APP_UNITS] = SetupValue.Str(
             settingsRepository.getString(SettingsRepository.KEY_UNITS, SettingsRepository.DEFAULT_UNITS),
@@ -498,7 +498,6 @@ class AndroidSetupPresetRuntime(
         .toSet()
 
     companion object {
-        private const val DEFAULT_APP_LANGUAGE = "ru"
         private const val DEFAULT_GENDER = "m"
         private const val DEFAULT_TTS_RATE = 1.0f
         private const val DEFAULT_TTS_LIVELINESS = 33

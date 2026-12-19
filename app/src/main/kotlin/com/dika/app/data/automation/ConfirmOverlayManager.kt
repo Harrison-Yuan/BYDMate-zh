@@ -50,6 +50,9 @@ import com.dika.app.ui.overlay.OverlayLifecycleOwner
 import com.dika.app.ui.theme.DiKaOverlayTheme
 import com.dika.app.ui.theme.BydTheme
 import com.dika.app.util.appLocalizedContext
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * A show() onCancel that tells «Отмена» from «nobody answered»: the timeout runs [onTimeout]
@@ -71,6 +74,10 @@ object ConfirmOverlayManager {
 
     private const val TAG = "ConfirmOverlay"
     private const val DEFAULT_TIMEOUT_MS = 15_000L
+    // How long show() waits off the main thread for render to report addView's outcome before it gives
+    // up and the caller falls back to the notification. Main-thread addView is sub-second on healthy
+    // starts; only a wedged UI thread reaches this, and then a notification is the safer prompt.
+    private const val RENDER_ACK_TIMEOUT_MS = 3_000L
     private val TEXT_MAX_HEIGHT = 300.dp
 
     fun canShow(context: Context): Boolean = Settings.canDrawOverlays(context)
@@ -95,17 +102,30 @@ object ConfirmOverlayManager {
             return false
         }
         val main = Handler(Looper.getMainLooper())
+        if (Looper.myLooper() == main.looper) {
+            return render(context, ruleName, actionsSummary, onConfirm, onCancel, timeoutMs)
+        }
+        // Off the main thread: wm.addView must run on main, but the caller needs to know whether the
+        // box actually appeared before it claims "waiting for your confirmation" (#17). Wait for render
+        // to report; a main thread too busy to run it within the budget is treated as a failure so the
+        // caller falls back to the notification, never a phantom dialog the driver never sees.
+        val shown = AtomicBoolean(false)
+        val done = CountDownLatch(1)
         main.post {
             try {
-                render(context, ruleName, actionsSummary, onConfirm, onCancel, timeoutMs)
-            } catch (e: Exception) {
-                Log.e(TAG, "show failed: ${e.message}")
-                onCancel()
+                shown.set(render(context, ruleName, actionsSummary, onConfirm, onCancel, timeoutMs))
+            } finally {
+                done.countDown()
             }
         }
-        return true
+        if (!done.await(RENDER_ACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            Log.w(TAG, "render did not report within ${RENDER_ACK_TIMEOUT_MS}ms; caller falls back")
+            return false
+        }
+        return shown.get()
     }
 
+    /** Adds the overlay and arms the timeout. True only once [WindowManager.addView] actually took. */
     private fun render(
         context: Context,
         ruleName: String,
@@ -113,7 +133,7 @@ object ConfirmOverlayManager {
         onConfirm: () -> Unit,
         onCancel: () -> Unit,
         timeoutMs: Long,
-    ) {
+    ): Boolean {
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
         val lifecycleOwner = OverlayLifecycleOwner()
@@ -254,9 +274,19 @@ object ConfirmOverlayManager {
             }
         }
 
-        wm.addView(composeView, params)
+        try {
+            wm.addView(composeView, params)
+        } catch (e: Exception) {
+            // The box never appeared: release the half-built overlay and report failure so the caller
+            // falls back to the notification instead of claiming a confirmation the driver cannot see.
+            // onCancel is deliberately NOT fired — the rule is not cancelled, it just needs a prompt.
+            Log.e(TAG, "addView failed: ${e.message}")
+            runCatching { lifecycleOwner.onDestroy() }
+            return false
+        }
         playSound(context)
         handler.postDelayed({ dismiss("timeout") }, timeoutMs)
+        return true
     }
 
     private fun playSound(context: Context) {

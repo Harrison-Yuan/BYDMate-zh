@@ -10,15 +10,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dika.app.R
 import com.dika.app.ui.components.BydBackButton
 import com.dika.app.ui.theme.BydTheme
 import com.dika.app.ui.theme.bydScreenBackground
 
-/** Debug-only screen (RU hardcoded). */
+/** Debug-only text chat with the agent; all labels come from the string resources. */
 @Composable
 fun AgentChatScreen(
     onBack: () -> Unit,
@@ -44,7 +46,7 @@ fun AgentChatScreen(
             BydBackButton(onClick = onBack)
             Spacer(Modifier.width(12.dp))
             Text(
-                "Чат с агентом (debug)",
+                stringResource(R.string.agent_chat_open),
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.headlineLarge,
             )
@@ -84,7 +86,7 @@ fun AgentChatScreen(
                 value = input,
                 onValueChange = { input = it },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Вопрос или команда…", color = colors.textMuted) },
+                placeholder = { Text(stringResource(R.string.agent_chat_input_hint), color = colors.textMuted) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = colors.textPrimary,
@@ -103,7 +105,7 @@ fun AgentChatScreen(
                     contentColor = colors.onBrand,
                 ),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("Отправить") }
+            ) { Text(stringResource(R.string.agent_chat_send)) }
         }
     }
 }

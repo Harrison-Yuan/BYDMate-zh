@@ -31,7 +31,7 @@ class InAppDocsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _docLanguage = MutableStateFlow(
-        DocLanguage.forAppLanguage(LocalePreferences(context).getLanguage()),
+        DocLanguage.forAppLanguage(LocalePreferences(context).uiLanguage()),
     )
     val docLanguage: StateFlow<DocLanguage> = _docLanguage.asStateFlow()
 

@@ -99,7 +99,20 @@ object NativeAssistant {
         }
     }
 
-    // A package we disabled earlier is still installed: its enabled setting reads DISABLED_USER.
+    /**
+     * Whether DiKa should adopt the observed system state as the driver's stored choice: only when no
+     * explicit choice was ever made ([pref] empty) AND the assistant is already user-disabled. A choice
+     * the driver actually set ("true"/"false") is never overwritten, so this can only record a leftover
+     * `pm disable-user` (an earlier DiKa disabled it, then reinstalled / lost its preferences), never a
+     * deliberate one. Keeps the Settings toggle, [reconcileNativeAssistant] and the wake handback in
+     * agreement instead of letting the wake word hand the assistant back on every exit.
+     */
+    fun shouldAdopt(pref: String, disabledInSystem: Boolean): Boolean =
+        pref.isEmpty() && disabledInSystem
+
+    /**
+     * A package we disabled earlier is still installed: its enabled setting reads DISABLED_USER.
+     */
     private fun isInstalled(packageManager: PackageManager, pkg: String): Boolean =
         runCatching { packageManager.getApplicationEnabledSetting(pkg) }.isSuccess
 }

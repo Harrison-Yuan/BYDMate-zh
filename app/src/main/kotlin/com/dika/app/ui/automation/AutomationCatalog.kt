@@ -31,7 +31,7 @@ data class ActionOption(
 )
 
 internal fun currentLang(context: Context): String =
-    LocalePreferences(context).getLanguage() ?: "en"
+    LocalePreferences(context).uiLanguage()
 
 fun TriggerParamOption.localizedName(context: Context): String =
     context.appLocalizedContext().getString(nameRes)

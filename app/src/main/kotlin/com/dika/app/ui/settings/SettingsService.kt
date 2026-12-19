@@ -702,6 +702,20 @@ internal fun DiagnosticsRows(
             text = state.logSaveStatus!!,
         )
     }
+    // USB export: copy the newest recorded log straight onto a flash drive, so the driver can carry
+    // it off the head unit without a file manager. Best effort — a removable volume may be read-only.
+    SettingDivider()
+    SettingActionRow(
+        title = stringResource(R.string.settings_usb_export_title),
+        description = stringResource(R.string.settings_usb_export_desc),
+        buttonLabel = stringResource(R.string.settings_usb_export_button),
+        onClick = { viewModel.exportLogToUsb() },
+        enabled = !state.usbExportBusy,
+        onHelp = { help = R.string.settings_usb_export_title to R.string.settings_usb_export_help },
+    )
+    if (state.usbExportStatus != null) {
+        SettingHint(text = state.usbExportStatus!!)
+    }
     // Diagnostic fid recorder (-test/debug builds only): the daemon owns the run, this row
     // only reflects and toggles it, so a reopened screen still shows a recording in force.
     if (state.fidRecorderVisible) {

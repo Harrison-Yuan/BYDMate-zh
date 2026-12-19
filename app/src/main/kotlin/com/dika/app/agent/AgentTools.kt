@@ -2998,9 +2998,17 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         // unreachable by label match. Values are candidate packages in priority order; an alias
         // fires only when one of them is actually installed on this car (fleet cars differ).
         // App store and fridge app are excluded deliberately (user decision, 2026-07-05).
+        // "music" resolves to the first of these that is actually installed, so a car with Yandex keeps
+        // the old behaviour while one with only NetEase / QQ Cloud now launches those (user request #16).
+        internal val MUSIC_APP_PACKAGES: List<String> =
+            listOf("ru.yandex.music", "com.netease.cloudmusic", "com.tencent.qqmusic")
         internal val APP_ALIASES: Map<String, List<String>> = mapOf(
-            "музыка" to listOf("ru.yandex.music"),
+            "музыка" to MUSIC_APP_PACKAGES,
             "яндекс музыка" to listOf("ru.yandex.music"),
+            "音乐" to MUSIC_APP_PACKAGES,
+            "网易云音乐" to listOf("com.netease.cloudmusic"),
+            "网易云" to listOf("com.netease.cloudmusic"),
+            "qq音乐" to listOf("com.tencent.qqmusic"),
             "камера" to listOf("com.byd.avc"),
             "камеры" to listOf("com.byd.avc"),
             "видеорегистратор" to listOf("com.byd.cdr"),

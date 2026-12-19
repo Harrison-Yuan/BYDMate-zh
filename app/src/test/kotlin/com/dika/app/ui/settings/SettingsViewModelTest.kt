@@ -917,6 +917,28 @@ class SettingsViewModelTest {
         assertEquals(SpaceShortfall(requiredMb = 300, availableMb = 100), vm.uiState.value.asrSpaceShortfall[specId])
     }
 
+    @Test fun `downloadAllVoiceModels triggers both the asr and tts downloads for a zh gap`() = runTest {
+        voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "zh").commit()
+        // Nothing on disk is ready for zh: both the recognition model and the chosen voice are missing.
+        val tts = mockk<com.dika.app.voice.TtsModelManager>(relaxed = true)
+        every { tts.isReady(any()) } returns false
+        coEvery { tts.download(any(), any()) } returns Result.failure(Exception("stop after call check"))
+        val gigaAm = mockk<com.dika.app.voice.GigaAmModelManager>(relaxed = true)
+        every { gigaAm.isReady() } returns false
+        every { gigaAm.isVadReady() } returns false
+        coEvery { gigaAm.download(any()) } returns Result.failure(Exception("stop after call check"))
+
+        val vm = buildViewModel(ttsModelManager = tts, gigaAmModelManager = gigaAm)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.downloadAllVoiceModels()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // ASR bundles the VAD, so the recognition download fired (not a bare VAD), and the voice download too.
+        coVerify(atLeast = 1) { gigaAm.download(any()) }
+        coVerify(atLeast = 1) { tts.download(any(), any()) }
+    }
+
     @Test fun `downloadLanguageAsrModel survives ViewModel clear`() = runTest {
         voicePrefs().edit().clear().putString(VoiceLanguage.PREF_KEY, "zh").commit()
         val gate = CompletableDeferred<Unit>()

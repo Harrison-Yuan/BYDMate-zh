@@ -278,6 +278,16 @@
     <string name="settings_charge_connector_desc">Помощник ищет зарядки с этим разъёмом</string>
     <string name="settings_log_recording_start_button">Запись логов</string>
     <string name="settings_log_recording_stop_button">Остановить запись</string>
+    <string name="settings_usb_export_title">Экспорт лога на USB</string>
+    <string name="settings_usb_export_desc">Скопировать самый свежий записанный лог на вставленную флешку (сначала папку Download, иначе корень).</string>
+    <string name="settings_usb_export_button">На USB</string>
+    <string name="settings_usb_export_help">Сначала запишите лог выше, затем вставьте флешку и нажмите. Лог копируется на носитель без файлов менеджера и без «Поделиться». На некоторых магнитолах USB примонтирован только для чтения — тогда скопируйте dika_logs_*.txt из Download через проводник или телефон.</string>
+    <string name="settings_usb_export_working">Экспорт…</string>
+    <string name="settings_usb_export_saved">Экспортировано: %1$s</string>
+    <string name="settings_usb_export_no_log">Экспортировать нечего — сначала запишите лог.</string>
+    <string name="settings_usb_export_no_volume">USB-накопитель не найден. Вставьте его и повторите; на некоторых магнитолах нужно сначала включить хранилище USB.</string>
+    <string name="settings_usb_export_not_writable">Флешка вставлена, но приложение не может на неё записать (только чтение или нет прав).</string>
+    <string name="settings_usb_export_failed">Не удалось записать на USB.</string>
     <string name="settings_about_header">О приложении</string>
     <string name="settings_copyright">© 2026 Harrison Yuan</string>
     <string name="settings_weather_attribution">Данные о погоде: Open-Meteo.com</string>
@@ -1171,6 +1181,8 @@
     <string name="voice_journal_route_refused">Отказ</string>
     <string name="voice_journal_timing">Распознано за %1$d мс, выполнено за %2$d мс</string>
     <string name="voice_journal_clear">Clear</string>
+    <string name="voice_journal_reason_no_segment">No speech extracted from noise</string>
+    <string name="voice_journal_reason_echo">Echo of own speech</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
     <string name="settings_tts_toggle">Озвучивать ответы агента</string>
@@ -1231,6 +1243,8 @@
     <!-- Voice agent (Phase 1) -->
     <string name="agent_model_shared_caption">Ключ и модель настраиваются на странице «Подключение» раздела «Помощник».</string>
     <string name="agent_chat_open">Чат с агентом (отладка)</string>
+    <string name="agent_chat_input_hint">Question or command…</string>
+    <string name="agent_chat_send">Send</string>
     <string name="agent_test_model_button">Тест модели</string>
     <string name="agent_test_model_running">Проверка модели...</string>
     <string name="agent_test_model_result">%1$s: ответ за %2$.1f с - \"%3$s\"</string>
@@ -2130,6 +2144,8 @@
     <string name="settings_lang_need_voice">Нужно скачать голос</string>
     <string name="settings_lang_action_download">Скачать</string>
     <string name="settings_lang_ready">Всё готово для этого языка</string>
+    <string name="settings_voice_models_all_title">Голосовые модели (распознавание + синтез)</string>
+    <string name="settings_voice_models_download_all">Скачать всё</string>
 
     <!-- Setup presets (dika_setup_*.json) -->
     <string name="settings_preset_header">Пресет настроек</string>

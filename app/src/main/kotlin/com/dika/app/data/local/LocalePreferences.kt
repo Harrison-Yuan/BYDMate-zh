@@ -14,6 +14,12 @@ class LocalePreferences(context: Context) {
 
     fun getLanguage(): String? = prefs.getString(KEY_LANG, null)
 
+    /**
+     * [getLanguage] narrowed to a language this build can render. Every locale decision goes
+     * through it, so a stored upstream tag cannot leak the Russian `values/` text into the UI.
+     */
+    fun uiLanguage(): String = resolveUiLanguage(getLanguage())
+
     fun setLanguage(lang: String) {
         // commit = true: synchronous write so bootstrap never races with a read.
         prefs.edit().putString(KEY_LANG, lang).commit()

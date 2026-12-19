@@ -2,6 +2,7 @@ package com.dika.app.voice
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import android.util.Log
 import com.dika.app.data.repository.SettingsRepository
 import com.dika.app.data.vehicle.AssistantTakeover
@@ -72,6 +73,25 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
     @Volatile private var reason = REASON_IDLE
     // Opening four model files on every gate pass buys nothing: an APK's assets cannot change at runtime.
     @Volatile private var assetsSeen: Boolean? = null
+
+    /**
+     * Wall-clock (elapsedRealtime) instant up to which the agent's own speech is still treated as audible
+     * to the microphone, held [WAKE_SELF_ECHO_TAIL_MS] past the last frame on which [TtsEngine.audible]
+     * read true. Lives on the singleton, not on a per-`stream()` [WakeWordLoop], so that a stream reopening
+     * the instant a session ends still ignores the reply's tail: DiLink has no working AEC and a slow audio
+     * HAL, so «…迪卡» keeps reaching the mic for a beat after the engine says it stopped, and that tail is
+     * what re-wakes the spotter. Test seam [selfEchoClock] pins the timing without real waits.
+     */
+    @Volatile private var selfQuietUntilMs = 0L
+    internal var selfEchoClock: () -> Long = SystemClock::elapsedRealtime
+
+    /** The wake-side self-echo signal: the engine's own answer, extended by the tail above. */
+    private fun selfSpeaking(): Boolean {
+        val audible = runCatching { ttsEngine.audible() }.getOrDefault(false)
+        val (stillEcho, quietUntil) = selfEchoGate(audible, selfEchoClock(), selfQuietUntilMs, WAKE_SELF_ECHO_TAIL_MS)
+        selfQuietUntilMs = quietUntil
+        return stillEcho
+    }
 
     /** Wake hits the loop reported, for the settings row and the diagnostic dump. */
     internal var wakes = 0
@@ -196,8 +216,9 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
             preRoll = WakeWordLoop.newPreRoll(),
             onWake = { preRoll -> woke(preRoll) },
             allowed = { stillWanted(word) },
-            // Our own reply on the speakers must not wake us again.
-            selfSpeaking = { runCatching { ttsEngine.audible() }.getOrDefault(false) },
+            // Our own reply on the speakers must not wake us again; the tail covers the HAL output
+            // latency and cabin reverb that keep «…迪卡» at the mic after the engine says it stopped.
+            selfSpeaking = { selfSpeaking() },
         )
         loop.run(audioCapture.wakeSession().takeWhile { stillWanted(word) })
         if (loop.wakeCount > 0) {
@@ -308,6 +329,15 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
         /** A wake reply is spoken inside the cooldown; a long one must still not wake us again. */
         internal const val SUPPRESS_AFTER_WAKE_MS = 5_000L
 
+        /**
+         * How long past the last frame the engine reported audible we still treat our own speech as
+         * audible to the mic. The session path mutes off this kind of tail via
+         * [VoiceController.inPlaybackWindow]; the wake loop has no text echo filter behind it, so it needs
+         * a time window of its own. Sized for the DiLink audio HAL's output latency plus a short cabin
+         * reverb, and well under the pause a driver naturally leaves before the next "嗨迪卡".
+         */
+        internal const val WAKE_SELF_ECHO_TAIL_MS = 450L
+
         internal const val REASON_IDLE = "idle"
         internal const val REASON_OFF = "off"
         internal const val REASON_VOICE_OFF = "voice_off"
@@ -350,6 +380,23 @@ class WakeWordRuntime @Inject @Suppress("LongParameterList") constructor(
          * field was unreadable is the worse failure.
          */
         internal fun ignitionOn(powerState: Int?): Boolean = (powerState ?: 1) >= 1
+
+        /**
+         * Pure decision behind [selfSpeaking]: given whether the engine is audible right now ([audible]),
+         * the current monotonic time ([nowMs]), the tail deadline carried from the previous frame
+         * ([quietUntilMs]) and the configured tail ([tailMs]), return the pair (still own-echo? , new
+         * deadline). An audible frame restamps the deadline [tailMs] forward; a silent frame only drops
+         * below the deadline once the tail has elapsed, so a reply's reverberant tail keeps the loop deaf.
+         */
+        internal fun selfEchoGate(
+            audible: Boolean,
+            nowMs: Long,
+            quietUntilMs: Long,
+            tailMs: Long,
+        ): Pair<Boolean, Long> {
+            val quietUntil = if (audible) nowMs + tailMs else quietUntilMs
+            return (audible || nowMs < quietUntil) to quietUntil
+        }
     }
 
     private fun ignitionOn(): Boolean = ignitionOn(TrackingService.lastData.value?.powerState)

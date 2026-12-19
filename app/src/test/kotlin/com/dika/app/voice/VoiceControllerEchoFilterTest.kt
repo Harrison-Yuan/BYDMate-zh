@@ -1,11 +1,13 @@
 package com.dika.app.voice
 
 import android.content.Context
+import com.dika.app.R
 import com.dika.app.agent.AgentOrchestrator
 import com.dika.app.agent.AgentResult
 import com.dika.app.data.automation.ActionDispatcher
 import com.dika.app.data.automation.AutomationEngine
 import com.dika.app.data.automation.DispatchResult
+import com.dika.app.util.AppStrings
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.every
@@ -52,6 +54,7 @@ class VoiceControllerEchoFilterTest {
         every { audible() } returns false
     }
 
+    @Suppress("LongParameterList") // the controller's collaborators, all defaulted
     private fun makeController(
         continuousAsr: ContinuousAsr,
         dispatcher: ActionDispatcher,
@@ -61,6 +64,7 @@ class VoiceControllerEchoFilterTest {
         earcon: VoiceEarcon = mockk(relaxed = true),
         ttsEnabled: Boolean = false,
         agentIdentity: () -> AgentIdentity = { AgentIdentity("Джез", AgentPersona.NAVIGATOR) },
+        appStrings: AppStrings = mockk(relaxed = true),
     ): VoiceController {
         val gate = mockk<VoiceGate>()
         every { gate.isEnabled() } returns true
@@ -84,12 +88,12 @@ class VoiceControllerEchoFilterTest {
             continuousAsr,
             agentIdentity = agentIdentity,
             selectedTtsVoice = { TtsVoiceCatalog.byId("aishell3-m") },
-            appStrings = mockk(relaxed = true),
+            appStrings = appStrings,
             echoFilter = echoFilter
         )
     }
 
-    @Test fun `echo transcript is filtered, journaled as 'Эхо своей речи', not routed to NLU`() {
+    @Test fun `echo transcript is filtered, journaled under the echo reason resource, not routed to NLU`() {
         val echoFilter = SelfEchoFilter()
         val journal = VoiceJournal()
         val fakeContinuousAsr = FakeContinuousAsr()
@@ -108,6 +112,12 @@ class VoiceControllerEchoFilterTest {
             ttsEngine = ttsEngine,
             earcon = earcon,
             ttsEnabled = true,
+            // The journal line is localized, so the test pins the resource id, not a literal.
+            appStrings = mockk {
+                every { get(any(), *anyVararg()) } answers {
+                    if (firstArg<Int>() == R.string.voice_journal_reason_echo) "echo-reason" else "?"
+                }
+            },
         )
 
         // Simulate TTS speaking: note a phrase that will later be echoed.
@@ -130,7 +140,7 @@ class VoiceControllerEchoFilterTest {
         assertEquals("Route should be REFUSED", VoiceJournalEntry.Route.REFUSED, entry.route)
         assertEquals(VoiceRefusal.ECHO, entry.refusal)
         assertEquals("Outcome should be NOT_UNDERSTOOD", VoiceJournalEntry.Outcome.NOT_UNDERSTOOD, entry.outcome)
-        assertEquals("Reason should be 'Эхо своей речи'", "Эхо своей речи", entry.reason)
+        assertEquals("Reason should be the echo resource", "echo-reason", entry.reason)
         assertEquals("Transcript should be preserved", "открой окно", entry.transcript)
 
         // Silent drop: no earcon, no spoken "Не понял", no state flip to NotUnderstood.
@@ -193,10 +203,11 @@ class VoiceControllerEchoFilterTest {
 
         awaitTrue { journal.entries.value.isNotEmpty() }
 
-        // announce() speaks the terse outcome phrase via ttsEngine.speak() and must stamp it in the
-        // echo filter -- otherwise the agent's own spoken reply would leak back in as a fresh command.
-        verify(exactly = 1) { ttsEngine.speak(any()) }
-        verify(exactly = 1) { echoFilter.noteSpoken(any()) }
+        // announce() runs after record(), so a journal entry alone does not prove the announcement
+        // happened. Wait for the side effect instead of moving it earlier in the controller: the
+        // journal is written first on purpose, so a crash while speaking still leaves the record.
+        verify(exactly = 1, timeout = 5_000) { ttsEngine.speak(any()) }
+        verify(exactly = 1, timeout = 5_000) { echoFilter.noteSpoken(any()) }
     }
 
     @Test fun `echo with leading agent name skips the echo filter`() {

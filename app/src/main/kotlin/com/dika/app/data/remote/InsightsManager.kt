@@ -84,11 +84,9 @@ class InsightsManager @Inject constructor(
     private fun todayString(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    // Return the actually selected language so every locale (pt, zh, ...) gets its
-    // own localized insight resources AND its own cache key. Collapsing everything
-    // but "en" to "ru" made pt/zh reuse the Russian resources and cache entry.
-    private fun currentLanguage(): String =
-        localePreferences.getLanguage() ?: "ru"
+    // The language actually rendered, so each one gets its own localized insight resources AND its
+    // own cache key. Collapsing everything but "en" to a single key made zh reuse the Russian entry.
+    private fun currentLanguage(): String = localePreferences.uiLanguage()
 
     fun needsRefresh(periodDays: Int = 7): Boolean {
         return !cachedByThisVersion() || !prefs.contains(cacheKey(todayString(), currentLanguage(), periodDays))

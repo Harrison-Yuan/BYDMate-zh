@@ -20,7 +20,7 @@ import com.dika.app.agent.LlmConnectionMigration
 import com.dika.app.data.local.DataThinningWorker
 import com.dika.app.data.local.HistoryImporter
 import com.dika.app.data.local.LocalePreferences
-import com.dika.app.data.local.decideLanguage
+import com.dika.app.data.local.resolveUiLanguage
 import com.dika.app.data.automation.DriveModeRuleMigration
 import com.dika.app.data.automation.PowerStateRuleMigration
 import com.dika.app.data.automation.TelegramRuleMigration
@@ -44,7 +44,6 @@ import org.osmdroid.config.Configuration as OsmdroidConfig
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.MapTileIndex
 import java.io.File
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -181,14 +180,13 @@ class DiKaApp : Application(), Configuration.Provider {
     }
 
     private fun bootstrapLocale() {
-        // Already decided on a previous launch: AppCompat autoStoreLocales handles applying the
-        // saved locale before this point, nothing to do.
-        if (localePreferences.getLanguage() != null) return
+        // The one language rule: a fresh install and an install carrying a retired upstream tag
+        // both resolve to the region language, and the answer is written back so Settings can show
+        // it as the active choice instead of marking 简体中文 while `values/` renders Russian.
+        val stored = localePreferences.getLanguage()
+        val lang = resolveUiLanguage(stored)
+        if (stored == lang) return
 
-        // The process still speaks the head unit's own locale, so pick between that and the region
-        // language once and persist it. Nothing asks about the retired wizard any more: only the two
-        // shipped translations can be chosen, so a Russian or Polish system locale lands on Chinese.
-        val lang = decideLanguage(Locale.getDefault().language.lowercase(Locale.ROOT))
         localePreferences.setLanguage(lang)
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang))
     }

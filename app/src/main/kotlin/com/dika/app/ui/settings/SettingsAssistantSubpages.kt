@@ -91,6 +91,26 @@ internal fun AssistantLanguagePage(
         },
     )
 
+    // One press closes every downloadable gap at once (recognition model bundles the VAD) so the driver
+    // does not have to reason about which of the pieces a working assistant needs. Only shown when at
+    // least one download is actually pending.
+    val downloadable = needs.any {
+        it == LanguageNeed.RECOGNITION_MODEL || it == LanguageNeed.SPEECH_DETECTOR || it == LanguageNeed.VOICE
+    }
+    if (downloadable) {
+        LanguageNeedCard(
+            text = stringResource(R.string.settings_voice_models_all_title),
+            buttonLabel = stringResource(R.string.settings_voice_models_download_all),
+            progress = null,
+            phase = null,
+            errorText = null,
+            onAction = {
+                Trace.event(TraceArea.USER, "settings_voice_download_all_button")
+                viewModel.downloadAllVoiceModels()
+            },
+        )
+    }
+
     if (needs.isEmpty()) {
         SetupStatusBanner(
             icon = Icons.Outlined.CheckCircle,

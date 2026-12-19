@@ -33,6 +33,7 @@ import com.dika.app.data.setup.SetupPreview
 import com.dika.app.data.local.HistoryImporter
 import com.dika.app.data.local.LocalePreferences
 import com.dika.app.diagnostics.LogRecorder
+import com.dika.app.diagnostics.UsbStorageExporter
 import com.dika.app.BuildConfig
 import com.dika.app.Region
 import com.dika.app.data.push.fidRecorderEnabled
@@ -147,6 +148,10 @@ data class SettingsUiState(
     val isRecordingLogs: Boolean = false,
     /** File of the last finished log recording; null = none since the app started. */
     val lastLogPath: String? = null,
+    /** A USB export is in progress; disables the button so two copies never overlap. */
+    val usbExportBusy: Boolean = false,
+    /** Outcome of the last "export to USB" press, shown as a hint under the row; null before it ran. */
+    val usbExportStatus: String? = null,
     /** The fid recorder row is a diagnostic tool: shown on -test and local debug builds only. */
     val fidRecorderVisible: Boolean = fidRecorderEnabled(BuildConfig.VERSION_NAME, BuildConfig.DEBUG),
     val fidRecorderRunning: Boolean = false,
@@ -355,7 +360,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         if (on) lock.enable() else lock.disable()
     }
 
-    private val _appLanguage = MutableStateFlow(localePreferences.getLanguage() ?: Region.UI_LANGUAGE)
+    private val _appLanguage = MutableStateFlow(localePreferences.uiLanguage())
     val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
 
     private val _fontScale = MutableStateFlow(localePreferences.getFontScale())
@@ -1583,6 +1588,38 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
 
     fun downloadVad() = voiceModelDownloads.downloadVad()
 
+    /**
+     * Close every downloadable gap for the selected language in one press — the recognition model
+     * (which bundles the VAD), the standalone VAD only when no model download is pending, and the chosen
+     * voice. The set of actions is driven by the SAME [languageNeeds] the granular rows use, so "download
+     * all" never triggers anything those per-item buttons would not. The OpenRouter-key gap is a setting,
+     * not a download, so it is intentionally skipped. Downloads are deduped inside [VoiceModelDownloads],
+     * so an already-running one is left alone.
+     */
+    fun downloadAllVoiceModels() {
+        val s = _uiState.value
+        val language = VoiceLanguage.fromCode(s.voiceLanguage)
+        val needs = languageNeeds(
+            language = language,
+            openRouterKeySet = s.openRouterApiKey.isNotBlank(),
+            asrReady = s.asrReady,
+            vadReady = s.vadReady,
+            ttsSource = s.ttsSource,
+            ttsVoice = s.ttsVoice,
+            ttsReady = s.ttsReadyVoices,
+        )
+        val asrSpec = AsrModelSpec.forLanguage(language)
+        if (LanguageNeed.RECOGNITION_MODEL in needs && asrSpec != null) {
+            voiceModelDownloads.downloadAsr(asrSpec)
+        } else if (LanguageNeed.SPEECH_DETECTOR in needs) {
+            voiceModelDownloads.downloadVad()
+        }
+        if (LanguageNeed.VOICE in needs) {
+            voiceModelDownloads.downloadTts(s.ttsVoice)
+        }
+        Log.i(TAG, "voice models: download-all triggered for $language needs=$needs")
+    }
+
     // --- Voice agent (hidden) ---
 
     /**
@@ -1761,8 +1798,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         private const val PREVIEW_VOICE_TEXT =
             "Маршрут построен. Через двести метров поверните направо."
         private const val AGENT_TEST_PROMPT =
-            "Проверка связи. Вызови инструмент get_vehicle_state и ответь одним коротким " +
-                "предложением: какой заряд батареи."
+            "连接测试。调用工具 get_vehicle_state，用一个短句回答当前电池电量。"
         private const val MINIMAX_SOURCE = "minimax"
     }
 
@@ -1827,6 +1863,47 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         } catch (e: Exception) {
             Log.w(TAG, "log share failed: ${e.javaClass.simpleName}")
             _uiState.update { it.copy(logSaveStatus = appStrings.get(R.string.settings_error_with_message, e.message ?: "?")) }
+        }
+    }
+
+    /**
+     * Copy the latest recorded diagnostic log onto a USB volume so the driver can carry it off the
+     * head unit without a file manager or a share sheet. Best effort — a removable volume may be
+     * read-only to us depending on the firmware mount, and the hint says which case happened. The
+     * source is the in-session last stop when present, else the newest `dika_logs_*.txt` on disk
+     * (a reopened screen has no in-session path, exactly like the QR download resolves it).
+     */
+    fun exportLogToUsb() {
+        if (_uiState.value.usbExportBusy) return
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update {
+                it.copy(usbExportBusy = true, usbExportStatus = appStrings.get(R.string.settings_usb_export_working))
+            }
+            val result = runCatching {
+                val source = _uiState.value.lastLogPath?.let(::File)
+                    ?: LogRecorder.findLatestLogFile(LogRecorder.candidateDirs(appContext))
+                UsbStorageExporter().export(source)
+            }
+            result.onSuccess { r ->
+                Log.i(TAG, "usb export: status=${r.status} volumes=${r.volumeNames} paths=${r.paths}")
+                val text = when (r.status) {
+                    UsbStorageExporter.Status.Copied ->
+                        appStrings.get(R.string.settings_usb_export_saved, r.paths.first())
+                    UsbStorageExporter.Status.NoLog -> appStrings.get(R.string.settings_usb_export_no_log)
+                    UsbStorageExporter.Status.NoVolume -> appStrings.get(R.string.settings_usb_export_no_volume)
+                    UsbStorageExporter.Status.NotWritable -> appStrings.get(R.string.settings_usb_export_not_writable)
+                    UsbStorageExporter.Status.CopyFailed -> appStrings.get(R.string.settings_usb_export_failed)
+                }
+                _uiState.update { it.copy(usbExportBusy = false, usbExportStatus = text) }
+            }.onFailure { e ->
+                Log.w(TAG, "usb export failed: ${e.javaClass.simpleName}: ${e.message}")
+                _uiState.update {
+                    it.copy(
+                        usbExportBusy = false,
+                        usbExportStatus = appStrings.get(R.string.settings_error_with_message, e.message ?: "?"),
+                    )
+                }
+            }
         }
     }
 
