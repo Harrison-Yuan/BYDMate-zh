@@ -225,3 +225,8 @@ utterance	expected	category	danger
 风量调到6	风量6	fan	
 设置温度到25度	设置温度25	climate	
 设置温度到31度	设置温度31	climate	
+取消导航	CANCEL_NAVIGATION	navigation	
+退出导航	CANCEL_NAVIGATION	navigation	
+关闭导航	CANCEL_NAVIGATION	navigation	
+停止导航	CANCEL_NAVIGATION	navigation	
+取消导航路线	CANCEL_NAVIGATION	navigation	

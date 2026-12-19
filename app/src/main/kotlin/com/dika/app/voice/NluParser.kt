@@ -19,6 +19,9 @@ sealed interface ParseResult {
     data class Navigate(val shortcut: String, val go: Boolean = true) : ParseResult
     /** The navigator chosen for routes, launched like the agent's launch_app for «навигатор». */
     data object OpenNavigator : ParseResult
+    /** «отмени навигацию»: cancel the guidance and stay in the map app — the driver's next
+     *  steering key must still reach navigation (wish 2026-12-19: NOT a force-stop). */
+    data object CancelNavigation : ParseResult
     data object Unrecognized : ParseResult
 }
 

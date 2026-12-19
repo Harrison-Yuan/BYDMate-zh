@@ -731,3 +731,8 @@ utterance	expected	category	danger
 подними спойлер наполовину	UNRECOGNIZED	spoiler	
 у него спойлер поднят	UNRECOGNIZED	spoiler	
 закрой окна и спойлер	UNRECOGNIZED	spoiler	
+отмени навигацию	CANCEL_NAVIGATION	navigation	
+закрой навигацию	CANCEL_NAVIGATION	navigation	
+выйди из навигации	CANCEL_NAVIGATION	navigation	
+останови навигацию	CANCEL_NAVIGATION	navigation	
+отмени маршрут	CANCEL_NAVIGATION	navigation	

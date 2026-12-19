@@ -70,6 +70,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import javax.inject.Inject
@@ -2036,13 +2037,33 @@ class TrackingService : Service(), LocationListener {
         // Whatever this run manages below (no permission, GPS off, a throwing provider), a fix
         // kept from a previous run of this service in the same process is not this run's data.
         lastLocationFix = nextSnapshotOnRestart(lastLocationFix, lastKnown = null)
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            Log.w(TAG, "ACCESS_FINE_LOCATION not granted, skipping location updates")
+        if (hasLocationPermission()) {
+            openGpsChannel()
             return
         }
+        // DiLink shows no runtime-permission dialog: a fresh install has to be granted by the
+        // daemon, or where_am_i/find_chargers answer "нет GPS" while the car's own navigator
+        // routes normally (field record 2026-12-19, ATTO3).
+        Log.w(TAG, "ACCESS_FINE_LOCATION not granted, self-granting via the daemon")
+        serviceScope.launch {
+            // onCreate runs before the daemon binder is usually up — pull it first, same pair the
+            // READ_LOGS reassert uses.
+            val granted = runCatching { helperBootstrap.ensureRunning() && helperClient.grantLocation() }
+                .getOrDefault(false)
+            if (!granted || !hasLocationPermission()) {
+                Log.w(TAG, "location self-grant failed (daemon answered granted=$granted), skipping updates")
+                return@launch
+            }
+            Log.i(TAG, "location self-granted via daemon, registering updates")
+            withContext(Dispatchers.Main) { openGpsChannel() }
+        }
+    }
 
+    private fun hasLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun openGpsChannel() {
         val lm = getSystemService(LOCATION_SERVICE) as LocationManager
         locationManager = lm
 

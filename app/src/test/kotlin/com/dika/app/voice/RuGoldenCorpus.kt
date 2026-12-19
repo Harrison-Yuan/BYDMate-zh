@@ -36,6 +36,7 @@ object RuGoldenCorpus {
         ParseResult.Music -> "MUSIC"
         is ParseResult.Navigate -> (if (result.go) "NAVIGATE:" else "ROUTE:") + result.shortcut
         ParseResult.OpenNavigator -> "OPEN_NAVIGATOR"
+        ParseResult.CancelNavigation -> "CANCEL_NAVIGATION"
         ParseResult.Unrecognized -> UNRECOGNIZED
     }
 

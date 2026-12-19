@@ -34,6 +34,7 @@
 #   NAVIGATE SHORTCUT   a route to Home or Work (home, work), started
 #   ROUTE SHORTCUT      the same route, only built: the driver starts it
 #   OPEN_NAVIGATOR      the navigator chosen for routes, launched as the agent's launch_app does
+#   CANCEL_NAVIGATION   leave the guidance with a BACK key, the map app stays open
 # Every template phrase is checked against app/src/test/resources/voice/en_commands_golden.tsv.
 
 # ---- Verbs ---------------------------------------------------------------------------------
@@ -273,6 +274,8 @@ build route {home_work} => ROUTE {home_work}
 solo route {home_work} => ROUTE {home_work}
 (open|launch|start) (navigation|navigator) => OPEN_NAVIGATOR
 solo (navigation|navigator) => OPEN_NAVIGATOR
+(cancel|stop|end|exit|quit|close) (navigation|navigator) [route] => CANCEL_NAVIGATION
+(cancel|stop) (navigation route|route guidance) => CANCEL_NAVIGATION
 
 # ---- Locks and trunk -----------------------------------------------------------------------
 # "close the door" said to a passenger is not addressed to the car: only lock/unlock verbs.

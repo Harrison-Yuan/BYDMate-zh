@@ -786,6 +786,16 @@ object HelperBinderProtocol {
      */
     val TX_ASSISTANT_GUARD: Int = IBinder.FIRST_CALL_TRANSACTION + 79        // 80
 
+    /**
+     * `pm grant` of ACCESS_FINE_LOCATION + ACCESS_COARSE_LOCATION to our own package (hardcoded
+     * targets, same rule as [TX_GRANT_READ_LOGS]). The head unit shows no runtime-permission
+     * dialog, so a fresh install otherwise never hears the car's GPS position: field feedback
+     * 2026-12-19 — where_am_i/find_chargers answered "нет GPS" on a unit whose own navigator
+     * was navigating normally. (no args) -> [int status (0 = both granted, -1 = failed), int 0].
+     * An old daemon answers false, and the app keeps its permission request as if nothing changed.
+     */
+    val TX_GRANT_LOCATION: Int = IBinder.FIRST_CALL_TRANSACTION + 80         // 81
+
     const val GUARD_DISARM = 0
     const val GUARD_ARM = 1
     const val GUARD_RELEASE = 2

@@ -179,6 +179,7 @@ list home_work: a casa => home ; al trabajo => work
 (vamos|navega|ir) {home_work} => NAVIGATE {home_work}
 (ruta|traza ruta) {home_work} => ROUTE {home_work}
 (<open_lid>|<on>) [el] navegador => OPEN_NAVIGATOR
+(cancela|cancelar|deten|detener|para|parar|sal de|cierra|cerrar) [el] (navegador|navegacion|ruta) => CANCEL_NAVIGATION
 
 # ---- Locks and trunk -----------------------------------------------------------------------
 

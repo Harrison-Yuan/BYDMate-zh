@@ -479,3 +479,8 @@ turn off spoiler auto mode	UNRECOGNIZED	spoiler
 raise the spoiler halfway	UNRECOGNIZED	spoiler	
 turn off sport mode	UNRECOGNIZED	drive mode	
 close the windows and sport mode	UNRECOGNIZED	drive mode	danger
+cancel navigation	CANCEL_NAVIGATION	navigation	
+stop navigation	CANCEL_NAVIGATION	navigation	
+exit navigation	CANCEL_NAVIGATION	navigation	
+close the navigator	CANCEL_NAVIGATION	navigation	
+cancel the navigation route	CANCEL_NAVIGATION	navigation	

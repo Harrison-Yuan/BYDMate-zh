@@ -318,17 +318,25 @@ class VoiceControllerPlaybackGateTest {
         assertTrue(r.controller.listening.value)
     }
 
-    @Test fun `platform AEC lets speech during playback reach the recognizer`() {
+    // #7 (field log 2026-12-19): the DiLink platform AEC only partly removes our own reply — the
+    // agent transcribed «请在屏幕上确认…» back at itself and answered itself. So with AEC on the mic
+    // is now MUTED while TTS is physically audible; AEC still earns its keep in the gaps between
+    // sentences (audible=false), where the driver's barge-in flows with no grace wait.
+    @Test fun `platform AEC mutes audible frames but lets barge-in through the gaps`() {
         val r = rig(aecActive = true)
 
         audible = true
-        r.speech("закрой окна", frames = 3)
+        r.speech("закрой окна", frames = 3) // the agent is audible: these frames are dropped
         r.silence()
         audible = false
+        r.speech("закрой окна", frames = 3) // between sentences: straight through, no grace wait
+        r.silence()
         r.sync()
         runBlocking { withTimeout(WAIT_MS) { r.controller.routingJobForTest()?.join() } }
 
-        assertEquals(listOf("закрой окна"), r.journal.entries.value.map { it.transcript })
+        // Only the gap utterance reaches the recognizer; the audible one was muted away.
+        assertEquals(1, r.journal.entries.value.map { it.transcript }.size)
+        assertEquals("закрой окна", r.journal.entries.value.single().transcript)
         coVerify(exactly = 1) { r.dispatcher.dispatch(match { it.command == "车窗关闭" }, any()) }
     }
 

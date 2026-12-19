@@ -1,4 +1,5 @@
 @file:JvmName("HelperDaemon")
+@file:Suppress("LargeClass") // the single Binder dispatcher cannot be split without changing the protocol
 package com.dika.app.helper
 
 import com.dika.app.BuildConfig
@@ -380,6 +381,18 @@ fun main(args: Array<String>) {
                     true
                 }.getOrElse { reply?.writeInt(-1); reply?.writeInt(0); true }
 
+                HelperBinderProtocol.TX_GRANT_LOCATION -> runCatching {
+                    // Same narrow rule as TX_GRANT_READ_LOGS: only our own package, only the two
+                    // location permissions the manifest declares. DiLink has no permission dialog,
+                    // so this is the only way a fresh install gets to hear the GPS at all.
+                    val pkg = HelperBinderProtocol.APP_PACKAGE
+                    val fine = shExec(ShellUser.pmGrant("\"\$1\"", "android.permission.ACCESS_FINE_LOCATION", daemonUserId), pkg)
+                    val coarse = shExec(ShellUser.pmGrant("\"\$1\"", "android.permission.ACCESS_COARSE_LOCATION", daemonUserId), pkg)
+                    android.util.Log.i("dika_helper", "TX_GRANT_LOCATION fine=${fine.code} coarse=${coarse.code}")
+                    reply?.writeInt(if (fine.code == 0 && coarse.code == 0) 0 else -1); reply?.writeInt(0)
+                    true
+                }.getOrElse { reply?.writeInt(-1); reply?.writeInt(0); true }
+
                 HelperBinderProtocol.TX_SET_HOTSPOT -> runCatching {
                     val enable = data.readInt() != 0
                     val ctx = systemContext
@@ -598,8 +611,16 @@ fun main(args: Array<String>) {
                         // Success is gated on BOTH the launcher and the wake engine; TTS is
                         // output-only and best-effort.
                         val primaryOk = shExec("$cmd \"\$1\"", pkg).code == 0
-                        val engineOk = shExec("$cmd \"\$1\"", NativeAssistant.AUTOVOICE_ENGINE).code == 0
+                        // An engine the unit never shipped is hidden by definition: ATTO3 /
+                        // DiLink 3.0 (car log 2026-12-19) has no .engine package, `pm disable-user`
+                        // on it exits non-zero, and the absent sibling failed the whole takeover —
+                        // leaving DiKa's wake word silent on the one firmware the feature launched for.
+                        val enginePresent = isPackagePresent(NativeAssistant.AUTOVOICE_ENGINE)
+                        val engineOk = !enginePresent ||
+                            shExec("$cmd \"\$1\"", NativeAssistant.AUTOVOICE_ENGINE).code == 0
                         shExec("$cmd \"\$1\"", NativeAssistant.AUTOVOICE_TTS)
+                        android.util.Log.i("dika_helper", "TX_SET_APP_HIDDEN $pkg hidden=$hidden " +
+                            "primary=$primaryOk engine_present=$enginePresent engine_ok=$engineOk")
                         primaryOk && engineOk
                     } else false
                     reply?.writeInt(if (ok) 0 else -1); reply?.writeInt(0)
@@ -608,7 +629,8 @@ fun main(args: Array<String>) {
 
                 // The wake takeover pair. Both bodies live outside the dispatcher: the verbs add no
                 // branch logic worth growing this class for, and the kill takes no caller input at all.
-                HelperBinderProtocol.TX_KILL_NATIVE_ASSISTANT -> replyAssistant(reply, killAssistantFamily())
+                HelperBinderProtocol.TX_KILL_NATIVE_ASSISTANT ->
+                    replyAssistant(reply, killAssistantFamily(installed = ::isPackagePresent))
                 HelperBinderProtocol.TX_ASSISTANT_GUARD -> replyAssistant(reply, armAssistantGuard(data.readInt()))
 
                 HelperBinderProtocol.TX_SET_CLUSTER_MODE -> {

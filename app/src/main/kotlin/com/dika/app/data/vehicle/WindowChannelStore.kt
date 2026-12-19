@@ -19,6 +19,17 @@ interface WindowChannelStore {
      */
     fun ctrlCandidateAtMs(): Long
     fun setCtrlCandidateAtMs(ts: Long)
+
+    /**
+     * True once this firmware's dedicated window open/close family was SEEN accept-and-not-move
+     * while its percent twin visibly moved (the #197 fingerprint). From then on dedicated writes
+     * route straight to the percent twins: the doors whose position cannot be read at all (raw
+     * 255 side windows) never produce the stuck observation the in-command retry needs, so without
+     * this memory they would keep paying a dead write and claim success (ATTO3, log 2026-12-19).
+     * Default-off so fakes and stores predating the flag keep behaving exactly as before.
+     */
+    fun ctrlFamilyDead(): Boolean = false
+    fun setCtrlFamilyDead(dead: Boolean) {}
 }
 
 /**
@@ -36,7 +47,20 @@ class WindowChannelStorePrefs(private val prefs: SharedPreferences) : WindowChan
 
     override fun setWinner(channel: WindowChannel) {
         prefs.edit().putInt(KEY_VERSION, SCHEMA_VERSION).putString(KEY_FP, currentFingerprint())
-            .putString(KEY_WINNER, channel.name).putLong(KEY_CANDIDATE_TS, 0L).apply()
+            .putString(KEY_WINNER, channel.name).putLong(KEY_CANDIDATE_TS, 0L)
+            // A CTRL winner contradicts the #197 evidence (that family works there, percent is
+            // absent), so the dead-family flag only survives while the car stays on percent.
+            // PERCENT re-latching (the probe runs again after every memo TTL) must NOT clear it.
+            .apply { if (channel == WindowChannel.CTRL) remove(KEY_CTRL_DEAD) }
+            .apply()
+    }
+
+    override fun ctrlFamilyDead(): Boolean =
+        guardsPass() && prefs.getBoolean(KEY_CTRL_DEAD, false)
+
+    override fun setCtrlFamilyDead(dead: Boolean) {
+        prefs.edit().putInt(KEY_VERSION, SCHEMA_VERSION).putString(KEY_FP, currentFingerprint())
+            .putBoolean(KEY_CTRL_DEAD, dead).apply()
     }
 
     override fun ctrlCandidateAtMs(): Long = if (guardsPass()) prefs.getLong(KEY_CANDIDATE_TS, 0L) else 0L
@@ -65,5 +89,6 @@ class WindowChannelStorePrefs(private val prefs: SharedPreferences) : WindowChan
         private const val KEY_WINNER = "window_channel_winner"
         private const val KEY_FP = "window_channel_fp"
         private const val KEY_CANDIDATE_TS = "window_channel_ctrl_candidate_ts"
+        private const val KEY_CTRL_DEAD = "window_ctrl_family_dead"
     }
 }

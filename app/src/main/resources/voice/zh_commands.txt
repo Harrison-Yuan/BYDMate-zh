@@ -20,7 +20,7 @@
 #   solo TEMPLATE => COMMAND                 只能整句使用，不作为组合句的一段
 # 命令端：多条命令用 " + " 连接，{槽位} 替换成值；值写成 "a,b" 时按顺序重复命令一次。
 # 内置命令：TEMP +1 / TEMP -1、VOL +1|-1|mute|unmute|数值、ASK 读数问题、
-#           NAVIGATE home|work、ROUTE home|work、OPEN_NAVIGATOR。
+#           NAVIGATE home|work、ROUTE home|work、OPEN_NAVIGATOR、CANCEL_NAVIGATION。
 # 每条短语的匹配结果都用 app/src/test/resources/voice/zh_commands_golden.tsv 校验。
 
 # ---- 动词 ------------------------------------------------------------------------------------
@@ -245,6 +245,8 @@ list home_work: 家|回家 => home ; 公司|单位|上班 => work
 solo 路线 {home_work} => ROUTE {home_work}
 (<on>|<set>) 导航 => OPEN_NAVIGATOR
 solo 导航 => OPEN_NAVIGATOR
+(取消|停止|结束|退出|关闭) 导航 => CANCEL_NAVIGATION
+(取消|停止|结束) 导航路线 => CANCEL_NAVIGATION
 
 # ---- 门锁与后备箱 ------------------------------------------------------------------------------
 

@@ -389,6 +389,10 @@ interface HelperClient {
     /** Self-grant android.permission.READ_LOGS via the daemon (development permission) so the
      *  in-app log recorder sees the daemon's logcat lines. Effective on the next process start. */
     suspend fun grantReadLogs(): Boolean
+
+    /** Self-grant the two location permissions via the daemon (`pm grant`, hardcoded targets).
+     *  DiLink shows no runtime-permission dialog, so this is how a fresh install gets a GPS fix. */
+    suspend fun grantLocation(): Boolean
     /** Launches [packageName] on [displayId] and pins it (move+bounds+focus loop). Long-running. */
     suspend fun launchAndForce(packageName: String, displayId: Int, width: Int, height: Int): Boolean
     /**
@@ -934,6 +938,9 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
 
     override suspend fun grantReadLogs(): Boolean =
         statusOk(HelperBinderProtocol.TX_GRANT_READ_LOGS) { }
+
+    override suspend fun grantLocation(): Boolean =
+        statusOk(HelperBinderProtocol.TX_GRANT_LOCATION) { }
 
     override suspend fun launchAndForce(packageName: String, displayId: Int, width: Int, height: Int): Boolean =
         transactParsed(HelperBinderProtocol.TX_LAUNCH_AND_FORCE, { d ->

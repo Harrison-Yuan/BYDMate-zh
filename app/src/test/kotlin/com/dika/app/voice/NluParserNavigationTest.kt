@@ -37,6 +37,16 @@ class NluParserNavigationTest {
         }
     }
 
+    /** «отмени навигацию» leaves the guidance (2026-12-19 wish: stay in the map, never force-stop). */
+    @Test fun cancel_navigation_phrases_leave_the_guidance() {
+        for (phrase in listOf(
+            "отмени навигацию", "закрой навигацию", "выйди из навигации", "останови навигацию",
+            "отмени маршрут",
+        )) {
+            assertEquals(phrase, ParseResult.CancelNavigation, NluParser.parse(phrase))
+        }
+    }
+
     @Test fun partial_or_other_phrases_start_nothing() {
         for (phrase in listOf(
             "поехали", "домой", "работа", "включи музыку", "запусти радио", "поехали в магазин", "маршрут",

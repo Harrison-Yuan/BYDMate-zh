@@ -569,6 +569,26 @@ class DiagnosticDumpWriter @Inject @Suppress("LongParameterList") constructor( /
                 appendLine("(failed to gather vehicle data sources: ${e.message})")
             }
 
+            appendLine("--- location ---")
+            try {
+                // Why a "нет GPS" answer happened on a unit whose own navigator routes (field
+                // 2026-12-19): permission, provider and seed state, never coordinates (AC-06).
+                val fine = androidx.core.content.ContextCompat.checkSelfPermission(
+                    appContext, android.Manifest.permission.ACCESS_FINE_LOCATION,
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                val lm = appContext.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
+                val gpsOn = runCatching { lm?.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) }.getOrNull()
+                val fix = com.dika.app.service.TrackingService.lastLocationFix
+                appendLine("permission_fine: $fine gps_enabled: $gpsOn")
+                appendLine(
+                    "last_fix: " + if (fix == null) "none" else
+                        "live=${fix.isLive} age_s=${(System.currentTimeMillis() - fix.location.time) / 1000} " +
+                            "acc_m=${fix.location.accuracy.toInt()}",
+                )
+            } catch (e: Exception) {
+                appendLine("(failed to gather location state: ${e.message})")
+            }
+
             appendLine("--- audio ---")
             try {
                 val am = appContext.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager

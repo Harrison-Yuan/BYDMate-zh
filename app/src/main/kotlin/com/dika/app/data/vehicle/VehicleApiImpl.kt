@@ -204,8 +204,23 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
         // the percent family (#79). Percent-capable units and an undecided probe get the
         // request back unchanged, so their write path is untouched.
         val routed = windowChannel.route(requestedAction, requestedValue)
-        val actionName = routed.actionName
-        val value = routed.value
+        // #197 memory (ATTO3, car log 2026-12-19): once this firmware was SEEN accepting a
+        // dedicated open/close and moving nothing while its percent twin moved, dedicated writes
+        // go straight to the twin. The side doors read raw 255 on that unit, so they can never
+        // produce the stuck observation the in-command retry needs — without this they would keep
+        // paying the dead write and then report success.
+        val deadTwin = percentTwin(routed.actionName)
+            ?.takeIf { windowStore.ctrlFamilyDead() }
+            ?.let { twin ->
+                (windowTargetPercent(routed.actionName, routed.value) ?: ctrlDetentPercent(routed.value))
+                    ?.let { twin to it }
+            }
+        if (deadTwin != null) {
+            Log.i(TAG, "window route: dedicated family dead -> ${deadTwin.first}=${deadTwin.second} " +
+                "(was ${routed.actionName}=${routed.value})")
+        }
+        val actionName = deadTwin?.first ?: routed.actionName
+        val value = deadTwin?.second ?: routed.value
 
         val baseEntry = allowlist.find(actionName) ?: run {
             Log.w(TAG, "doWrite: action=$actionName not in allowlist")
@@ -222,11 +237,29 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
             return Result.failure(err)
         }
 
+        // Song Pro DM-i (driver log 2026-12-19, manual tailgate): the voice-ctrl trunk fid is
+        // accepted and moves NOTHING on units whose body ECU has no tailgate subsystem — the
+        // position fid answers a definite no-data sentinel there. A car whose latch release works
+        // over the bus reports its position (Leopard 3: 2=closed seen), so refusing on the
+        // sentinel only mislabels cars that truly cannot act. Transient read failures (null) never
+        // refuse: the write goes out as before. Without the check the driver heard "done" in front
+        // of a manual lid.
+        if (trunkChannelMissing(actionName)) {
+            Log.w(TAG, "doWrite: action=$actionName refused: no tailgate state channel")
+            logWrite(actionName, entry.dev, entry.writeFid, value, null, false, "trunk_not_equipped", entry.validated)
+            return Result.failure(VehicleWriteError.NotEquipped(actionName))
+        }
+
         // Window writes have no readback fid and a history of "accepted but nothing moved"
         // (#97 Song L, #64): sample the pane position now, and again after the write, to tell
         // a real actuation from a silently dropped one. Started before helper.write on its own
         // scope so a slow/hung read channel can never delay the write itself.
-        val windowCheck = windowCheckFor(actionName, requestedAction, requestedValue, entry, value)
+        val windowCheck = if (deadTwin != null) {
+            // The remapped percent twin carries its own target: verify the write that goes out.
+            windowCheckFor(actionName, actionName, value, entry, value)
+        } else {
+            windowCheckFor(actionName, requestedAction, requestedValue, entry, value)
+        }
 
         logAttempt(actionName, entry, value)
 
@@ -369,6 +402,25 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
         logSuccess(actionName, entry, value, readback)
         if (entry.readbackFid == null && windowCheck == null) verifyLate(actionName, entry, value)
         return Result.success(Unit)
+    }
+
+    /** Trunk writes whose existence is judged by the car's tailgate state channel. */
+    private val TRUNK_STATE_FIELDS: Map<String, String> = mapOf(
+        "open_trunk" to "trunk", "close_trunk" to "trunk",
+        "trunk_open" to "trunk", "trunk_close" to "trunk",
+        "front_trunk_open" to "frontTrunk", "front_trunk_close" to "frontTrunk",
+    )
+
+    /**
+     * True only when the car ANSWERS "no data" (sentinel / out of the seen enum 1=open, 2=closed,
+     * 3=moving) for the trunk's position fid — the signature of a body ECU without a tailgate
+     * subsystem. A failed or missing read is never evidence of absence: the write goes out as before.
+     */
+    private suspend fun trunkChannelMissing(actionName: String): Boolean {
+        val field = TRUNK_STATE_FIELDS[actionName.lowercase()] ?: return false
+        val addr = runCatching { FidAddresses.of(field) }.getOrNull() ?: return false
+        val raw = runCatching { helper.read(addr.device, addr.fid) }.getOrNull() ?: return false
+        return raw !in TRUNK_POSITION_SEEN
     }
 
     /**
@@ -807,7 +859,27 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
         }
         blind.forEach { resendOnPercent(it, "readback blind", retried, stagger) }
         if (retried.isEmpty()) return stuck
-        return notRetried + watchPanes(sampleWindows(retried).pending)
+        val retriedSamples = sampleWindows(retried)
+        val stillStuck = watchPanes(retriedSamples.pending)
+        markDedicatedFamilyDeadIfMoved(retriedSamples.pending, stillStuck)
+        return notRetried + stillStuck
+    }
+
+    /**
+     * The #197 fingerprint observed on the car — the percent twin visibly moved a pane the
+     * dedicated fid had accepted and left standing — remembered for every later command
+     * (doWrite re-routes dedicated writes to their twins). Only a sample that actually changed
+     * past the tolerance marks; a pane that merely went unread mid-watch proves nothing.
+     */
+    private fun markDedicatedFamilyDeadIfMoved(pending: List<PendingPane>, stillStuck: List<PendingPane>) {
+        if (windowStore.ctrlFamilyDead()) return
+        val seenMoved = pending.filterNot { it in stillStuck }.firstOrNull { pane ->
+            pane.seen.lastOrNull()?.toIntOrNull()
+                ?.let { kotlin.math.abs(it - pane.before) > WINDOW_POSITION_TOLERANCE_PCT } == true
+        } ?: return
+        Log.i(TAG, "window channel: dedicated open/close family dead confirmed " +
+            "(${seenMoved.check.actionName} moved on percent) — later writes re-route")
+        windowStore.setCtrlFamilyDead(true)
     }
 
     /**
@@ -936,16 +1008,26 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
         }
     }
 
-    /** Percent fid of the door a dedicated open/close write names, or null for anything else. */
+    /** Percent fid of the door a dedicated open/close/ctrl write names, or null for anything else. */
     private fun percentTwin(actionName: String): String? {
         val a = actionName.lowercase()
         if (!a.startsWith("window_")) return null
         val door = when {
             a.endsWith("_open") -> a.removeSuffix("_open")
             a.endsWith("_close") -> a.removeSuffix("_close")
+            a.endsWith("_ctrl") -> a.removeSuffix("_ctrl")
             else -> return null
         }
         return "${door}_pos"
+    }
+
+    /** The percent position a CTRL detent value names — the inverse of WindowChannelRouter.ctrlValue. */
+    private fun ctrlDetentPercent(value: Int): Int? = when (value) {
+        1 -> 100
+        2 -> 0
+        4 -> 50
+        5 -> 15
+        else -> null
     }
 
     /** Raw window position decoded and range-checked: a car that has no readback for a pane
@@ -1204,6 +1286,9 @@ class VehicleApiImpl @Inject @Suppress("LongParameterList") constructor( // Hilt
         private val SPOILER_ACTIONS = setOf("spoiler_up", "spoiler_down", "spoiler_auto_on")
         private val WIPER_SERVICE_ACTIONS = setOf("wiper_service_up", "wiper_service_park")
         private val TRUNK_OPEN_ACTIONS = setOf("front_trunk_open", "trunk_open", "open_trunk")
+
+        /** The tailgate positions a car with the subsystem reports (1=open, 2=closed, 3=moving). */
+        private val TRUNK_POSITION_SEEN = 1L..3L
         private const val GEAR_PARK = 1
 
         // ── Hazard result (#412) ───────────────────────────────────────────────

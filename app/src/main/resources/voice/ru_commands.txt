@@ -32,6 +32,7 @@
 #   NAVIGATE SHORTCUT   a route to Home or Work (home, work), as the agent routes «домой», started
 #   ROUTE SHORTCUT      the same route, only built: the driver starts it
 #   OPEN_NAVIGATOR      the navigator chosen for routes, launched as the agent's launch_app does
+#   CANCEL_NAVIGATION   выйти из ведения одной клавишей BACK, само приложение остаётся открытым
 # Every template phrase has a row in app/src/test/resources/voice/ru_commands_golden.tsv.
 
 # ---- Verbs ---------------------------------------------------------------------------------
@@ -305,6 +306,8 @@ list home_work: домой => home ; на работу => work
 solo маршрут {home_work} => ROUTE {home_work}
 (открой|запусти|включи) (навигацию|навигатор) => OPEN_NAVIGATOR
 solo навигация => OPEN_NAVIGATOR
+(отмени|останови|заверши|выключи|закрой|выйди из) (навигацию|навигация|навигации|навигатор|навигатора) => CANCEL_NAVIGATION
+(отмени|остановь|заверши) (маршрут|навигацию по маршруту) => CANCEL_NAVIGATION
 
 # ---- Locks and trunk -----------------------------------------------------------------------
 # "закрой дверь" said to a passenger is not addressed to the car: only "машину" and the lock

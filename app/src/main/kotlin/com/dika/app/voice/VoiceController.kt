@@ -814,6 +814,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         return parse(text)
     }
 
+    @Suppress("CyclomaticComplexMethod") // one exhaustive mapping of the NLU result families
     private fun parse(text: String): Resolution {
         val language = agentIdentity().language
         return when (val o = NluOutcome.of(NluParser.parse(text, language))) {
@@ -825,6 +826,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 ParseResult.Music -> Resolution.Music
                 is ParseResult.Navigate -> Resolution.Navigate(r.shortcut, r.go)
                 ParseResult.OpenNavigator -> Resolution.OpenNavigator
+                ParseResult.CancelNavigation -> Resolution.CancelNavigation
                 // A value the car does not report goes to the agent, never a made-up answer; so does
                 // every question while the snapshot is not live: it is never cleared on transport
                 // loss, and the range, kept elsewhere, would be just as old.
@@ -846,6 +848,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             Resolution.Music -> dispatchMusic(transcript, decodeMs)
             is Resolution.Navigate -> dispatchHomeWork(res.shortcut, res.go, transcript, decodeMs)
             Resolution.OpenNavigator -> dispatchOpenNavigator(transcript, decodeMs)
+            Resolution.CancelNavigation -> dispatchCancelNavigation(transcript, decodeMs)
             is Resolution.Answer -> answer(res, transcript, decodeMs)
             is Resolution.Auto -> fireAutomation(res.match, transcript, decodeMs)
             is Resolution.None -> agentFallback(transcript, decodeMs)
@@ -1041,6 +1044,14 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         }
         dispatchMedia(ActionDef(command = "", displayName = "Запуск навигатора", kind = "app_launch",
             payload = JSONObject().put("packageName", pkg).toString()), "app_launch=$pkg", transcript, decodeMs)
+    }
+
+    /** «отмени/выйди из навигации»: leave the guidance with a BACK key, stay in the map app.
+     *  Deliberately NOT close_app — a force-stopped navigator cannot be continued with one key
+     *  press, and field feedback (2026-12-19) asked to keep the navigation page open. */
+    private suspend fun dispatchCancelNavigation(transcript: String, decodeMs: Long) {
+        dispatchMedia(ActionDef(command = "", displayName = "Навигация: выход из ведения", kind = "go_back"),
+            "nav_cancel", transcript, decodeMs)
     }
 
     /** The first package of the navigator chosen for routes that has a launcher entry here (the
@@ -1330,6 +1341,8 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         data object Music : Resolution
         data class Navigate(val shortcut: String, val go: Boolean) : Resolution
         data object OpenNavigator : Resolution
+        /** «отмени навигацию»: the map keeps running, only the guidance is left. */
+        data object CancelNavigation : Resolution
         /** A dictionary question with the value known: [text] is said, nothing is dispatched. */
         data class Answer(val question: VehicleQuestion, val text: String) : Resolution {
             val label: String get() = "ask:${question.id}"
@@ -1341,7 +1354,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         /** The route code of the trace. */
         val route: String get() = when (this) {
             is Cmd -> if (label.startsWith("phrase:")) "phrase" else "nlu"
-            is RelTemp, is Vol, Music, is Navigate, OpenNavigator, is Answer -> "nlu"
+            is RelTemp, is Vol, Music, is Navigate, OpenNavigator, CancelNavigation, is Answer -> "nlu"
             is Auto -> "automation"
             is None -> "agent"
         }

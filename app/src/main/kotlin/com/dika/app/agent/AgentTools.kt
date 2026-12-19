@@ -455,6 +455,8 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             Result.failure(e)
         }
 
+    // The single tool-name dispatch table is easier to audit in one place.
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
     suspend fun execute(call: AgentToolCall, allowAutomationTools: Boolean = true): String {
         val args = runCatchingCancellable { JSONObject(call.arguments.ifBlank { "{}" }) }
             .getOrElse { return BAD_ARGS_ERROR }
@@ -2971,6 +2973,9 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             // Dropping it in a CJK locale left the LLM with a bare "未执行", and it invented a
             // nonexistent "confirm on screen" step (#17, car log 2026-12-19).
             "not_confirmed",
+            // Same trap for not_equipped: the reasons are the curated "<function> not equipped"
+            // strings (trunk/hud/spoiler/wiper/seat/steering), never raw data.
+            "not_equipped",
         )
         private val CYRILLIC_VOICE_LANGUAGES = setOf(VoiceLanguage.RU, VoiceLanguage.UK, VoiceLanguage.KK)
         private val DANGEROUS_TOGGLE_KEYS = mapOf(

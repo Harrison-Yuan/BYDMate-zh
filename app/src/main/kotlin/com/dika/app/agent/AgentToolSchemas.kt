@@ -133,7 +133,9 @@ private fun JSONArray.addMediaAndAppSchemas() {
     put(tool(
         "close_app",
         "Закрыть (выйти из) приложение по названию: «退出网易云», «закрой музыку». " +
-            "На «выйди/вернись» без названия приложения - headunit_control back.",
+            "На «выйди/вернись» без названия приложения - headunit_control back. " +
+            "Навигатор на «отмени/закрой/выйди из навигации» НЕ закрывай: отправь " +
+            "headunit_control back, карта должна остаться открытой.",
         JSONObject().put("name", prop("string")),
         listOf("name"),
     ))

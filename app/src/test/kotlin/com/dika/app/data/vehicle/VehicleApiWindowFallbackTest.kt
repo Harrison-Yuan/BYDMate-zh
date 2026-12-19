@@ -2,6 +2,7 @@ package com.dika.app.data.vehicle
 
 import com.dika.app.data.autoservice.AutoserviceClient
 import com.dika.app.data.local.dao.VehicleWriteLogDao
+import com.dika.app.data.nativestack.FidAddresses
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -39,6 +40,7 @@ class VehicleApiWindowFallbackTest {
         const val PASSENGER_READ_FID = 1267728400
         const val REAR_LEFT_READ_FID = 947912736
         const val REAR_RIGHT_READ_FID = 947912752
+        const val PASSENGER_CTRL_FID = 1125122107
     }
 
     private val autoservice: AutoserviceClient = mockk(relaxed = true)
@@ -236,5 +238,82 @@ class VehicleApiWindowFallbackTest {
         assertEquals(4, sentAt.size)
         val gaps = sentAt.zipWithNext { a, b -> b - a }
         assertTrue(gaps.toString(), gaps.all { it >= 150 })
+    }
+
+    // ── Trunk without a tailgate subsystem (Song Pro DM-i, manual lid, driver log 2026-12-19) ──
+
+    // The trunk fids come from the competitor JSON asset, which the JVM fixtures do not load;
+    // the entries mirror it exactly (dev/fid/value, per the car's own fid-resolve dump).
+    private fun trunkApi(channel: WindowChannel = WindowChannel.PERCENT): VehicleApiImpl {
+        val trunkEntries = listOf(
+            WriteEntry("open_trunk", 1001, 1125122080, null, 1, 1, "trunk", true, "live-car-2026-12-19"),
+            WriteEntry("close_trunk", 1001, 1125122080, null, 3, 3, "trunk", true, "live-car-2026-12-19"),
+        )
+        val full = WriteAllowlist(
+            (WriteAllowlist.LIVE_VALIDATED + WriteAllowlist.CANDIDATE_UNVALIDATED + trunkEntries)
+                .associateBy { it.actionName.lowercase() }
+        )
+        return VehicleApiImpl(autoservice, helper, full, writeLogDao, seatStore, fixedStore(channel))
+            .also { it.readbackScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined) }
+    }
+
+    /** The voice-ctrl trunk fid is accepted and moves nothing when the body ECU has no tailgate
+     *  at all — the position fid answers a definite no-data sentinel. The driver must hear
+     *  "no powered tailgate", not "done". */
+    @Test fun `trunk open refused when the car answers no tailgate position`() = runTest {
+        val trunk = FidAddresses.of("trunk")
+        coEvery { helper.read(trunk.device, trunk.fid) } returns -10011L
+
+        val result = trunkApi().doWrite("open_trunk", 1)
+
+        assertTrue(result.exceptionOrNull() is VehicleWriteError.NotEquipped)
+        coVerify(exactly = 0) { helper.write(DEV, 1125122080, any()) }
+    }
+
+    @Test fun `trunk close still writes when a tailgate position is reported`() = runTest {
+        val trunk = FidAddresses.of("trunk")
+        coEvery { helper.read(trunk.device, trunk.fid) } returns 2L // 2=closed: the subsystem exists
+
+        assertTrue(trunkApi().doWrite("close_trunk", 3).isSuccess)
+        coVerify(exactly = 1) { helper.write(DEV, 1125122080, 3) }
+    }
+
+    /** A failed or hung read is not evidence of absence: the write goes out exactly as before. */
+    @Test fun `a transient trunk state read failure is not evidence of absence`() = runTest {
+        val trunk = FidAddresses.of("trunk")
+        coEvery { helper.read(trunk.device, trunk.fid) } throws IllegalStateException("binder mute")
+
+        assertTrue(trunkApi().doWrite("close_trunk", 3).isSuccess)
+        coVerify(exactly = 1) { helper.write(DEV, 1125122080, 3) }
+    }
+
+    /** ATTO3 follow-up (car log 20:46): the passenger/rear doors read raw 255 on this firmware,
+     *  so a stuck observation — the evidence the in-command retry needs — can NEVER form there,
+     *  and every dedicated write to those doors died silently while the app claimed success.
+     *  Once the driver door proved "ctrl stuck, percent moved", the next door must go straight
+     *  to its percent twin without ever paying the dead ctrl write. */
+    @Test fun `a confirmed dead family re-routes the next door without a ctrl write`() = runTest {
+        var dead = false
+        val store = object : WindowChannelStore {
+            override fun winner() = WindowChannel.PERCENT
+            override fun setWinner(channel: WindowChannel) = Unit
+            override fun ctrlCandidateAtMs() = 0L
+            override fun setCtrlCandidateAtMs(ts: Long) = Unit
+            override fun ctrlFamilyDead() = dead
+            override fun setCtrlFamilyDead(value: Boolean) { dead = value }
+        }
+        val impl = VehicleApiImpl(autoservice, helper, allowlist, writeLogDao, seatStore, store)
+            .also { it.readbackScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined) }
+
+        // Phase 1: the driver pane is SEEN stuck on ctrl and moved by the percent twin.
+        positions(0, 0, 0, 0, 60)
+        assertTrue(impl.dispatch("主驾打开100").isSuccess)
+        assertTrue("the moved twin must arm the dead-family memory", dead)
+
+        // Phase 2: the blind passenger door: percent twin written directly, ctrl fid untouched.
+        coEvery { autoservice.getIntRaw(any(), any()) } returns 255
+        assertTrue(impl.dispatch("副驾打开100").isSuccess)
+        coVerify(exactly = 1) { helper.write(DEV, PASSENGER_POS_FID, 100) }
+        coVerify(exactly = 0) { helper.write(DEV, PASSENGER_CTRL_FID, any()) }
     }
 }
